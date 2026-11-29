@@ -16,7 +16,7 @@ import {
   Check,
   Tv,
   Image as ImageIcon,
-  Shield,
+  Sparkles,
 } from 'lucide-react';
 import { StreamItem, siteConfig } from '../config/siteConfig';
 import { LiveStatusInfo } from '../services/streamStatus';
@@ -50,6 +50,7 @@ interface HeaderProps {
   onToggleChat: () => void;
   onToggleRoster: () => void;
   onShareLink: () => void;
+  onOpenSuggestChannel: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -76,6 +77,7 @@ export const Header: React.FC<HeaderProps> = ({
   onToggleChat,
   onToggleRoster,
   onShareLink,
+  onOpenSuggestChannel,
 }) => {
   const [isPresetMenuOpen, setIsPresetMenuOpen] = useState(false);
   const [isMoreOpen, setIsMoreOpen] = useState(false);
@@ -197,7 +199,7 @@ export const Header: React.FC<HeaderProps> = ({
               type="button"
               onClick={() => onNavigateRoute('fanart')}
               className={`flex items-center gap-1.5 h-7 px-2 rounded-md text-xs font-semibold transition-colors ${
-                activeRoute === 'fanart' || activeRoute === 'admin'
+                activeRoute === 'fanart'
                   ? 'bg-orange-600 text-white'
                   : 'text-slate-300 hover:text-white hover:bg-ninja-800'
               }`}
@@ -377,23 +379,6 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Right: Unified Controls */}
         <div className="flex items-center gap-1.5 shrink-0">
-          {activeRoute !== 'multiwatch' && (
-            <button
-              type="button"
-              onClick={() => onNavigateRoute(activeRoute === 'admin' ? 'fanart' : 'admin')}
-              className={`flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold border transition-colors ${
-                activeRoute === 'admin'
-                  ? 'bg-orange-600 text-white border-orange-500'
-                  : 'bg-ninja-950 hover:bg-ninja-800 text-slate-300 border-ninja-700/80 hover:text-white'
-              }`}
-            >
-              <Shield className="w-3.5 h-3.5 text-orange-400" />
-              <span className="hidden sm:inline">
-                {activeRoute === 'admin' ? 'Galeri' : 'Admin'}
-              </span>
-            </button>
-          )}
-
           {activeRoute === 'multiwatch' && (
           <>
           {/* Unified 3-way Layout Switcher */}
@@ -628,18 +613,18 @@ export const Header: React.FC<HeaderProps> = ({
                 </>
                 )}
 
-                {/* Admin Panel shortcut */}
+                {/* Suggest Channel */}
                 <button
                   type="button"
                   onClick={() => {
-                    onNavigateRoute('admin');
+                    onOpenSuggestChannel();
                     setIsMoreOpen(false);
                   }}
-                  className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg bg-ninja-950 hover:bg-ninja-800 text-slate-200 border border-ninja-700/80 text-xs font-semibold transition-colors"
+                  className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg bg-orange-600/15 hover:bg-orange-600/25 text-orange-300 border border-orange-500/35 text-xs font-semibold transition-colors"
                 >
                   <span className="flex items-center gap-2">
-                    <Shield className="w-4 h-4 text-orange-400" />
-                    <span>Yönetim Paneli (Yayıncı & Fanart)</span>
+                    <Sparkles className="w-4 h-4 text-orange-400" />
+                    <span>Kadroya Kanal Öner</span>
                   </span>
                 </button>
 

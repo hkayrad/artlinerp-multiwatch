@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Play, Radio, Users, Plus } from 'lucide-react';
+import { Play, Radio, Sparkles, Users, Plus } from 'lucide-react';
 import { Platform, StreamItem, siteConfig } from '../config/siteConfig';
 import { LiveStatusInfo } from '../services/streamStatus';
 import { VillagePresetMode } from '../hooks/useMultiwatch';
@@ -28,6 +28,7 @@ interface StreamGridProps {
   onLoadVillage: (villageId: 'konoha' | 'suna' | 'all', mode?: VillagePresetMode) => void;
   onAddStream: (stream: Omit<StreamItem, 'id'>) => void;
   onAddMultipleStreams: (streams: StreamItem[]) => void;
+  onOpenSuggestChannel: () => void;
 }
 
 export const StreamGrid: React.FC<StreamGridProps> = ({
@@ -49,6 +50,7 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
   onLoadVillage,
   onAddStream,
   onAddMultipleStreams,
+  onOpenSuggestChannel,
 }) => {
   const [draggingStreamId, setDraggingStreamId] = useState<string | null>(null);
   const [dragOverStreamId, setDragOverStreamId] = useState<string | null>(null);
@@ -346,14 +348,25 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
                 </button>
               </div>
 
-              <button
-                type="button"
-                onClick={onOpenRoster}
-                className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-ninja-800 hover:bg-ninja-700 border border-ninja-700 text-slate-200 font-semibold text-xs transition-colors"
-              >
-                <Users className="w-3.5 h-3.5 text-orange-400" />
-                <span>Tüm Yayıncı Kadrosunu Aç</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={onOpenSuggestChannel}
+                  className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-orange-600/15 hover:bg-orange-600/25 border border-orange-500/40 text-orange-300 font-semibold text-xs transition-colors"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-orange-400" />
+                  <span>Kanal Öner</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onOpenRoster}
+                  className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-ninja-800 hover:bg-ninja-700 border border-ninja-700 text-slate-200 font-semibold text-xs transition-colors"
+                >
+                  <Users className="w-3.5 h-3.5 text-orange-400" />
+                  <span>Tüm Yayıncı Kadrosunu Aç</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>

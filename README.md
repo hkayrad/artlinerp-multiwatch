@@ -24,11 +24,12 @@
 
 ## ⚙️ Derlemeden Yayıncı Ekleme ve Ayarlar
 
-### 1. Yönetici Paneli (`/admin`) ile Yayıncı Yönetimi (Önerilen)
-Uygulama yayındayken projeyi yeniden derlemeden (`/admin` sayfası üzerinden) yeni yayıncı ekleyebilir, düzenleyebilir veya silebilirsiniz:
+### 1. Yönetici Paneli (`/admin`) ile Yayıncı, Kanal Önerisi ve Fanart Yönetimi (Önerilen)
+Uygulama yayındayken projeyi yeniden derlemeden doğrudan `/admin` sayfası üzerinden yeni yayıncı ekleyebilir, ziyaretçi kanal önerilerini onaylayabilir ve fanart moderasyonunu yönetebilirsiniz:
 1. `/admin` adresine gidin ve `api/config.php` içinde tanımlı yönetici hesabıyla giriş yapın.
 2. **Yayıncı Kadrosu** sekmesinden karakter adı, Kick/Twitch kullanıcı adı (veya kanal linki), köy ve rol bilgisiyle yayıncı ekleyin.
-3. Değişiklikler sunucuda `fanart-data/streamers.json` dosyasına kaydedilir ve anında geçerli olur.
+3. **Kanal Önerileri** sekmesinden ziyaretçilerin "Kanal Öner" formu ile gönderdiği önerileri düzenleyip tek tıkla kadroya ekleyin veya reddedin.
+4. Değişiklikler sunucuda `fanart-data/streamers.json` ve `fanart-data/channel_suggestions.json` dosyalarına kaydedilir ve anında geçerli olur.
 
 ### 2. Statik JSON (`public/streamers.json`) Yedeği
 PHP API (`api/streamers.php`) çalışmayan statik ortamlarda veya ilk kurulum tohum verisi olarak `public/streamers.json` (`dist/streamers.json`) dosyası kullanılır. cPanel Dosya Yöneticisi üzerinden `streamers.json` dosyasını düzenleyerek de derleme yapmadan yayıncı listesini güncelleyebilirsiniz (ancak `fanart-data/streamers.json` oluşturulduktan sonra PHP API bu dosyayı öncelikli kullanır).

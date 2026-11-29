@@ -14,6 +14,7 @@ import {
   VolumeX,
   Expand,
   MonitorPlay,
+  Sparkles,
 } from 'lucide-react';
 import { Platform, StreamItem, siteConfig } from '../config/siteConfig';
 import { LiveStatusInfo } from '../services/streamStatus';
@@ -39,6 +40,7 @@ interface RosterDrawerProps {
   onToggleMute: (id: string) => void;
   onSoloAudio: (id: string) => void;
   onFocusStream: (id: string, switchToTheatre?: boolean) => void;
+  onOpenSuggestChannel: () => void;
 }
 
 export const RosterDrawer: React.FC<RosterDrawerProps> = ({
@@ -59,6 +61,7 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
   onToggleMute,
   onSoloAudio,
   onFocusStream,
+  onOpenSuggestChannel,
 }) => {
   const [activeTab, setActiveTab] = useState<'all' | 'konoha' | 'suna'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'live' | 'active'>('all');
@@ -611,27 +614,39 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            navigator.clipboard?.writeText(siteConfig.creatorDiscord);
-            setCopiedDiscord(true);
-            window.setTimeout(() => setCopiedDiscord(false), 2000);
-          }}
-          className="shrink-0 flex items-center gap-1 px-2 py-1 rounded bg-ninja-800 hover:bg-ninja-700 border border-ninja-700 text-[10px] font-medium text-slate-200 transition-colors"
-        >
-          {copiedDiscord ? (
-            <>
-              <Check className="w-3 h-3 text-emerald-400" />
-              <span className="text-emerald-400">Kopyalandı</span>
-            </>
-          ) : (
-            <>
-              <Copy className="w-3 h-3 text-slate-400" />
-              <span>Kopyala</span>
-            </>
-          )}
-        </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={onOpenSuggestChannel}
+            title="Kadroya yeni yayıncı veya kanal öner"
+            className="flex items-center gap-1 px-2 py-1 rounded bg-orange-600/15 hover:bg-orange-600/25 border border-orange-500/40 text-[10px] font-semibold text-orange-300 transition-colors"
+          >
+            <Sparkles className="w-3 h-3 text-orange-400" />
+            <span>Kanal Öner</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              navigator.clipboard?.writeText(siteConfig.creatorDiscord);
+              setCopiedDiscord(true);
+              window.setTimeout(() => setCopiedDiscord(false), 2000);
+            }}
+            className="flex items-center gap-1 px-2 py-1 rounded bg-ninja-800 hover:bg-ninja-700 border border-ninja-700 text-[10px] font-medium text-slate-200 transition-colors"
+          >
+            {copiedDiscord ? (
+              <>
+                <Check className="w-3 h-3 text-emerald-400" />
+                <span className="text-emerald-400">Kopyalandı</span>
+              </>
+            ) : (
+              <>
+                <Copy className="w-3 h-3 text-slate-400" />
+                <span>Kopyala</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
     </aside>
   );

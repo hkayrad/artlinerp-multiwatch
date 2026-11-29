@@ -8,11 +8,14 @@ import { RosterDrawer } from './components/RosterDrawer';
 import { StreamGrid } from './components/StreamGrid';
 import { ChatDrawer } from './components/ChatDrawer';
 import { FanartPage } from './components/FanartPage';
+import { AdminPage } from './components/AdminPage';
+import { ChannelSuggestModal } from './components/ChannelSuggestModal';
 import { Toast } from './components/Toast';
 
 export const App: React.FC = () => {
   const { route, navigate } = useAppRoute();
   const [rosterStreams, setRosterStreams] = useState<StreamItem[]>(ALL_CONFIG_STREAMS);
+  const [isSuggestModalOpen, setIsSuggestModalOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -137,93 +140,114 @@ export const App: React.FC = () => {
 
   return (
     <div className="flex flex-col h-[100dvh] w-screen overflow-hidden bg-ninja-950 text-slate-100">
-      {/* Slim Top Command Bar */}
-      <Header
-        activeRoute={route}
-        onNavigateRoute={navigate}
-        activeVillage={activeVillage}
-        streams={streams}
-        allConfigStreams={rosterStreams}
-        statuses={statuses}
-        isStatusLoading={isStatusLoading}
-        layoutMode={layoutMode}
-        isChatOpen={isChatOpen}
-        isRosterOpen={isRosterOpen}
-        isAllMuted={isAllMuted}
-        onRefreshStatuses={refreshStatuses}
-        onSelectVillage={selectVillage}
-        onAddStream={addStream}
-        onRemoveStream={removeStream}
-        onAddMultipleStreams={addMultipleStreams}
-        onChangeLayout={setLayoutMode}
-        onMuteAll={muteAll}
-        onUnmuteAll={unmuteAll}
-        onClearAll={clearAllStreams}
-        onToggleChat={() => setIsChatOpen(prev => !prev)}
-        onToggleRoster={() => setIsRosterOpen(prev => !prev)}
-        onShareLink={shareLink}
-      />
-
-      {/* Main Workspace */}
-      {route === 'multiwatch' ? (
-        <div className="flex-1 min-h-0 flex overflow-hidden relative">
-          <RosterDrawer
-            isOpen={isRosterOpen}
-            onClose={() => setIsRosterOpen(false)}
-            rosterStreams={rosterStreams}
-            activeStreams={streams}
-            statuses={statuses}
-            isStatusLoading={isStatusLoading}
-            mutedStreams={mutedStreams}
-            soloStreamId={soloStreamId}
-            focusedStreamId={focusedStreamId}
-            onRefreshStatuses={refreshStatuses}
-            onAddStream={addStream}
-            onRemoveStream={removeStream}
-            onSelectVillage={selectVillage}
-            onClearAll={clearAllStreams}
-            onToggleMute={toggleMute}
-            onSoloAudio={soloAudio}
-            onFocusStream={focusStream}
-          />
-
-          <main className="flex-1 min-h-0 flex flex-col min-w-0 overflow-hidden bg-ninja-950">
-            <StreamGrid
-              streams={streams}
-              rosterStreams={rosterStreams}
-              statuses={statuses}
-              isStatusLoading={isStatusLoading}
-              layoutMode={layoutMode}
-              mutedStreams={mutedStreams}
-              soloStreamId={soloStreamId}
-              focusedStreamId={focusedStreamId}
-              onToggleMute={toggleMute}
-              onSoloAudio={soloAudio}
-              onRemoveStream={removeStream}
-              onFocusStream={focusStream}
-              onMoveStream={moveStream}
-              onSwapStreams={swapStreams}
-              onOpenRoster={() => setIsRosterOpen(true)}
-              onLoadVillage={selectVillage}
-              onAddStream={addStream}
-              onAddMultipleStreams={addMultipleStreams}
-            />
-          </main>
-
-          <ChatDrawer
-            isOpen={isChatOpen}
-            streams={streams}
-            onClose={() => setIsChatOpen(false)}
-          />
-        </div>
-      ) : (
-        <FanartPage
-          mode={route === 'admin' ? 'admin' : 'fanart'}
+      {route === 'admin' ? (
+        <AdminPage
           rosterStreams={rosterStreams}
           onStreamersChange={setRosterStreams}
           onNavigate={navigate}
           onNotify={setToast}
         />
+      ) : (
+        <>
+          {/* Slim Top Command Bar */}
+          <Header
+            activeRoute={route}
+            onNavigateRoute={navigate}
+            activeVillage={activeVillage}
+            streams={streams}
+            allConfigStreams={rosterStreams}
+            statuses={statuses}
+            isStatusLoading={isStatusLoading}
+            layoutMode={layoutMode}
+            isChatOpen={isChatOpen}
+            isRosterOpen={isRosterOpen}
+            isAllMuted={isAllMuted}
+            onRefreshStatuses={refreshStatuses}
+            onSelectVillage={selectVillage}
+            onAddStream={addStream}
+            onRemoveStream={removeStream}
+            onAddMultipleStreams={addMultipleStreams}
+            onChangeLayout={setLayoutMode}
+            onMuteAll={muteAll}
+            onUnmuteAll={unmuteAll}
+            onClearAll={clearAllStreams}
+            onToggleChat={() => setIsChatOpen(prev => !prev)}
+            onToggleRoster={() => setIsRosterOpen(prev => !prev)}
+            onShareLink={shareLink}
+            onOpenSuggestChannel={() => setIsSuggestModalOpen(true)}
+          />
+
+          {/* Main Workspace */}
+          {route === 'multiwatch' ? (
+            <div className="flex-1 min-h-0 flex overflow-hidden relative">
+              <RosterDrawer
+                isOpen={isRosterOpen}
+                onClose={() => setIsRosterOpen(false)}
+                rosterStreams={rosterStreams}
+                activeStreams={streams}
+                statuses={statuses}
+                isStatusLoading={isStatusLoading}
+                mutedStreams={mutedStreams}
+                soloStreamId={soloStreamId}
+                focusedStreamId={focusedStreamId}
+                onRefreshStatuses={refreshStatuses}
+                onAddStream={addStream}
+                onRemoveStream={removeStream}
+                onSelectVillage={selectVillage}
+                onClearAll={clearAllStreams}
+                onToggleMute={toggleMute}
+                onSoloAudio={soloAudio}
+                onFocusStream={focusStream}
+                onOpenSuggestChannel={() => setIsSuggestModalOpen(true)}
+              />
+
+              <main className="flex-1 min-h-0 flex flex-col min-w-0 overflow-hidden bg-ninja-950">
+                <StreamGrid
+                  streams={streams}
+                  rosterStreams={rosterStreams}
+                  statuses={statuses}
+                  isStatusLoading={isStatusLoading}
+                  layoutMode={layoutMode}
+                  mutedStreams={mutedStreams}
+                  soloStreamId={soloStreamId}
+                  focusedStreamId={focusedStreamId}
+                  onToggleMute={toggleMute}
+                  onSoloAudio={soloAudio}
+                  onRemoveStream={removeStream}
+                  onFocusStream={focusStream}
+                  onMoveStream={moveStream}
+                  onSwapStreams={swapStreams}
+                  onOpenRoster={() => setIsRosterOpen(true)}
+                  onLoadVillage={selectVillage}
+                  onAddStream={addStream}
+                  onAddMultipleStreams={addMultipleStreams}
+                  onOpenSuggestChannel={() => setIsSuggestModalOpen(true)}
+                />
+              </main>
+
+              <ChatDrawer
+                isOpen={isChatOpen}
+                streams={streams}
+                onClose={() => setIsChatOpen(false)}
+              />
+            </div>
+          ) : (
+            <FanartPage onNotify={setToast} />
+          )}
+
+          <ChannelSuggestModal
+            isOpen={isSuggestModalOpen}
+            onClose={() => setIsSuggestModalOpen(false)}
+            onSubmitted={(suggestion) => {
+              setIsSuggestModalOpen(false);
+              setToast({
+                id: `suggest-${Date.now()}`,
+                type: 'success',
+                message: `"${suggestion.name}" (@${suggestion.channel}) öneriniz alındı! Yönetici onayından sonra kadroya eklenecektir.`,
+              });
+            }}
+          />
+        </>
       )}
 
       {/* Notifications */}
