@@ -156,7 +156,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
   // 2. Kick: Query param update for mute state
   const kickEmbedUrl = useMemo(() => {
     if (stream.platform !== 'kick') return '';
-    return `https://player.kick.com/${encodeURIComponent(stream.channel)}?autoplay=true&muted=${isMuted ? 'true' : 'false'}`;
+    return `https://player.kick.cx/${encodeURIComponent(stream.channel)}?autoplay=true&muted=${isMuted ? 'true' : 'false'}`;
   }, [stream.platform, stream.channel, reloadKey, isMuted]);
 
   const handleReload = (e: React.MouseEvent) => {
