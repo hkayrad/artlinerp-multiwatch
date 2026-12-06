@@ -13,7 +13,7 @@ function getChatUrl(stream: StreamItem, parentDomain: string): string {
   if (stream.platform === 'twitch') {
     return `https://www.twitch.tv/embed/${encodeURIComponent(stream.channel)}/chat?parent=${parentDomain}&darkpopout=true`;
   }
-  return `https://chat.kick.cx/embed/${encodeURIComponent(stream.channel)}`;
+  return `https://chat.kick.cx/embed/${encodeURIComponent(stream.channel)}?7tv=true`;
 }
 
 function getPopoutUrl(stream: StreamItem): string {

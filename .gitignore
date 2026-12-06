@@ -26,3 +26,4 @@ public/api/config.php
 *.njsproj
 *.sln
 *.sw?
+.env
