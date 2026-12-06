@@ -57,7 +57,7 @@ if ($method === 'POST') {
     $streams[] = $newItem;
     $streams = sort_streamers_alphabetically($streams);
     if (!write_json_store('streamers.json', $streams)) {
-        json_response(['error' => 'Yayıncı listesi kaydedilemedi (fanart-data/ yazma izinlerini kontrol edin).'], 500);
+        json_response(['error' => 'Yayıncı listesi kaydedilemedi (artline_data/fanart-data/ yazma izinlerini kontrol edin).'], 500);
     }
 
     json_response(['item' => $newItem, 'streams' => $streams], 201);

@@ -14,13 +14,7 @@ dist-ssr
 
 # Fanart local runtime data & secrets
 public/api/config.php
-public/uploads/fanart/*
-!public/uploads/fanart/.htaccess
-!public/uploads/fanart/pending/
-public/uploads/fanart/pending/*
-!public/uploads/fanart/pending/.htaccess
-public/fanart-data/*
-!public/fanart-data/.htaccess
+.artline_data/
 
 # Editor directories and files
 .vscode/*

@@ -154,6 +154,9 @@ export const Header: React.FC<HeaderProps> = ({
               <img
                 src={siteConfig.serverLogo}
                 alt={siteConfig.serverName}
+                width={28}
+                height={28}
+                decoding="async"
                 className="w-7 h-7 object-contain rounded-lg bg-ninja-950 border border-orange-500/40 p-0.5"
                 onError={(e) => {
                   (e.target as HTMLElement).style.display = 'none';
@@ -165,6 +168,9 @@ export const Header: React.FC<HeaderProps> = ({
               <img
                 src={siteConfig.creatorLogo}
                 alt={siteConfig.creatorName}
+                width={28}
+                height={28}
+                decoding="async"
                 className="w-7 h-7 object-contain rounded-lg bg-ninja-950 border border-orange-500/40 p-0.5"
                 onError={(e) => {
                   (e.target as HTMLElement).style.display = 'none';
@@ -679,6 +685,10 @@ export const Header: React.FC<HeaderProps> = ({
                       <img
                         src={siteConfig.creatorLogo}
                         alt={siteConfig.creatorName}
+                        width={28}
+                        height={28}
+                        loading="lazy"
+                        decoding="async"
                         className="w-7 h-7 rounded-lg bg-ninja-900 border border-orange-500/30 p-0.5 object-contain shrink-0"
                         onError={(e) => {
                           (e.target as HTMLElement).style.display = 'none';

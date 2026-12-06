@@ -3,6 +3,10 @@ Options -Indexes
 # Prevent search engine indexing, caching, and AI training across all pages & uploaded images
 <IfModule mod_headers.c>
   Header always set X-Robots-Tag "noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai"
+
+  <FilesMatch "\.(webp|svg|png|jpe?g|gif|ico)$">
+    Header set Cache-Control "public, max-age=604800"
+  </FilesMatch>
 </IfModule>
 
 <IfModule mod_rewrite.c>
@@ -14,12 +18,12 @@ Options -Indexes
   RewriteCond %{HTTP_USER_AGENT} (GPTBot|ChatGPT-User|OAI-SearchBot|Google-Extended|CCBot|anthropic-ai|ClaudeBot|Claude-Web|PerplexityBot|Perplexity-User|Bytespider|Applebot-Extended|FacebookBot|Meta-ExternalAgent|Amazonbot|cohere-ai|Diffbot|Omgilibot|YouBot|Timpibot|ImagesiftBot|PetalBot|AI2Bot) [NC]
   RewriteRule ^ - [F,L]
 
-  # Allow PHP API and approved uploaded images directly
+  # Allow PHP API
   RewriteRule ^api/ - [L]
-  RewriteRule ^uploads/ - [L]
 
-  # Block direct access to internal JSON data directory
+  # Block direct access if legacy storage folders exist in webroot
   RewriteRule ^fanart-data/ - [F,L]
+  RewriteRule ^uploads/ - [F,L]
 
   # Serve existing files and directories normally
   RewriteCond %{REQUEST_FILENAME} -f [OR]

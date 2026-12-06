@@ -27,6 +27,7 @@ import {
   updateFanart,
 } from '../services/fanartService';
 import { StreamerVillage } from '../services/streamerService';
+import { OptimizedImage } from './OptimizedImage';
 import {
   approveChannelSuggestion,
   ChannelSuggestion,
@@ -70,11 +71,19 @@ const PendingFanartCard: React.FC<PendingFanartCardProps> = ({
   return (
     <div className="bg-ninja-950 border border-ninja-700/80 rounded-xl overflow-hidden flex flex-col">
       <div className="relative aspect-[4/3] bg-ninja-900 overflow-hidden">
-        <img
-          src={item.url}
+        <OptimizedImage
+          src={item.thumbUrl || item.url}
+          fallbackSrc={item.thumbUrl ? item.url : null}
           alt={item.title}
+          width={item.width ?? undefined}
+          height={item.height ?? undefined}
           className="w-full h-full object-contain"
           loading="lazy"
+          fallbackNode={
+            <div className="w-full h-full flex items-center justify-center bg-ninja-900">
+              <ImageIcon className="w-6 h-6 text-slate-600" />
+            </div>
+          }
         />
         <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-500/40 text-[10px] font-semibold text-amber-300">
           Onay Bekliyor
@@ -698,7 +707,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                     Onay Bekleyen Fanartlar ({pendingFanart.length})
                   </h2>
                   <span className="text-[11px] text-slate-400">
-                    Onaylanan görseller uploads/fanart/ klasörüne taşınır.
+                    Onaylanan görseller artline_data/uploads/fanart/ klasörüne taşınır.
                   </span>
                 </div>
 
@@ -741,11 +750,19 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                           className="bg-ninja-950 border border-ninja-700/80 rounded-xl overflow-hidden flex flex-col"
                         >
                           <div className="relative aspect-[4/3] bg-ninja-900 overflow-hidden">
-                            <img
-                              src={item.url}
+                            <OptimizedImage
+                              src={item.thumbUrl || item.url}
+                              fallbackSrc={item.thumbUrl ? item.url : null}
                               alt={item.title}
+                              width={item.width ?? undefined}
+                              height={item.height ?? undefined}
                               loading="lazy"
                               className="w-full h-full object-cover"
+                              fallbackNode={
+                                <div className="w-full h-full flex items-center justify-center bg-ninja-900">
+                                  <ImageIcon className="w-6 h-6 text-slate-600" />
+                                </div>
+                              }
                             />
                             <span
                               className={`absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px] font-semibold backdrop-blur-sm ${villageMeta.badgeClass}`}

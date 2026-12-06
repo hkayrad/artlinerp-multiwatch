@@ -72,3 +72,8 @@
     display: inline-flex;
   }
 }
+
+.fanart-card-cv {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 280px;
+}

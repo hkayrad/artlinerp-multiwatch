@@ -601,6 +601,10 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
           <img
             src={siteConfig.creatorLogo}
             alt={siteConfig.creatorName}
+            width={24}
+            height={24}
+            loading="lazy"
+            decoding="async"
             className="w-6 h-6 rounded-md bg-ninja-900 border border-orange-500/30 p-0.5 object-contain shrink-0"
             onError={(e) => {
               (e.target as HTMLElement).style.display = 'none';

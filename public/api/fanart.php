@@ -7,6 +7,16 @@ $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
 $config = load_fanart_config();
 
 if ($method === 'GET') {
+    if (isset($_GET['image'])) {
+        $safeName = basename(trim((string)$_GET['image']));
+        if ($safeName === '' || $safeName === '.' || $safeName === '..') {
+            json_response(['error' => 'Görsel bulunamadı.'], 404);
+        }
+        $wantsThumb = (string)($_GET['thumb'] ?? '') === '1';
+        $targetPath = ($wantsThumb ? fanart_thumbs_dir() : fanart_public_dir()) . '/' . $safeName;
+        serve_image_file($targetPath, 'public, max-age=2592000, immutable', true, 'Görsel bulunamadı.');
+    }
+
     if (isset($_GET['pending_image'])) {
         require_admin($config);
         $targetId = trim((string)$_GET['pending_image']);
@@ -17,20 +27,21 @@ if ($method === 'GET') {
             }
             $safeName = basename((string)($item['filename'] ?? ''));
             $fullPath = fanart_pending_dir() . '/' . $safeName;
-            if ($safeName === '' || !is_file($fullPath)) {
+            $wantsThumb = (string)($_GET['thumb'] ?? '') === '1';
+            $thumbName = basename((string)($item['thumbFilename'] ?? ''));
+            $thumbPath = $thumbName !== '' ? fanart_pending_thumbs_dir() . '/' . $thumbName : '';
+            $serveThumb = $wantsThumb && $thumbPath !== '' && is_file($thumbPath);
+            $targetPath = $serveThumb ? $thumbPath : $fullPath;
+
+            if ($safeName === '') {
                 json_response(['error' => 'Bekleyen görsel bulunamadı.'], 404);
             }
-            $finfo = new finfo(FILEINFO_MIME_TYPE);
-            $mime = (string)$finfo->file($fullPath);
-            if (!isset(FANART_ALLOWED_MIMES[$mime])) {
-                json_response(['error' => 'Geçersiz görsel türü.'], 400);
-            }
-            header('Content-Type: ' . $mime);
-            header('Content-Length: ' . (string)filesize($fullPath));
-            header('Cache-Control: private, no-store');
-            header('X-Content-Type-Options: nosniff');
-            readfile($fullPath);
-            exit;
+            serve_image_file(
+                $targetPath,
+                $serveThumb ? 'private, max-age=3600' : 'private, no-store',
+                $serveThumb,
+                'Bekleyen görsel bulunamadı.'
+            );
         }
         json_response(['error' => 'Bekleyen görsel bulunamadı.'], 404);
     }
@@ -43,7 +54,13 @@ if ($method === 'GET') {
         });
         $mapped = array_map(static function (array $item): array {
             $id = (string)($item['id'] ?? '');
-            $item['url'] = '/api/fanart.php?pending_image=' . rawurlencode($id);
+            $item['url'] = fanart_pending_image_url($id);
+            $thumbName = basename((string)($item['thumbFilename'] ?? ''));
+            if ($thumbName !== '' && is_file(fanart_pending_thumbs_dir() . '/' . $thumbName)) {
+                $item['thumbUrl'] = fanart_pending_image_url($id, true);
+            } else {
+                unset($item['thumbUrl']);
+            }
             return $item;
         }, $pending);
         json_response(['items' => $mapped]);
@@ -102,7 +119,8 @@ if ($method === 'POST') {
         $gallery = sync_gallery_folder();
     }
     $destDir = $isAdmin ? fanart_public_dir() : fanart_pending_dir();
-    $stored = validate_and_store_image($file, $destDir, $title, $maxBytes);
+    $thumbDir = $isAdmin ? fanart_thumbs_dir() : fanart_pending_thumbs_dir();
+    $stored = validate_and_store_image($file, $destDir, $title, $maxBytes, $thumbDir);
 
     $nowIso = gmdate('c');
     $id = 'fa-' . bin2hex(random_bytes(6));
@@ -111,8 +129,8 @@ if ($method === 'POST') {
         'id' => $id,
         'filename' => $stored['filename'],
         'url' => $isAdmin
-            ? '/uploads/fanart/' . rawurlencode($stored['filename'])
-            : '/api/fanart.php?pending_image=' . rawurlencode($id),
+            ? fanart_public_image_url($stored['filename'])
+            : fanart_pending_image_url($id),
         'title' => $title,
         'artist' => $artist,
         'village' => $village,
@@ -122,6 +140,12 @@ if ($method === 'POST') {
         'createdAt' => $nowIso,
         'uploadedBy' => $isAdmin ? 'admin' : 'visitor',
     ];
+    if (!empty($stored['thumbFilename'])) {
+        $record['thumbFilename'] = $stored['thumbFilename'];
+        $record['thumbUrl'] = $isAdmin
+            ? fanart_public_thumb_url($stored['thumbFilename'])
+            : fanart_pending_image_url($id, true);
+    }
 
     if ($isAdmin) {
         $record['approvedAt'] = $nowIso;
@@ -200,8 +224,24 @@ if ($method === 'PATCH') {
             $item['description'] = normalize_text_field((string)$body['description'], 300);
         }
 
-        $item['url'] = '/uploads/fanart/' . rawurlencode($safeName);
+        $item['url'] = fanart_public_image_url($safeName);
         $item['approvedAt'] = gmdate('c');
+
+        $thumbName = basename((string)($item['thumbFilename'] ?? ''));
+        $pendingThumbPath = $thumbName !== '' ? fanart_pending_thumbs_dir() . '/' . $thumbName : '';
+        $publicThumbPath = $thumbName !== '' ? fanart_thumbs_dir() . '/' . $thumbName : '';
+        if ($thumbName !== '' && is_file($pendingThumbPath) && @rename($pendingThumbPath, $publicThumbPath)) {
+            $item['thumbFilename'] = $thumbName;
+            $item['thumbUrl'] = fanart_public_thumb_url($thumbName);
+        } else {
+            $generatedThumb = generate_fanart_thumbnail($destPath, fanart_thumbs_dir(), $safeName);
+            if ($generatedThumb !== null) {
+                $item['thumbFilename'] = $generatedThumb;
+                $item['thumbUrl'] = fanart_public_thumb_url($generatedThumb);
+            } else {
+                unset($item['thumbFilename'], $item['thumbUrl']);
+            }
+        }
 
         array_splice($pending, $targetIndex, 1);
         write_json_store('pending.json', $pending);
@@ -292,6 +332,14 @@ if ($method === 'DELETE') {
         $filePath = $dir . '/' . $safeName;
         if (is_file($filePath)) {
             @unlink($filePath);
+        }
+    }
+    $safeThumb = basename((string)($removed['thumbFilename'] ?? ''));
+    if ($safeThumb !== '') {
+        $thumbDir = $scope === 'pending' ? fanart_pending_thumbs_dir() : fanart_thumbs_dir();
+        $thumbPath = $thumbDir . '/' . $safeThumb;
+        if (is_file($thumbPath)) {
+            @unlink($thumbPath);
         }
     }
 

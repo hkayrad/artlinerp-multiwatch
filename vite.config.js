@@ -10,7 +10,6 @@ export default defineConfig(function (_a) {
         server: {
             proxy: {
                 '/api': phpTarget,
-                '/uploads': phpTarget,
             },
         },
     };

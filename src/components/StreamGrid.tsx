@@ -5,6 +5,7 @@ import { LiveStatusInfo } from '../services/streamStatus';
 import { VillagePresetMode } from '../hooks/useMultiwatch';
 import { getTheatreLayoutConfig, parseChannelInput, sortStreamsLiveFirst } from '../utils/streamUtils';
 import { StreamPlayer } from './StreamPlayer';
+import { OptimizedImage } from './OptimizedImage';
 import { KonohaEmblem, SunaEmblem, VillageEmblem } from './VillageEmblems';
 
 export type LayoutMode = 'auto' | '2x2' | 'theatre';
@@ -149,7 +150,7 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
 
               {/* Live Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                {onlineStreams.map(stream => {
+                {onlineStreams.map((stream, index) => {
                   const status = statuses[stream.id];
                   const isKonoha = stream.village === 'konoha';
 
@@ -170,13 +171,19 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
                     >
                       <div className="relative aspect-video w-full bg-ninja-950 overflow-hidden">
                         {status?.thumbnail ? (
-                          <img
+                          <OptimizedImage
                             src={status.thumbnail}
                             alt={stream.name}
+                            width={640}
+                            height={360}
+                            loading={index < 3 ? 'eager' : 'lazy'}
+                            fetchPriority={index < 3 ? 'high' : 'auto'}
                             className="w-full h-full object-cover"
-                            onError={(e) => {
-                              (e.target as HTMLElement).style.display = 'none';
-                            }}
+                            fallbackNode={
+                              <div className="w-full h-full flex items-center justify-center bg-ninja-950">
+                                <Radio className="w-7 h-7 text-rose-500/60" />
+                              </div>
+                            }
                           />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center bg-ninja-950">
@@ -256,6 +263,9 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
                 <img
                   src={siteConfig.serverLogo}
                   alt={siteConfig.serverName}
+                  width={44}
+                  height={44}
+                  decoding="async"
                   className="w-11 h-11 rounded-xl bg-ninja-950 border border-orange-500/40 p-1 object-contain"
                   onError={(e) => {
                     (e.target as HTMLElement).style.display = 'none';
@@ -267,6 +277,9 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
                 <img
                   src={siteConfig.creatorLogo}
                   alt={siteConfig.creatorName}
+                  width={44}
+                  height={44}
+                  decoding="async"
                   className="w-11 h-11 rounded-xl bg-ninja-950 border border-orange-500/40 p-1 object-contain"
                   onError={(e) => {
                     (e.target as HTMLElement).style.display = 'none';

@@ -5,6 +5,8 @@ ini_set('display_errors', '0');
 
 const FANART_COOKIE_NAME = 'artline_admin_session';
 const FANART_ALLOWED_VILLAGES = ['konoha', 'suna', 'genel'];
+const FANART_THUMB_MAX_EDGE = 600;
+const FANART_THUMB_BACKFILL_LIMIT = 4;
 const FANART_ALLOWED_MIMES = [
     'image/jpeg' => 'jpg',
     'image/png' => 'png',
@@ -17,24 +19,155 @@ function fanart_root_dir(): string
     return dirname(__DIR__);
 }
 
+function read_raw_fanart_config(): array
+{
+    static $cached = null;
+    if ($cached !== null) {
+        return $cached;
+    }
+
+    $path = __DIR__ . '/config.php';
+    if (!is_file($path)) {
+        $cached = [];
+        return $cached;
+    }
+
+    $cfg = require $path;
+    $cached = is_array($cfg) ? $cfg : [];
+    return $cached;
+}
+
+function fanart_storage_root_dir(): string
+{
+    $cfg = read_raw_fanart_config();
+    $custom = trim((string)($cfg['storage_dir'] ?? ''));
+    if ($custom !== '') {
+        return rtrim($custom, '/\\');
+    }
+    return dirname(fanart_root_dir()) . '/artline_data';
+}
+
+function fanart_uploads_dir(): string
+{
+    $cfg = read_raw_fanart_config();
+    $custom = trim((string)($cfg['uploads_dir'] ?? ''));
+    if ($custom !== '') {
+        return rtrim($custom, '/\\');
+    }
+    return fanart_storage_root_dir() . '/uploads';
+}
+
 function fanart_public_dir(): string
 {
-    return fanart_root_dir() . '/uploads/fanart';
+    return fanart_uploads_dir() . '/fanart';
+}
+
+function fanart_thumbs_dir(): string
+{
+    return fanart_public_dir() . '/thumbs';
 }
 
 function fanart_pending_dir(): string
 {
-    return fanart_root_dir() . '/uploads/fanart/pending';
+    return fanart_public_dir() . '/pending';
+}
+
+function fanart_pending_thumbs_dir(): string
+{
+    return fanart_pending_dir() . '/thumbs';
 }
 
 function fanart_data_dir(): string
 {
-    return fanart_root_dir() . '/fanart-data';
+    $cfg = read_raw_fanart_config();
+    $custom = trim((string)($cfg['fanart_data_dir'] ?? ''));
+    if ($custom !== '') {
+        return rtrim($custom, '/\\');
+    }
+    return fanart_storage_root_dir() . '/fanart-data';
+}
+
+function fanart_public_image_url(string $filename): string
+{
+    return '/api/fanart.php?image=' . rawurlencode($filename);
+}
+
+function fanart_public_thumb_url(string $thumbFilename): string
+{
+    return '/api/fanart.php?image=' . rawurlencode($thumbFilename) . '&thumb=1';
+}
+
+function fanart_pending_image_url(string $id, bool $thumb = false): string
+{
+    $url = '/api/fanart.php?pending_image=' . rawurlencode($id);
+    return $thumb ? $url . '&thumb=1' : $url;
+}
+
+function serve_image_file(string $fullPath, string $cacheControl, bool $supportNotModified = true, string $notFoundMsg = 'Görsel bulunamadı.'): never
+{
+    if (!is_file($fullPath)) {
+        json_response(['error' => $notFoundMsg], 404);
+    }
+
+    $finfo = new finfo(FILEINFO_MIME_TYPE);
+    $mime = (string)$finfo->file($fullPath);
+    if (!isset(FANART_ALLOWED_MIMES[$mime])) {
+        json_response(['error' => 'Geçersiz görsel türü.'], 400);
+    }
+
+    $mtime = (int)(@filemtime($fullPath) ?: time());
+    $size = (int)(@filesize($fullPath) ?: 0);
+    $etag = '"' . sha1($fullPath . '|' . $mtime . '|' . $size) . '"';
+
+    header('Content-Type: ' . $mime);
+    header('Cache-Control: ' . $cacheControl);
+    header('ETag: ' . $etag);
+    header('Last-Modified: ' . gmdate('D, d M Y H:i:s', $mtime) . ' GMT');
+    header('X-Content-Type-Options: nosniff');
+    header('X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai');
+
+    if ($supportNotModified) {
+        $ifNoneMatch = trim((string)($_SERVER['HTTP_IF_NONE_MATCH'] ?? ''));
+        $ifModifiedSince = trim((string)($_SERVER['HTTP_IF_MODIFIED_SINCE'] ?? ''));
+
+        $etagMatches = false;
+        if ($ifNoneMatch !== '') {
+            foreach (explode(',', $ifNoneMatch) as $candidate) {
+                if (trim($candidate) === $etag || trim($candidate) === 'W/' . $etag) {
+                    $etagMatches = true;
+                    break;
+                }
+            }
+        }
+
+        $notModifiedSince = false;
+        if ($ifModifiedSince !== '') {
+            $sinceTs = strtotime($ifModifiedSince);
+            if ($sinceTs !== false && $sinceTs >= $mtime) {
+                $notModifiedSince = true;
+            }
+        }
+
+        if ($etagMatches || ($ifNoneMatch === '' && $notModifiedSince)) {
+            http_response_code(304);
+            exit;
+        }
+    }
+
+    header('Content-Length: ' . (string)$size);
+    readfile($fullPath);
+    exit;
 }
 
 function ensure_fanart_dirs(): void
 {
-    foreach ([fanart_public_dir(), fanart_pending_dir(), fanart_data_dir()] as $dir) {
+    foreach ([
+        fanart_public_dir(),
+        fanart_thumbs_dir(),
+        fanart_pending_dir(),
+        fanart_pending_thumbs_dir(),
+        fanart_data_dir(),
+    ] as $dir) {
         if (!is_dir($dir)) {
             @mkdir($dir, 0755, true);
         }
@@ -53,13 +186,8 @@ function json_response(array $payload, int $status = 200): never
 
 function load_fanart_config(): ?array
 {
-    $path = __DIR__ . '/config.php';
-    if (!is_file($path)) {
-        return null;
-    }
-
-    $cfg = require $path;
-    if (!is_array($cfg)) {
+    $cfg = read_raw_fanart_config();
+    if ($cfg === []) {
         return null;
     }
 
@@ -312,7 +440,265 @@ function sanitize_slug(string $input): string
     return $slug !== '' ? substr($slug, 0, 40) : 'fanart';
 }
 
-function validate_and_store_image(array $file, string $destDir, string $title, int $maxBytes): array
+function parse_php_memory_limit_bytes(): int
+{
+    $raw = trim((string)ini_get('memory_limit'));
+    if ($raw === '' || $raw === '-1') {
+        return PHP_INT_MAX;
+    }
+    $unit = strtolower(substr($raw, -1));
+    $value = (int)$raw;
+    return match ($unit) {
+        'g' => $value * 1024 * 1024 * 1024,
+        'm' => $value * 1024 * 1024,
+        'k' => $value * 1024,
+        default => $value,
+    };
+}
+
+function can_generate_thumbnails(): bool
+{
+    return class_exists('Imagick') || function_exists('imagecreatetruecolor');
+}
+
+function is_animated_gif(string $path): bool
+{
+    $fp = @fopen($path, 'rb');
+    if ($fp === false) {
+        return false;
+    }
+    $frames = 0;
+    $tail = '';
+    while (!feof($fp) && $frames < 2) {
+        $chunk = fread($fp, 1024 * 100);
+        if ($chunk === false || $chunk === '') {
+            break;
+        }
+        $buffer = $tail . $chunk;
+        $frames += substr_count($buffer, "\x00\x21\xF9\x04");
+        $tail = substr($buffer, -3);
+    }
+    fclose($fp);
+    return $frames > 1;
+}
+
+function compute_thumb_dimensions(int $width, int $height, int $maxEdge): array
+{
+    if ($width <= 0 || $height <= 0) {
+        return [$maxEdge, $maxEdge];
+    }
+    if ($width <= $maxEdge && $height <= $maxEdge) {
+        return [$width, $height];
+    }
+    if ($width >= $height) {
+        return [$maxEdge, max(1, (int)round(($height / $width) * $maxEdge))];
+    }
+    return [max(1, (int)round(($width / $height) * $maxEdge)), $maxEdge];
+}
+
+function create_thumbnail_imagick(string $srcPath, string $destBasePath, int $maxEdge): ?string
+{
+    if (!class_exists('Imagick')) {
+        return null;
+    }
+
+    try {
+        $img = new Imagick();
+        $img->readImage($srcPath . '[0]');
+        if (method_exists($img, 'autoOrient')) {
+            $img->autoOrient();
+        }
+        $img->stripImage();
+        $w = $img->getImageWidth();
+        $h = $img->getImageHeight();
+        if ($w > $maxEdge || $h > $maxEdge) {
+            $img->thumbnailImage($maxEdge, $maxEdge, true);
+        }
+
+        $webpPath = $destBasePath . '.webp';
+        try {
+            $img->setImageFormat('webp');
+            $img->setImageCompressionQuality(82);
+            if ($img->writeImage($webpPath)) {
+                $img->clear();
+                $img->destroy();
+                return basename($webpPath);
+            }
+        } catch (Throwable) {
+            // Fall through to JPEG if WebP delegate is unavailable
+        }
+
+        $jpgPath = $destBasePath . '.jpg';
+        $img->setImageBackgroundColor('black');
+        $img->setImageAlphaChannel(Imagick::ALPHACHANNEL_REMOVE);
+        $img->setImageFormat('jpeg');
+        $img->setImageCompressionQuality(82);
+        if ($img->writeImage($jpgPath)) {
+            $img->clear();
+            $img->destroy();
+            return basename($jpgPath);
+        }
+
+        $img->clear();
+        $img->destroy();
+    } catch (Throwable) {
+        return null;
+    }
+
+    return null;
+}
+
+function apply_gd_exif_orientation(\GdImage $image, string $srcPath, string $mime): \GdImage
+{
+    if ($mime !== 'image/jpeg' || !function_exists('exif_read_data') || !function_exists('imagerotate')) {
+        return $image;
+    }
+    $exif = @exif_read_data($srcPath);
+    $orientation = is_array($exif) ? (int)($exif['Orientation'] ?? 1) : 1;
+    $angle = match ($orientation) {
+        3 => 180,
+        6 => -90,
+        8 => 90,
+        default => 0,
+    };
+    if ($angle === 0) {
+        return $image;
+    }
+    $rotated = @imagerotate($image, $angle, 0);
+    if ($rotated instanceof \GdImage) {
+        imagedestroy($image);
+        return $rotated;
+    }
+    return $image;
+}
+
+function create_thumbnail_gd(
+    string $srcPath,
+    string $mime,
+    int $width,
+    int $height,
+    string $destBasePath,
+    int $maxEdge
+): ?string {
+    if (!function_exists('imagecreatetruecolor')) {
+        return null;
+    }
+
+    // Guard against OOM on huge images under shared-hosting memory limits
+    $limit = parse_php_memory_limit_bytes();
+    if ($limit !== PHP_INT_MAX) {
+        $estimatedBytes = $width * $height * 6;
+        $available = max(0, $limit - memory_get_usage(true));
+        if ($estimatedBytes > (int)($available * 0.75)) {
+            return null;
+        }
+    }
+
+    $src = match ($mime) {
+        'image/jpeg' => function_exists('imagecreatefromjpeg') ? @imagecreatefromjpeg($srcPath) : false,
+        'image/png' => function_exists('imagecreatefrompng') ? @imagecreatefrompng($srcPath) : false,
+        'image/webp' => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($srcPath) : false,
+        'image/gif' => function_exists('imagecreatefromgif') ? @imagecreatefromgif($srcPath) : false,
+        default => false,
+    };
+    if (!$src instanceof \GdImage) {
+        return null;
+    }
+
+    $src = apply_gd_exif_orientation($src, $srcPath, $mime);
+    $srcW = imagesx($src);
+    $srcH = imagesy($src);
+    [$dstW, $dstH] = compute_thumb_dimensions($srcW, $srcH, $maxEdge);
+
+    $dst = @imagecreatetruecolor($dstW, $dstH);
+    if (!$dst instanceof \GdImage) {
+        imagedestroy($src);
+        return null;
+    }
+
+    imagealphablending($dst, false);
+    imagesavealpha($dst, true);
+    $transparent = imagecolorallocatealpha($dst, 0, 0, 0, 127);
+    imagefilledrectangle($dst, 0, 0, $dstW, $dstH, $transparent);
+
+    if (!@imagecopyresampled($dst, $src, 0, 0, 0, 0, $dstW, $dstH, $srcW, $srcH)) {
+        imagedestroy($dst);
+        imagedestroy($src);
+        return null;
+    }
+    imagedestroy($src);
+
+    if (function_exists('imagewebp')) {
+        if (function_exists('imagepalettetotruecolor')) {
+            @imagepalettetotruecolor($dst);
+        }
+        $webpPath = $destBasePath . '.webp';
+        if (@imagewebp($dst, $webpPath, 82)) {
+            imagedestroy($dst);
+            return basename($webpPath);
+        }
+    }
+
+    if (function_exists('imagejpeg')) {
+        $jpgPath = $destBasePath . '.jpg';
+        if (@imagejpeg($dst, $jpgPath, 82)) {
+            imagedestroy($dst);
+            return basename($jpgPath);
+        }
+    }
+
+    imagedestroy($dst);
+    return null;
+}
+
+function generate_fanart_thumbnail(
+    string $srcPath,
+    string $thumbDir,
+    string $sourceFilename,
+    int $maxEdge = FANART_THUMB_MAX_EDGE
+): ?string {
+    if (!is_file($srcPath) || !can_generate_thumbnails()) {
+        return null;
+    }
+    if (!is_dir($thumbDir)) {
+        @mkdir($thumbDir, 0755, true);
+    }
+
+    $finfo = new finfo(FILEINFO_MIME_TYPE);
+    $mime = (string)$finfo->file($srcPath);
+    if (!isset(FANART_ALLOWED_MIMES[$mime])) {
+        return null;
+    }
+    if ($mime === 'image/gif' && is_animated_gif($srcPath)) {
+        return null;
+    }
+
+    $dims = @getimagesize($srcPath);
+    if (!is_array($dims) || $dims[0] < 1 || $dims[1] < 1) {
+        return null;
+    }
+
+    $stem = pathinfo($sourceFilename, PATHINFO_FILENAME);
+    if ($stem === '') {
+        return null;
+    }
+    $destBasePath = $thumbDir . '/' . $stem;
+
+    $thumb = create_thumbnail_imagick($srcPath, $destBasePath, $maxEdge);
+    if ($thumb !== null) {
+        return $thumb;
+    }
+
+    return create_thumbnail_gd($srcPath, $mime, (int)$dims[0], (int)$dims[1], $destBasePath, $maxEdge);
+}
+
+function validate_and_store_image(
+    array $file,
+    string $destDir,
+    string $title,
+    int $maxBytes,
+    ?string $thumbDir = null
+): array
 {
     $error = (int)($file['error'] ?? UPLOAD_ERR_NO_FILE);
     if ($error !== UPLOAD_ERR_OK) {
@@ -354,8 +740,13 @@ function validate_and_store_image(array $file, string $destDir, string $title, i
         json_response(['error' => 'Görsel klasöre kaydedilemedi (klasör yazma izinlerini kontrol edin).'], 500);
     }
 
+    $thumbFilename = $thumbDir !== null
+        ? generate_fanart_thumbnail($targetPath, $thumbDir, $filename)
+        : null;
+
     return [
         'filename' => $filename,
+        'thumbFilename' => $thumbFilename,
         'width' => (int)$imageInfo[0],
         'height' => (int)$imageInfo[1],
     ];
@@ -375,11 +766,13 @@ function sync_gallery_folder(): array
 {
     ensure_fanart_dirs();
     $dir = fanart_public_dir();
+    $thumbsDir = fanart_thumbs_dir();
     $items = read_json_store('gallery.json');
 
     $validItems = [];
     $seenFilenames = [];
     $changed = false;
+    $backfilled = 0;
 
     foreach ($items as $item) {
         if (!is_array($item) || empty($item['filename'])) {
@@ -393,7 +786,39 @@ function sync_gallery_folder(): array
             continue;
         }
         $item['filename'] = $safeName;
-        $item['url'] = '/uploads/fanart/' . rawurlencode($safeName);
+        $expectedUrl = fanart_public_image_url($safeName);
+        if (($item['url'] ?? '') !== $expectedUrl) {
+            $item['url'] = $expectedUrl;
+            $changed = true;
+        }
+
+        $thumbName = basename((string)($item['thumbFilename'] ?? ''));
+        if ($thumbName !== '' && is_file($thumbsDir . '/' . $thumbName)) {
+            $item['thumbFilename'] = $thumbName;
+            $expectedThumbUrl = fanart_public_thumb_url($thumbName);
+            if (($item['thumbUrl'] ?? '') !== $expectedThumbUrl) {
+                $item['thumbUrl'] = $expectedThumbUrl;
+                $changed = true;
+            }
+        } else {
+            if (isset($item['thumbFilename']) || isset($item['thumbUrl'])) {
+                unset($item['thumbFilename'], $item['thumbUrl']);
+                $changed = true;
+            }
+            if (empty($item['thumbSkipped']) && $backfilled < FANART_THUMB_BACKFILL_LIMIT && can_generate_thumbnails()) {
+                $backfilled++;
+                $generated = generate_fanart_thumbnail($fullPath, $thumbsDir, $safeName);
+                if ($generated !== null) {
+                    $item['thumbFilename'] = $generated;
+                    $item['thumbUrl'] = fanart_public_thumb_url($generated);
+                    $changed = true;
+                } elseif (is_animated_gif($fullPath)) {
+                    $item['thumbSkipped'] = true;
+                    $changed = true;
+                }
+            }
+        }
+
         $validItems[] = $item;
         $seenFilenames[$safeName] = true;
     }
@@ -402,7 +827,7 @@ function sync_gallery_folder(): array
     $entries = @scandir($dir);
     if (is_array($entries)) {
         foreach ($entries as $entry) {
-            if ($entry === '.' || $entry === '..' || $entry === '.htaccess' || $entry === 'pending') {
+            if ($entry === '.' || $entry === '..' || $entry === '.htaccess' || $entry === 'pending' || $entry === 'thumbs') {
                 continue;
             }
             $fullPath = $dir . '/' . $entry;
@@ -415,10 +840,15 @@ function sync_gallery_folder(): array
             }
             $dims = @getimagesize($fullPath);
             $mtime = @filemtime($fullPath) ?: time();
-            $validItems[] = [
+            $thumbName = null;
+            if ($backfilled < FANART_THUMB_BACKFILL_LIMIT && can_generate_thumbnails()) {
+                $backfilled++;
+                $thumbName = generate_fanart_thumbnail($fullPath, $thumbsDir, $entry);
+            }
+            $newItem = [
                 'id' => 'dir-' . substr(hash('sha256', $entry), 0, 12),
                 'filename' => $entry,
-                'url' => '/uploads/fanart/' . rawurlencode($entry),
+                'url' => fanart_public_image_url($entry),
                 'title' => title_from_filename($entry),
                 'artist' => 'Topluluk',
                 'village' => 'genel',
@@ -429,6 +859,13 @@ function sync_gallery_folder(): array
                 'approvedAt' => gmdate('c', $mtime),
                 'uploadedBy' => 'admin',
             ];
+            if ($thumbName !== null) {
+                $newItem['thumbFilename'] = $thumbName;
+                $newItem['thumbUrl'] = fanart_public_thumb_url($thumbName);
+            } elseif (is_animated_gif($fullPath)) {
+                $newItem['thumbSkipped'] = true;
+            }
+            $validItems[] = $newItem;
             $changed = true;
         }
     }

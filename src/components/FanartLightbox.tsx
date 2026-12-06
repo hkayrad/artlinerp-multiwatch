@@ -1,5 +1,5 @@
-import React, { useEffect } from 'react';
-import { X, ChevronLeft, ChevronRight, ExternalLink, Trash2 } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { X, ChevronLeft, ChevronRight, ExternalLink, Loader2, Trash2 } from 'lucide-react';
 import { FanartItem } from '../types/fanart';
 import { FANART_VILLAGE_META, formatFanartDate } from '../utils/fanartMeta';
 import { VillageEmblem } from './VillageEmblems';
@@ -8,6 +8,7 @@ interface FanartLightboxProps {
   item: FanartItem | null;
   hasPrev: boolean;
   hasNext: boolean;
+  preloadUrls?: string[];
   isAdmin: boolean;
   onClose: () => void;
   onPrev: () => void;
@@ -19,12 +20,45 @@ export const FanartLightbox: React.FC<FanartLightboxProps> = ({
   item,
   hasPrev,
   hasNext,
+  preloadUrls,
   isAdmin,
   onClose,
   onPrev,
   onNext,
   onDelete,
 }) => {
+  const fullImgRef = useRef<HTMLImageElement | null>(null);
+  const [fullLoaded, setFullLoaded] = useState(false);
+  const [fullError, setFullError] = useState(false);
+
+  useEffect(() => {
+    setFullLoaded(false);
+    setFullError(false);
+  }, [item?.id, item?.url]);
+
+  useEffect(() => {
+    const img = fullImgRef.current;
+    if (img && img.complete && img.naturalWidth > 0) {
+      setFullLoaded(true);
+    }
+  }, [item?.id, item?.url]);
+
+  useEffect(() => {
+    if (!item || !preloadUrls?.length) return;
+    const preloaded: HTMLImageElement[] = [];
+    for (const url of preloadUrls) {
+      if (!url || url === item.url) continue;
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = url;
+      preloaded.push(img);
+    }
+    return () => {
+      for (const img of preloaded) {
+        img.src = '';
+      }
+    };
+  }, [item, preloadUrls]);
   useEffect(() => {
     if (!item) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -43,6 +77,7 @@ export const FanartLightbox: React.FC<FanartLightboxProps> = ({
   if (!item) return null;
 
   const villageMeta = FANART_VILLAGE_META[item.village] ?? FANART_VILLAGE_META.genel;
+  const hasThumbPreview = Boolean(item.thumbUrl && item.thumbUrl !== item.url);
 
   return (
     <div
@@ -121,11 +156,49 @@ export const FanartLightbox: React.FC<FanartLightboxProps> = ({
           </button>
         )}
 
-        <img
-          src={item.url}
-          alt={item.title}
-          className="max-h-full max-w-full object-contain rounded-xl border border-ninja-800 shadow-2xl select-none"
-        />
+        <div className="relative w-full h-full flex items-center justify-center">
+          {((!fullLoaded || fullError) && hasThumbPreview) && (
+            <img
+              src={item.thumbUrl ?? undefined}
+              alt={item.title}
+              decoding="async"
+              className={`max-h-full max-w-full object-contain rounded-xl border border-ninja-800 shadow-2xl select-none ${
+                fullError ? '' : 'blur-[2px] opacity-90'
+              }`}
+            />
+          )}
+
+          {!fullError && (
+            <img
+              ref={fullImgRef}
+              src={item.url}
+              alt={item.title}
+              width={item.width ?? undefined}
+              height={item.height ?? undefined}
+              decoding="async"
+              fetchPriority="high"
+              onLoad={() => setFullLoaded(true)}
+              onError={() => {
+                setFullError(true);
+                setFullLoaded(true);
+              }}
+              className={`max-h-full max-w-full object-contain rounded-xl border border-ninja-800 shadow-2xl select-none transition-opacity duration-200 ${
+                fullLoaded
+                  ? 'opacity-100'
+                  : hasThumbPreview
+                    ? 'opacity-0 absolute inset-0 m-auto pointer-events-none'
+                    : 'opacity-0'
+              }`}
+            />
+          )}
+
+          {!fullLoaded && (
+            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-ninja-950/90 border border-ninja-700/80 text-[11px] text-slate-300 shadow-lg pointer-events-none">
+              <Loader2 className="w-3.5 h-3.5 text-orange-400 animate-spin" />
+              <span>Yükleniyor...</span>
+            </div>
+          )}
+        </div>
 
         {hasNext && (
           <button

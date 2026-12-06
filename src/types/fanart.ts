@@ -4,6 +4,7 @@ export interface FanartItem {
   id: string;
   filename: string;
   url: string;
+  thumbUrl?: string | null;
   title: string;
   artist: string;
   village: FanartVillage;

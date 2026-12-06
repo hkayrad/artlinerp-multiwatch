@@ -90,7 +90,7 @@ if ($method === 'POST') {
 
     array_unshift($suggestions, $record);
     if (!write_json_store(SUGGESTIONS_STORE, $suggestions)) {
-        json_response(['error' => 'Öneri kaydedilemedi (fanart-data/ yazma izinlerini kontrol edin).'], 500);
+        json_response(['error' => 'Öneri kaydedilemedi (artline_data/fanart-data/ yazma izinlerini kontrol edin).'], 500);
     }
 
     json_response(['status' => 'pending', 'item' => $record], 202);

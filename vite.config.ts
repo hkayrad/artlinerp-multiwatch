@@ -11,7 +11,6 @@ export default defineConfig(({ mode }) => {
     server: {
       proxy: {
         '/api': phpTarget,
-        '/uploads': phpTarget,
       },
     },
   }

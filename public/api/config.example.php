@@ -18,4 +18,9 @@ return [
 
     'max_file_size_bytes' => 8 * 1024 * 1024, // 8 MB
     'session_ttl_seconds' => 60 * 60 * 24 * 7, // 7 days
+
+    // Optional storage overrides (default: dirname(webroot) . '/artline_data')
+    // 'storage_dir' => '/home/user/artline_data',
+    // 'uploads_dir' => '/home/user/artline_data/uploads',
+    // 'fanart_data_dir' => '/home/user/artline_data/fanart-data',
 ];

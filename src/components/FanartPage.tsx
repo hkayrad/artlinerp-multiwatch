@@ -7,6 +7,7 @@ import { ToastMessage } from './Toast';
 import { VillageEmblem } from './VillageEmblems';
 import { FanartUploadModal } from './FanartUploadModal';
 import { FanartLightbox } from './FanartLightbox';
+import { OptimizedImage } from './OptimizedImage';
 
 interface FanartPageProps {
   onNotify: (toast: ToastMessage) => void;
@@ -71,6 +72,13 @@ export const FanartPage: React.FC<FanartPageProps> = ({ onNotify }) => {
     [filteredItems, lightboxId]
   );
   const lightboxItem = lightboxIndex >= 0 ? filteredItems[lightboxIndex] : null;
+  const lightboxPreloadUrls = useMemo(() => {
+    if (lightboxIndex < 0) return [];
+    const urls: string[] = [];
+    if (lightboxIndex > 0) urls.push(filteredItems[lightboxIndex - 1].url);
+    if (lightboxIndex < filteredItems.length - 1) urls.push(filteredItems[lightboxIndex + 1].url);
+    return urls;
+  }, [filteredItems, lightboxIndex]);
 
   const handleUploaded = (result: FanartUploadResult) => {
     setIsUploadOpen(false);
@@ -203,12 +211,12 @@ export const FanartPage: React.FC<FanartPageProps> = ({ onNotify }) => {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {filteredItems.map((item) => {
+            {filteredItems.map((item, index) => {
               const villageMeta = FANART_VILLAGE_META[item.village] ?? FANART_VILLAGE_META.genel;
               return (
                 <article
                   key={item.id}
-                  className="group bg-ninja-900 border border-ninja-700/80 hover:border-orange-500/50 rounded-xl overflow-hidden flex flex-col transition-colors"
+                  className="group fanart-card-cv bg-ninja-900 border border-ninja-700/80 hover:border-orange-500/50 rounded-xl overflow-hidden flex flex-col transition-colors"
                 >
                   <div className="relative aspect-[4/3] bg-ninja-950 overflow-hidden">
                     <button
@@ -217,12 +225,23 @@ export const FanartPage: React.FC<FanartPageProps> = ({ onNotify }) => {
                       className="w-full h-full block focus:outline-none"
                       aria-label={`${item.title} eserini büyüt`}
                     >
-                      <img
-                        src={item.url}
-                        alt={item.title}
-                        loading="lazy"
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      />
+                      <div className="relative w-full h-full group-hover:scale-105 transition-transform duration-300">
+                        <OptimizedImage
+                          src={item.thumbUrl || item.url}
+                          fallbackSrc={item.thumbUrl ? item.url : null}
+                          alt={item.title}
+                          width={item.width ?? undefined}
+                          height={item.height ?? undefined}
+                          loading={index < 4 ? 'eager' : 'lazy'}
+                          fetchPriority={index < 2 ? 'high' : 'auto'}
+                          className="w-full h-full object-cover"
+                          fallbackNode={
+                            <div className="w-full h-full flex items-center justify-center bg-ninja-950">
+                              <ImageIcon className="w-7 h-7 text-slate-600" />
+                            </div>
+                          }
+                        />
+                      </div>
                     </button>
 
                     <span
@@ -271,6 +290,7 @@ export const FanartPage: React.FC<FanartPageProps> = ({ onNotify }) => {
         item={lightboxItem}
         hasPrev={lightboxIndex > 0}
         hasNext={lightboxIndex >= 0 && lightboxIndex < filteredItems.length - 1}
+        preloadUrls={lightboxPreloadUrls}
         isAdmin={false}
         onClose={() => setLightboxId(null)}
         onPrev={() => {

@@ -29,10 +29,10 @@ Uygulama yayındayken projeyi yeniden derlemeden doğrudan `/admin` sayfası üz
 1. `/admin` adresine gidin ve `api/config.php` içinde tanımlı yönetici hesabıyla giriş yapın.
 2. **Yayıncı Kadrosu** sekmesinden karakter adı, Kick/Twitch kullanıcı adı (veya kanal linki), köy ve rol bilgisiyle yayıncı ekleyin.
 3. **Kanal Önerileri** sekmesinden ziyaretçilerin "Kanal Öner" formu ile gönderdiği önerileri düzenleyip tek tıkla kadroya ekleyin veya reddedin.
-4. Değişiklikler sunucuda `fanart-data/streamers.json` ve `fanart-data/channel_suggestions.json` dosyalarına kaydedilir ve anında geçerli olur.
+4. Değişiklikler sunucuda web kökü dışındaki `artline_data/fanart-data/streamers.json` ve `artline_data/fanart-data/channel_suggestions.json` dosyalarına kaydedilir ve anında geçerli olur.
 
 ### 2. Statik JSON (`public/streamers.json`) Yedeği
-PHP API (`api/streamers.php`) çalışmayan statik ortamlarda veya ilk kurulum tohum verisi olarak `public/streamers.json` (`dist/streamers.json`) dosyası kullanılır. cPanel Dosya Yöneticisi üzerinden `streamers.json` dosyasını düzenleyerek de derleme yapmadan yayıncı listesini güncelleyebilirsiniz (ancak `fanart-data/streamers.json` oluşturulduktan sonra PHP API bu dosyayı öncelikli kullanır).
+PHP API (`api/streamers.php`) çalışmayan statik ortamlarda veya ilk kurulum tohum verisi olarak `public/streamers.json` (`dist/streamers.json`) dosyası kullanılır. cPanel Dosya Yöneticisi üzerinden `streamers.json` dosyasını düzenleyerek de derleme yapmadan yayıncı listesini güncelleyebilirsiniz (ancak `artline_data/fanart-data/streamers.json` oluşturulduktan sonra PHP API bu dosyayı öncelikli kullanır).
 
 ### 3. Genel Site Ayarları (`src/config/siteConfig.ts`)
 Sunucu adı, logolar, Discord bağlantısı ve varsayılan yedek liste [`src/config/siteConfig.ts`](file:///home/hkayrad/Repos/artline-multiwatch/src/config/siteConfig.ts) dosyasında yer alır:
@@ -137,8 +137,8 @@ Uygulama `/fanart` galerisi, onay kuyruklu ziyaretçi gönderimleri ve `/admin` 
    php -r "echo password_hash('guclu-sifreniz', PASSWORD_DEFAULT) . PHP_EOL;"
    php -r "echo bin2hex(random_bytes(32)) . PHP_EOL;"
    ```
-4. `public_html/uploads/fanart/`, `public_html/uploads/fanart/pending/` ve `public_html/fanart-data/` klasörlerinin PHP tarafından yazılabilir (`0755`) olduğundan emin olun.
-5. **İsteğe bağlı manuel yükleme**: cPanel Dosya Yöneticisi veya FTP ile doğrudan `public_html/uploads/fanart/` klasörüne görsel attığınızda da galeri otomatik olarak yeni görselleri algılar.
+4. Web kökünün bir üst dizininde (ör. `/home/<kullanici>/artline_data/` altında; istenirse `api/config.php` üzerinden özelleştirilebilir) `artline_data/uploads/fanart/`, `artline_data/uploads/fanart/thumbs/`, `artline_data/uploads/fanart/pending/` ve `artline_data/fanart-data/` klasörlerinin PHP tarafından yazılabilir (`0755`) olduğundan emin olun.
+5. **İsteğe bağlı manuel yükleme**: cPanel Dosya Yöneticisi veya FTP ile doğrudan `artline_data/uploads/fanart/` klasörüne görsel attığınızda da galeri otomatik olarak yeni görselleri algılar ve `/api/fanart.php?image=...` üzerinden servis eder.
 
 ### 2. Yerel Makinede Docker (`php:8.2-apache`) ile Test Etme
 cPanel ile aynı Apache `.htaccess` + PHP 8 ortamını yerel olarak test etmek için Docker servisini başlatın ve aşağıdaki komutu çalıştırın:
