@@ -19,6 +19,7 @@ import { getParentDomain } from '../utils/streamUtils';
 
 interface StreamPlayerProps {
   stream: StreamItem;
+  isSingleStream?: boolean;
   slotNumber?: number;
   liveStatus?: LiveStatusInfo;
   isMuted: boolean;
@@ -67,6 +68,7 @@ function loadTwitchScript(): Promise<void> {
 
 export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
   stream,
+  isSingleStream = false,
   slotNumber,
   liveStatus,
   isMuted,
@@ -192,17 +194,19 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
           const sourceId = e.dataTransfer.getData('text/plain');
           onDropTile?.(stream.id, sourceId);
         }}
-        className={`flex flex-col w-full h-full min-h-0 bg-ninja-950 border rounded-xl overflow-hidden shadow-lg transition-all duration-150 ${
-          isDraggingSelf ? 'opacity-60 scale-[0.99]' : ''
-        } ${
-          isDropTarget
-            ? 'ring-2 ring-sky-400 border-sky-400/70'
-            : isFocused
-            ? 'ring-2 ring-orange-500 border-orange-500/60'
-            : isSolo
-            ? 'ring-2 ring-emerald-500 border-emerald-500/60'
-            : 'border-ninja-700/80 hover:border-ninja-600'
-        }`}
+        className={`flex flex-col w-full h-full min-h-0 bg-ninja-950 overflow-hidden transition-all duration-150 ${
+          isSingleStream
+            ? 'border-0 rounded-none shadow-none'
+            : `border rounded-xl shadow-lg ${
+                isDropTarget
+                  ? 'ring-2 ring-sky-400 border-sky-400/70'
+                  : isFocused
+                  ? 'ring-2 ring-orange-500 border-orange-500/60'
+                  : isSolo
+                  ? 'ring-2 ring-emerald-500 border-emerald-500/60'
+                  : 'border-ninja-700/80 hover:border-ninja-600'
+              }`
+        } ${isDraggingSelf ? 'opacity-60 scale-[0.99]' : ''}`}
       >
         {/* Always-visible Slim Control Bar (never swallowed by cross-origin iframes) */}
         <div

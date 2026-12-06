@@ -388,6 +388,7 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
   }
 
   const count = streams.length;
+  const isSingleStream = count === 1;
 
   const effectiveMainId =
     focusedStreamId && streams.some(s => s.id === focusedStreamId)
@@ -442,7 +443,9 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
               }
             : undefined
         }
-        className={`h-full w-full min-h-0 min-w-0 grid gap-2 p-2 ${
+        className={`h-full w-full min-h-0 min-w-0 grid ${
+          isSingleStream ? 'gap-0 p-0' : 'gap-2 p-2'
+        } ${
           isTheatreMulti
             ? isSplitTheatre
               ? 'overflow-y-auto overflow-x-hidden'
@@ -458,8 +461,8 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
           let itemClass = 'w-full min-h-0 min-w-0 flex items-center justify-center';
           let itemStyle: React.CSSProperties | undefined;
 
-          if (count === 1) {
-            itemClass += ' h-full col-span-1 row-span-1 max-w-6xl mx-auto order-none';
+          if (isSingleStream) {
+            itemClass += ' h-full col-span-1 row-span-1 order-none';
           } else if (isTheatreMulti && theatreConfig) {
             if (isSplitTheatre) {
               if (isMain) {
@@ -488,6 +491,7 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
             <div key={stream.id} className={itemClass} style={itemStyle}>
               <StreamPlayer
                 stream={stream}
+                isSingleStream={isSingleStream}
                 slotNumber={count > 1 && index < 9 ? index + 1 : undefined}
                 liveStatus={statuses[stream.id] ?? statuses[stream.channel.toLowerCase()]}
                 isMuted={mutedStreams.has(stream.id)}
@@ -495,7 +499,7 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
                 onToggleMute={onToggleMute}
                 onSoloAudio={onSoloAudio}
                 onRemove={onRemoveStream}
-                isFocused={isMain}
+                isFocused={isTheatreMulti && isMain}
                 canFocus={count > 1}
                 onFocus={(id) => onFocusStream(id, true)}
                 canMovePrev={layoutMode !== 'theatre' && index > 0}
