@@ -337,10 +337,8 @@ function require_admin(?array $config): string
     return $user;
 }
 
-function read_json_store(string $filename): array
+function read_json_file(string $path): array
 {
-    ensure_fanart_dirs();
-    $path = fanart_data_dir() . '/' . $filename;
     if (!is_file($path)) {
         return [];
     }
@@ -359,14 +357,18 @@ function read_json_store(string $filename): array
         return [];
     }
 
+    $content = preg_replace('/^\xEF\xBB\xBF/', '', $content) ?? $content;
     $decoded = json_decode($content, true);
     return is_array($decoded) ? $decoded : [];
 }
 
-function write_json_store(string $filename, array $data): bool
+function write_json_file(string $path, array $data): bool
 {
-    ensure_fanart_dirs();
-    $path = fanart_data_dir() . '/' . $filename;
+    $dir = dirname($path);
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0755, true);
+    }
+
     $fp = @fopen($path, 'c+b');
     if ($fp === false) {
         return false;
@@ -385,6 +387,18 @@ function write_json_store(string $filename, array $data): bool
     flock($fp, LOCK_UN);
     fclose($fp);
     return $ok;
+}
+
+function read_json_store(string $filename): array
+{
+    ensure_fanart_dirs();
+    return read_json_file(fanart_data_dir() . '/' . $filename);
+}
+
+function write_json_store(string $filename, array $data): bool
+{
+    ensure_fanart_dirs();
+    return write_json_file(fanart_data_dir() . '/' . $filename, $data);
 }
 
 function check_rate_limit(string $bucket, int $maxAttempts, int $windowSeconds): bool

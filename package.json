@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite --host",
     "build": "tsc -b && vite build",
+    "deploy": "node scripts/deploy-cpanel.mjs",
+    "deploy:dry": "node scripts/deploy-cpanel.mjs --dry-run",
     "preview": "vite preview",
     "preview:apache": "mkdir -p \"$PWD/.artline_data/uploads/fanart/pending\" \"$PWD/.artline_data/fanart-data\" && docker run --rm -p 8080:80 -e APACHE_RUN_USER=#$(id -u) -e APACHE_RUN_GROUP=#$(id -g) -v \"$PWD/dist:/var/www/html\" -v \"$PWD/.artline_data:/var/www/artline_data\" php:8.2-apache bash -lc \"a2enmod rewrite headers >/dev/null && sed -i 's/AllowOverride None/AllowOverride All/g' /etc/apache2/apache2.conf && apache2-foreground\"",
     "test": "vitest run"

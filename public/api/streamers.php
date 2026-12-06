@@ -56,7 +56,7 @@ if ($method === 'POST') {
 
     $streams[] = $newItem;
     $streams = sort_streamers_alphabetically($streams);
-    if (!write_json_store('streamers.json', $streams)) {
+    if (!save_streamers_list($streams)) {
         json_response(['error' => 'Yayıncı listesi kaydedilemedi (artline_data/fanart-data/ yazma izinlerini kontrol edin).'], 500);
     }
 
@@ -137,7 +137,7 @@ if ($method === 'PATCH') {
 
     $streams[$foundIndex] = $updated;
     $streams = sort_streamers_alphabetically($streams);
-    if (!write_json_store('streamers.json', $streams)) {
+    if (!save_streamers_list($streams)) {
         json_response(['error' => 'Yayıncı listesi kaydedilemedi.'], 500);
     }
 
@@ -169,7 +169,7 @@ if ($method === 'DELETE') {
         json_response(['error' => 'Silinecek yayıncı bulunamadı.'], 404);
     }
 
-    if (!write_json_store('streamers.json', $remaining)) {
+    if (!save_streamers_list($remaining)) {
         json_response(['error' => 'Yayıncı listesi kaydedilemedi.'], 500);
     }
 

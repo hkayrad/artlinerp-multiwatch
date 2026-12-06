@@ -31,8 +31,8 @@ Uygulama yayındayken projeyi yeniden derlemeden doğrudan `/admin` sayfası üz
 3. **Kanal Önerileri** sekmesinden ziyaretçilerin "Kanal Öner" formu ile gönderdiği önerileri düzenleyip tek tıkla kadroya ekleyin veya reddedin.
 4. Değişiklikler sunucuda web kökü dışındaki `artline_data/fanart-data/streamers.json` ve `artline_data/fanart-data/channel_suggestions.json` dosyalarına kaydedilir ve anında geçerli olur.
 
-### 2. Statik JSON (`public/streamers.json`) Yedeği
-PHP API (`api/streamers.php`) çalışmayan statik ortamlarda veya ilk kurulum tohum verisi olarak `public/streamers.json` (`dist/streamers.json`) dosyası kullanılır. cPanel Dosya Yöneticisi üzerinden `streamers.json` dosyasını düzenleyerek de derleme yapmadan yayıncı listesini güncelleyebilirsiniz (ancak `artline_data/fanart-data/streamers.json` oluşturulduktan sonra PHP API bu dosyayı öncelikli kullanır).
+### 2. Manuel `artline_data/fanart-data/streamers.json` Düzenleme ve Statik Yedek
+cPanel Dosya Yöneticisi üzerinden doğrudan `artline_data/fanart-data/streamers.json` (veya yoksa `artline_data/streamers.json`) dosyasını düzenleyerek de derleme yapmadan yayıncı listesini güncelleyebilirsiniz (`npm run deploy` güncellemeleri bu dosyaları korur). PHP API (`api/streamers.php`) çalışmayan yerel/statik ortamlarda ise `public/streamers.json` yedek olarak kullanılır.
 
 ### 3. Genel Site Ayarları (`src/config/siteConfig.ts`)
 Sunucu adı, logolar, Discord bağlantısı ve varsayılan yedek liste [`src/config/siteConfig.ts`](file:///home/hkayrad/Repos/artline-multiwatch/src/config/siteConfig.ts) dosyasında yer alır:
@@ -129,9 +129,9 @@ Oluşan `dist/` klasörünü cPanel (`public_html/`) veya sunucunuza yükleyebil
 
 Uygulama `/fanart` galerisi, onay kuyruklu ziyaretçi gönderimleri ve `/admin` yönetici yüklemeleri için `public/api/` altında sıfır bağımlılıklı **PHP 8+** uç noktaları içerir.
 
-### 1. cPanel (`public_html/`) Üzerinde Kurulum
-1. `npm run build` çalıştırın ve `dist/` içeriğini `public_html/` klasörüne yükleyin.
-2. `public_html/api/config.example.php` dosyasını `public_html/api/config.php` olarak kopyalayın.
+### 1. cPanel (`naruto.hkayrad.tr/`) Üzerinde Kurulum ve Dağıtım
+1. `npm run build` çalıştırıp `dist/` içeriğini sunucuya yükleyin **veya** `.env.example` şablonunu `.env.local` olarak kopyalayıp `CPANEL_HOST`, `CPANEL_USER`, `CPANEL_API_TOKEN` ve `CPANEL_REMOTE_DIR` (`naruto.hkayrad.tr`) bilgilerini doldurduktan sonra doğrudan `npm run deploy` (`npm run deploy:dry` ile önizleme) çalıştırın. (`deploy` betiği sunucudaki `api/config.php` dosyasını ve legacy `uploads/`, `fanart-data/`, `streamers.json` dosyalarını korur; canlı `artline_data/fanart-data/streamers.json` zaten web kökü dışında saklanır.)
+2. İlk kurulumda `api/config.example.php` dosyasını sunucuda `api/config.php` olarak kopyalayın.
 3. Yönetici şifresi özeti (`admin_password_hash`) ve oturum anahtarı (`session_secret`) oluşturup `config.php` içine yazın:
    ```bash
    php -r "echo password_hash('guclu-sifreniz', PASSWORD_DEFAULT) . PHP_EOL;"

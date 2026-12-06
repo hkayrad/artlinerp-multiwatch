@@ -85,26 +85,36 @@ function sort_streamers_alphabetically(array $streams): array
     return $streams;
 }
 
+function streamers_storage_path(): string
+{
+    return fanart_data_dir() . '/streamers.json';
+}
+
+function streamers_alt_storage_path(): string
+{
+    return fanart_storage_root_dir() . '/streamers.json';
+}
+
+function extract_streamers_array(array $decoded): array
+{
+    return isset($decoded['streams']) && is_array($decoded['streams'])
+        ? $decoded['streams']
+        : $decoded;
+}
+
 function load_streamers_list(): array
 {
-    $dataFile = fanart_data_dir() . '/streamers.json';
     $rawList = [];
+    $primaryPath = streamers_storage_path();
+    $altPath = streamers_alt_storage_path();
+    $seedPath = fanart_root_dir() . '/streamers.json';
 
-    if (is_file($dataFile)) {
-        $rawList = read_json_store('streamers.json');
-    } else {
-        $seedPath = fanart_root_dir() . '/streamers.json';
-        if (is_file($seedPath)) {
-            $content = @file_get_contents($seedPath);
-            if ($content !== false) {
-                $decoded = json_decode($content, true);
-                if (is_array($decoded)) {
-                    $rawList = isset($decoded['streams']) && is_array($decoded['streams'])
-                        ? $decoded['streams']
-                        : $decoded;
-                }
-            }
-        }
+    if (is_file($primaryPath)) {
+        $rawList = extract_streamers_array(read_json_store('streamers.json'));
+    } elseif (is_file($altPath)) {
+        $rawList = extract_streamers_array(read_json_file($altPath));
+    } elseif (is_file($seedPath)) {
+        $rawList = extract_streamers_array(read_json_file($seedPath));
     }
 
     $items = [];
@@ -116,6 +126,16 @@ function load_streamers_list(): array
     }
 
     return sort_streamers_alphabetically($items);
+}
+
+function save_streamers_list(array $streams): bool
+{
+    ensure_fanart_dirs();
+    $ok = write_json_store('streamers.json', $streams);
+    if ($ok && is_file(streamers_alt_storage_path())) {
+        write_json_file(streamers_alt_storage_path(), ['streams' => $streams]);
+    }
+    return $ok;
 }
 
 function generate_unique_streamer_id(string $channel, string $platform, array $existing): string

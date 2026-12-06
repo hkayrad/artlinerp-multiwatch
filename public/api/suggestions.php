@@ -170,7 +170,7 @@ if ($method === 'PATCH') {
 
     $streams[] = $newStreamer;
     $streams = sort_streamers_alphabetically($streams);
-    if (!write_json_store('streamers.json', $streams)) {
+    if (!save_streamers_list($streams)) {
         json_response(['error' => 'Yayıncı listesi kaydedilemedi.'], 500);
     }
 

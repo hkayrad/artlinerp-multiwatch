@@ -17,6 +17,7 @@ import {
   Tv,
   Image as ImageIcon,
   Sparkles,
+  Lock,
 } from 'lucide-react';
 import { StreamItem, siteConfig } from '../config/siteConfig';
 import { LiveStatusInfo } from '../services/streamStatus';
@@ -703,23 +704,37 @@ export const Header: React.FC<HeaderProps> = ({
                         </div>
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={handleCopyDiscord}
-                      className="shrink-0 flex items-center gap-1 px-2 py-1 rounded bg-ninja-800 hover:bg-ninja-700 text-[11px] text-slate-200 transition-colors"
-                    >
-                      {copiedDiscord ? (
-                        <>
-                          <Check className="w-3 h-3 text-emerald-400" />
-                          <span className="text-emerald-400">Kopyalandı</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3 h-3 text-slate-400" />
-                          <span>Kopyala</span>
-                        </>
-                      )}
-                    </button>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={handleCopyDiscord}
+                        className="flex items-center gap-1 px-2 py-1 rounded bg-ninja-800 hover:bg-ninja-700 text-[11px] text-slate-200 transition-colors"
+                      >
+                        {copiedDiscord ? (
+                          <>
+                            <Check className="w-3 h-3 text-emerald-400" />
+                            <span className="text-emerald-400">Kopyalandı</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3 h-3 text-slate-400" />
+                            <span>Kopyala</span>
+                          </>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsMoreOpen(false);
+                          onNavigateRoute('admin');
+                        }}
+                        aria-label="Yönetici Paneli"
+                        title="Yönetici Paneli"
+                        className="p-1.5 rounded text-slate-600 hover:text-slate-300 hover:bg-ninja-800 transition-colors"
+                      >
+                        <Lock className="w-3 h-3" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
