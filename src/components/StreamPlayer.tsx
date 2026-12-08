@@ -329,8 +329,13 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
               as a floating card group anchored directly below the top scrim
               bar because hover state does not survive the pointer crossing the
               raw cross-origin iframe — hugging the bar keeps the pointer path
-              off the embed. Invisible (not unmounted) keeps hidden buttons out
-              of the tab order, and it is suppressed while any drag is active
+              off the embed. The units pop in one-by-one from the left and pop
+              out LIFO (index.css choreography); each unit carries its own
+              visibility so hidden buttons never sit in the tab order, and the
+              container itself never captures the pointer at rest
+              (pointer-events-none, auto only while hovered — the same
+              hit-test surface the old invisible/visible toggle gave). While
+              any drag is active the units snap away (tile-controls-dragging)
               so reorder stays undisturbed. High-contrast orange treatment
               (2026-12-08): with the tile's sound controls gone this overlay
               is the tile's only action surface, so every control rides the
@@ -338,12 +343,12 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
               hover — and the focused state keeps the established active
               convention (bright accent, dark text, bold). */}
           <div
-            className={`absolute inset-x-0 top-10 z-10 flex flex-wrap items-center justify-center gap-1.5 px-2 ${
-              isAnyDragging ? 'invisible' : 'invisible group-hover:visible'
+            className={`tile-controls absolute inset-x-0 top-10 z-10 flex flex-wrap items-center justify-center gap-1.5 px-2 pointer-events-none ${
+              isAnyDragging ? 'tile-controls-dragging' : 'group-hover:pointer-events-auto'
             }`}
           >
             {onMove && (canMovePrev || canMoveNext) && (
-              <div className="flex items-center bg-orange-600 rounded-md border border-orange-500 overflow-hidden">
+              <div className="tile-control flex items-center bg-orange-600 rounded-md border border-orange-500 overflow-hidden">
                 <button
                   type="button"
                   disabled={!canMovePrev}
@@ -377,7 +382,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
                     : 'Bu yayına odaklan (Tiyatro modu - yayın kesilmez)'
                 }
                 aria-label={isFocused ? 'Odaktan çık' : 'Bu yayına odaklan'}
-                className={`px-1.5 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 border transition-colors ${
+                className={`tile-control px-1.5 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 border ${
                   isFocused
                     ? 'bg-orange-500 text-slate-950 border-orange-400 font-bold'
                     : 'bg-orange-600 text-white border-orange-500 hover:bg-orange-500'
@@ -402,7 +407,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
               onClick={handleReload}
               title="Yayını yenile"
               aria-label="Yayını yenile"
-              className="p-1 rounded-md bg-orange-600 hover:bg-orange-500 text-white border border-orange-500 transition-colors"
+              className="tile-control p-1 rounded-md bg-orange-600 hover:bg-orange-500 text-white border border-orange-500"
             >
               <RotateCw className="w-3.5 h-3.5" />
             </button>
@@ -412,7 +417,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
               onClick={handleFullscreen}
               title="Tam ekran"
               aria-label="Tam ekran"
-              className="p-1 rounded-md bg-orange-600 hover:bg-orange-500 text-white border border-orange-500 transition-colors"
+              className="tile-control p-1 rounded-md bg-orange-600 hover:bg-orange-500 text-white border border-orange-500"
             >
               <Maximize2 className="w-3.5 h-3.5" />
             </button>
@@ -422,7 +427,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
               onClick={() => onRemove(stream.id)}
               title="Yayını kaldır"
               aria-label="Yayını kaldır"
-              className="p-1 rounded-md bg-orange-600 hover:bg-orange-500 text-white border border-orange-500 transition-colors"
+              className="tile-control p-1 rounded-md bg-orange-600 hover:bg-orange-500 text-white border border-orange-500"
             >
               <X className="w-3.5 h-3.5" />
             </button>

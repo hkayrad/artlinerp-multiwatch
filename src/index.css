@@ -91,6 +91,72 @@ body.chat-resize-drag iframe {
   }
 }
 
+/* Tile-control pop choreography (docs/ui-redesign.md §6.2): the hover
+   overlay's stagger units pop in one-by-one from the left while the tile is
+   hovered and pop out back to the left LIFO (last unit first) when the
+   pointer leaves. Theatrical bundle (grill 2026-12-09): -12px slide +
+   scale 0.9->1 + fade, 200ms on the fade-in family curve, 56ms step. The
+   tint properties ride Tailwind's default 150ms so the orange family keeps
+   its brightening hover — the units carry no transition-colors utility of
+   their own, this list replaces it. Visibility transitions with the same
+   delay+duration as the fade, so the discrete flip lands exactly at the end
+   of each unit's fly-out — it stays painted through the exit. Enter delays
+   count from the DOM start (nth-child); exit delays count from the rendered
+   end (nth-last-child), so the conditional move/focus units keep the chain
+   intact. Drag suppression is the container's .tile-controls-dragging
+   class: equal specificity to the hover rules but later in source, so the
+   units snap to the hidden rest state with no choreography (the hover
+   nth-child delays are inert against transition:none). */
+.tile-control {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(-12px) scale(0.9);
+  transition:
+    opacity 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    background-color 150ms cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Enter — staggered 1→n from the DOM start. The 0s for the first unit must
+   be explicit: 0ms is only the initial value, so without it the exit rule
+   (nth-last-child(5) → 224ms) would win the cascade while hovered and the
+   move pair would enter LAST instead of first (probe caught it). */
+.group:hover .tile-control {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(0) scale(1);
+}
+.group:hover .tile-control:nth-child(1) { transition-delay: 0s; }
+.group:hover .tile-control:nth-child(2) { transition-delay: 56ms; }
+.group:hover .tile-control:nth-child(3) { transition-delay: 112ms; }
+.group:hover .tile-control:nth-child(4) { transition-delay: 168ms; }
+.group:hover .tile-control:nth-child(5) { transition-delay: 224ms; }
+
+/* Exit — LIFO, counted from the rendered end: remove flies first, the move
+   pair trails. */
+.tile-control:nth-last-child(2) { transition-delay: 56ms; }
+.tile-control:nth-last-child(3) { transition-delay: 112ms; }
+.tile-control:nth-last-child(4) { transition-delay: 168ms; }
+.tile-control:nth-last-child(5) { transition-delay: 224ms; }
+
+/* Drag reorder — snap to hidden, no choreography. */
+.stream-tile .tile-controls-dragging .tile-control {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(-12px) scale(0.9);
+  transition: none;
+}
+
+/* The global reduced-motion kill switch above zeroes transition durations;
+   the stagger delays must go too, or the units would still surface
+   one-by-one. */
+@media (prefers-reduced-motion: reduce) {
+  .tile-control { transition-delay: 0s !important; }
+}
+
 .fanart-card-cv {
   content-visibility: auto;
   contain-intrinsic-size: auto 280px;

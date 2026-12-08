@@ -19,8 +19,12 @@ import type { LiveStatusInfo } from '../services/streamStatus';
  * mute/solo live in the roster drawer and the keyboard shortcuts). It sits at
  * the tile TOP because the embeds' native control band owns the tile bottom
  * (grill decision 2026-12-08): the bar must not cover or intercept it. The
- * overlay stays mounted-but-invisible (group-hover) so hidden controls never
- * sit in the tab order, must not interfere with drag reordering, and rides
+ * overlay stays mounted so hidden controls never sit in the tab order —
+ * each stagger unit (.tile-control) carries its own visibility, and the
+ * container itself is pointer-inert at rest (pointer-events-none, auto only
+ * while hovered). The units pop in one-by-one from the left and pop out LIFO
+ * (index.css choreography, grill 2026-12-09); during a drag reorder they snap
+ * away via the container's tile-controls-dragging class. The overlay rides
  * the high-contrast orange accent family as the tile's only action surface.
  */
 
@@ -63,14 +67,19 @@ function renderPlayer(overrides: Partial<PlayerProps> = {}) {
   return renderToStaticMarkup(<StreamPlayer {...props} />);
 }
 
-/** Index where the hover-overlay container starts; -1 when suppressed. */
+/** Index where the hover-overlay container starts (always mounted now). */
 function overlayStart(html: string) {
-  return html.indexOf('group-hover:visible');
+  return html.indexOf('tile-controls');
 }
 
-/** The opening tag of the hover-overlay container (null when suppressed). */
+/** The opening tag of the hover-overlay container. */
 function overlayTag(html: string) {
-  return html.match(/<div[^>]*group-hover:visible[^>]*>/)?.[0] ?? null;
+  return html.match(/<div[^>]*tile-controls[^>]*>/)?.[0] ?? null;
+}
+
+/** Count of stagger units (.tile-control, never the .tile-controls container). */
+function unitCount(html: string) {
+  return html.match(/tile-control(?![-s])/g)?.length ?? 0;
 }
 
 describe('StreamPlayer slim bar (persistent controls)', () => {
@@ -163,22 +172,44 @@ describe('StreamPlayer slim bar (persistent controls)', () => {
 });
 
 describe('StreamPlayer hover overlay (secondary actions)', () => {
-  it('mounts the overlay bottom-anchored above the scrim bar, invisible by default, on a group root', () => {
+  it('mounts the overlay bottom-anchored above the scrim bar on a group root, pointer-inert at rest', () => {
     const html = renderPlayer();
 
-    // Tile root carries the group marker for group-hover.
+    // Tile root carries the group marker for the hover choreography.
     const rootTag = html.match(/^<div[^>]*>/)![0];
     expect(rootTag).toContain('stream-tile');
     expect(rootTag).toContain('group');
 
-    // Overlay hugs the top scrim bar, hidden until hover (invisible also
-    // removes the buttons from the tab order while hidden).
+    // Overlay hugs the top scrim bar. Visibility lives on the units (their
+    // own .tile-control rules keep hidden buttons out of the tab order); the
+    // container never captures the pointer at rest and only becomes
+    // interactive while the tile is hovered.
     const tag = overlayTag(html);
     expect(tag).toBeTruthy();
-    expect(tag).toContain('invisible');
-    expect(tag).toContain('group-hover:visible');
+    expect(tag).toContain('tile-controls');
+    expect(tag).toContain('pointer-events-none');
+    expect(tag).toContain('group-hover:pointer-events-auto');
+    expect(tag).not.toContain('invisible');
     expect(tag).toContain('top-10');
     expect(tag).toContain('inset-x-0');
+  });
+
+  it('marks every overlay child as a stagger unit (.tile-control)', () => {
+    // Bare props: the unconditional trio (reload/fullscreen/remove).
+    expect(unitCount(renderPlayer())).toBe(3);
+
+    // Full set: the move pair counts as ONE unit (it pops as a pair).
+    expect(
+      unitCount(
+        renderPlayer({
+          onMove: noop,
+          canMovePrev: true,
+          canMoveNext: true,
+          canFocus: true,
+          onFocus: noop,
+        })
+      )
+    ).toBe(5);
   });
 
   it('holds all five secondary actions, and only those, inside the overlay', () => {
@@ -275,7 +306,7 @@ describe('StreamPlayer hover overlay (secondary actions)', () => {
 });
 
 describe('StreamPlayer overlay during drag', () => {
-  it('suppresses the overlay while any drag is active, keeping drop feedback', () => {
+  it('snaps the overlay away while any drag is active, keeping drop feedback', () => {
     const html = renderPlayer({
       onMove: noop,
       canMovePrev: true,
@@ -285,10 +316,12 @@ describe('StreamPlayer overlay during drag', () => {
       isDropTarget: true,
     });
 
-    // The hover overlay must never appear mid-drag: the group-hover reveal
-    // class is gone, so the strip stays invisible.
-    expect(overlayTag(html)).toBeNull();
-    expect(html).not.toContain('group-hover:visible');
+    // The hover overlay must never appear mid-drag: the container marks the
+    // drag state (index.css snaps every unit to the hidden rest state with
+    // no choreography) and the hover pointer-enable variant is gone.
+    const tag = overlayTag(html);
+    expect(tag).toContain('tile-controls-dragging');
+    expect(html).not.toContain('group-hover:pointer-events-auto');
 
     // Drag reorder contract stays intact: drop-target feedback and the inert
     // (pointer-events-none) video region of non-dragged tiles.
