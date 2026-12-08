@@ -43,7 +43,7 @@ Redesign every surface of Artline Multiwatch from the ground up — a new visual
   5. Hidden admin entry — subtle lock icon, muted treatment, navigates to admin (behavior 1:1)
 - Esc / outside-click close; same interaction conventions as the current menus.
 - `HeaderOverflowMenu.tsx` is repurposed as the rail overflow popover (renamed to `RailOverflowMenu`, test file updated — visible change, recorded in the ticket). `Header.tsx` is dismantled across tickets 1–2: nav duties → rail (ticket 1), workspace controls → toolbar (ticket 2), then the file is deleted.
-- **Workspace controls (multiwatch only)**: the rail hosts the `Toolbar` through its children slot between the route buttons and the overflow trigger (2026-12-08 merge with the main sidebar), so the controls are one chrome column with navigation instead of a floating column.
+- **Workspace controls (multiwatch only)**: the rail hosts the `Toolbar` through its children slot (2026-12-08 merge with the main sidebar), so the controls are one chrome column with navigation instead of a floating column. Vertical order: links (brand + routes) pinned on top, controls vertically centered between them and the overflow trigger at the bottom (same-day request); the wrapping mobile bar keeps the same order row-wise.
 - **Mobile (<768px)**: the rail becomes a horizontal top bar (min 48px) carrying the same contents — brand, two route icons, overflow trigger — and on multiwatch the workspace controls wrap onto extra rows inside the same bar. Same behavior; no sheet, no separate mobile design.
 
 ### 3.2 Multiwatch workspace

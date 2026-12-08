@@ -33,6 +33,11 @@ const ROUTES: { route: AppRoute; label: string; Icon: React.FC<{ className?: str
  * - Mobile (<768px): the same contents in a slim horizontal top bar (`h-12`)
  *   — brand, route icons, overflow trigger at the far right.
  *
+ * Vertical order on desktop: links (brand + routes) pinned on top, the
+ * workspace controls (children slot, multiwatch only) vertically centered
+ * between them and the overflow trigger at the bottom (2026-12-08 user
+ * requests). Below md+ the wrapping bar keeps that order row-wise.
+ *
  * Brand click navigates to multiwatch; route buttons carry Turkish title
  * tooltips with an orange-family active tint and a 150ms color transition.
  * The multiwatch (TV) button doubles as the roster entry point while its
@@ -122,8 +127,13 @@ export const NavRail: React.FC<NavRailProps> = ({
         );
       })}
 
-      {/* Workspace controls (multiwatch only, via children) flow here so
-          they merge into the rail instead of floating beside it. */}
+      {/* Spacer — pins the links (brand + routes) to the top of the rail
+          (2026-12-08 user request: links stay on top). */}
+      <div className="flex-1" />
+
+      {/* Workspace controls (multiwatch only, via children) merge into the
+          rail and sit vertically centered between the links and the
+          overflow trigger (same-day request). */}
       {children}
 
       {/* Spacer — pushes the overflow trigger to the bottom of the desktop

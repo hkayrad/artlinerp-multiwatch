@@ -126,5 +126,13 @@ describe('NavRail', () => {
     const overflowIdx = html.indexOf('Diğer seçenekler ve kısayollar');
     expect(slotIdx).toBeGreaterThan(fanartIdx);
     expect(slotIdx).toBeLessThan(overflowIdx);
+    // Centering contract (2026-12-08): two flex-1 spacers bracket the slot
+    // so the controls sit vertically centered — links pinned top, overflow
+    // pinned bottom.
+    expect(html.match(/<div class="flex-1"><\/div>/g)?.length).toBe(2);
+    const spacers = html.split('<div class="flex-1"></div>');
+    expect(spacers[0]).toContain('title="Fanart"');
+    expect(spacers[1]).toContain('RAIL-SLOT');
+    expect(spacers[2]).toContain('Diğer seçenekler ve kısayollar');
   });
 });
