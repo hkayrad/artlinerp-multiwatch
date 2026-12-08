@@ -4,6 +4,7 @@ import { FanartItem } from '../types/fanart';
 import { formatFanartDate } from '../utils/fanartMeta';
 import { VILLAGE_META } from '../utils/villageMeta';
 import { VillageEmblem } from './VillageEmblems';
+import { Badge } from './ui/Badge';
 
 interface FanartLightboxProps {
   item: FanartItem | null;
@@ -15,6 +16,24 @@ interface FanartLightboxProps {
   onPrev: () => void;
   onNext: () => void;
   onDelete?: (item: FanartItem) => void;
+}
+
+/**
+ * Pure seam for the keyboard contract (§6.4): the navigation action a key
+ * press maps to, or null when the lightbox ignores it. The end-of-gallery
+ * guards live here (hasPrev/hasNext), so arrows never wrap. Exported for
+ * the logic-only test setup — the keydown effect itself needs a DOM to
+ * observe (same precedent as Toast's scheduleToastDismiss).
+ */
+export function resolveLightboxNavAction(
+  key: string,
+  hasPrev: boolean,
+  hasNext: boolean
+): 'close' | 'prev' | 'next' | null {
+  if (key === 'Escape') return 'close';
+  if (key === 'ArrowLeft') return hasPrev ? 'prev' : null;
+  if (key === 'ArrowRight') return hasNext ? 'next' : null;
+  return null;
 }
 
 export const FanartLightbox: React.FC<FanartLightboxProps> = ({
@@ -63,13 +82,10 @@ export const FanartLightbox: React.FC<FanartLightboxProps> = ({
   useEffect(() => {
     if (!item) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      } else if (e.key === 'ArrowLeft' && hasPrev) {
-        onPrev();
-      } else if (e.key === 'ArrowRight' && hasNext) {
-        onNext();
-      }
+      const action = resolveLightboxNavAction(e.key, hasPrev, hasNext);
+      if (action === 'close') onClose();
+      else if (action === 'prev') onPrev();
+      else if (action === 'next') onNext();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -91,14 +107,12 @@ export const FanartLightbox: React.FC<FanartLightboxProps> = ({
       }}
     >
       {/* Top Bar */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-raised/80 bg-page/70">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-line/80 bg-page/70">
         <div className="flex items-center gap-2.5 min-w-0">
-          <span
-            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-semibold shrink-0 ${villageMeta.badgeClass}`}
-          >
+          <Badge variant="village" village={item.village} className="shrink-0">
             <VillageEmblem village={item.village === 'genel' ? 'all' : item.village} className="w-3 h-3" />
             {villageMeta.label}
-          </span>
+          </Badge>
           <h2 className="text-sm sm:text-base font-bold text-slate-100 truncate">
             {item.title}
           </h2>
@@ -112,7 +126,7 @@ export const FanartLightbox: React.FC<FanartLightboxProps> = ({
             title="Orijinal boyutta aç"
             className="h-8 px-2.5 rounded-lg bg-surface hover:bg-raised border border-line text-xs text-slate-200 inline-flex items-center gap-1.5 transition-colors"
           >
-            <ExternalLink className="w-3.5 h-3.5 text-sky-400" />
+            <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
             <span className="hidden sm:inline">Orijinal</span>
           </a>
 
@@ -121,7 +135,7 @@ export const FanartLightbox: React.FC<FanartLightboxProps> = ({
               type="button"
               onClick={() => onDelete(item)}
               title="Eseri sil"
-              className="h-8 px-2.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-xs text-rose-300 inline-flex items-center gap-1.5 transition-colors"
+              className="h-8 px-2.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-xs font-semibold text-rose-300 inline-flex items-center gap-1.5 transition-colors"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Sil</span>
@@ -163,7 +177,7 @@ export const FanartLightbox: React.FC<FanartLightboxProps> = ({
               src={item.thumbUrl ?? undefined}
               alt={item.title}
               decoding="async"
-              className={`max-h-full max-w-full object-contain rounded-xl border border-raised shadow-2xl select-none ${
+              className={`max-h-full max-w-full object-contain rounded-xl border border-line/80 shadow-2xl select-none ${
                 fullError ? '' : 'blur-[2px] opacity-90'
               }`}
             />
@@ -183,7 +197,7 @@ export const FanartLightbox: React.FC<FanartLightboxProps> = ({
                 setFullError(true);
                 setFullLoaded(true);
               }}
-              className={`max-h-full max-w-full object-contain rounded-xl border border-raised shadow-2xl select-none transition-opacity duration-200 ${
+              className={`max-h-full max-w-full object-contain rounded-xl border border-line/80 shadow-2xl select-none transition-opacity duration-200 ${
                 fullLoaded
                   ? 'opacity-100'
                   : hasThumbPreview
@@ -195,7 +209,7 @@ export const FanartLightbox: React.FC<FanartLightboxProps> = ({
 
           {!fullLoaded && (
             <div className="absolute bottom-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-page/90 border border-line/80 text-[11px] text-slate-300 shadow-lg pointer-events-none">
-              <Loader2 className="w-3.5 h-3.5 text-orange-400 animate-spin" />
+              <Loader2 className="w-3.5 h-3.5 text-slate-400 animate-spin" />
               <span>Yükleniyor...</span>
             </div>
           )}
@@ -214,14 +228,14 @@ export const FanartLightbox: React.FC<FanartLightboxProps> = ({
       </div>
 
       {/* Footer Info */}
-      <div className="px-4 py-3 border-t border-raised/80 bg-page/80">
+      <div className="px-4 py-3 border-t border-line/80 bg-page/80">
         <div className="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="space-y-0.5 min-w-0">
-            <div className="text-slate-200 font-semibold">
-              Çizer: <span className="text-orange-400">{item.artist}</span>
+            <div className="text-slate-400">
+              Çizer: <span className="text-slate-200 font-semibold">{item.artist}</span>
             </div>
             {item.description && (
-              <p className="text-slate-400 text-[11px] leading-relaxed">{item.description}</p>
+              <p className="text-slate-400 text-xs leading-relaxed">{item.description}</p>
             )}
           </div>
           <div className="text-[11px] text-slate-400 font-mono">
