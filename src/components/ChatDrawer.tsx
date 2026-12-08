@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { X, MessageSquare, ExternalLink, ChevronLeft, ChevronRight, Layers } from 'lucide-react';
 import { StreamItem } from '../config/siteConfig';
 import { getParentDomain } from '../utils/streamUtils';
+import { DrawerShell } from './ui/DrawerShell';
 
 interface ChatDrawerProps {
   isOpen: boolean;
@@ -59,19 +60,24 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
     };
   }, [isOpen, streams, updateScrollButtons]);
 
-  if (!isOpen) return null;
-
   if (streams.length === 0) {
     return (
-      <aside className="fixed inset-0 z-40 md:relative md:inset-auto md:z-auto w-full md:w-80 xl:w-96 min-h-0 overflow-hidden bg-surface border-l border-line/80 flex flex-col shrink-0 select-none animate-slide-in-right">
+      <DrawerShell
+        isOpen={isOpen}
+        side="right"
+        ariaLabel="Canlı Sohbet"
+        className="md:w-80 xl:w-96 min-h-0"
+      >
         <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-line/80 bg-page/60 shrink-0">
           <div className="flex items-center gap-2 text-sm font-bold text-slate-100">
-            <MessageSquare className="w-4 h-4 text-purple-400" />
+            <MessageSquare className="w-4 h-4 text-orange-400" />
             <span>Canlı Sohbet</span>
           </div>
           <button
             type="button"
             onClick={onClose}
+            title="Sohbeti gizle (C)"
+            aria-label="Sohbeti gizle"
             className="p-1.5 text-slate-400 hover:text-slate-100 rounded-lg hover:bg-raised transition-colors"
           >
             <X className="w-4 h-4" />
@@ -80,7 +86,7 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
         <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-slate-400 text-xs">
           <span>Sohbetini görüntülemek için en az bir yayın ekleyin.</span>
         </div>
-      </aside>
+      </DrawerShell>
     );
   }
 
@@ -128,13 +134,18 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
   };
 
   return (
-    <aside className="fixed inset-0 z-40 md:relative md:inset-auto md:z-auto w-full md:w-80 xl:w-96 min-h-0 overflow-hidden bg-surface border-l border-line/80 flex flex-col shrink-0 animate-slide-in-right">
+    <DrawerShell
+      isOpen={isOpen}
+      side="right"
+      ariaLabel="Canlı Sohbet"
+      className="md:w-80 xl:w-96 min-h-0"
+    >
       {/* Header */}
       <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-line/80 bg-page/60 shrink-0">
         <div className="flex items-center gap-2">
-          <MessageSquare className="w-4 h-4 text-purple-400" />
+          <MessageSquare className="w-4 h-4 text-orange-400" />
           <span className="font-bold text-sm text-slate-100">Canlı Sohbet</span>
-          <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-raised text-slate-300 border border-line uppercase">
+          <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-raised text-slate-300 border border-line uppercase">
             {isMulti ? `${activeStreams.length} sohbet` : activeStreams[0].platform}
           </span>
         </div>
@@ -147,9 +158,9 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
               title={chatMode === 'multi' ? 'Tekli sohbet moduna geç' : 'Çoklu sohbet moduna geç'}
               aria-label={chatMode === 'multi' ? 'Tekli sohbet moduna geç' : 'Çoklu sohbet moduna geç'}
               aria-pressed={chatMode === 'multi'}
-              className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold transition-colors ${
+              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-colors ${
                 chatMode === 'multi'
-                  ? 'bg-purple-500/20 text-purple-300 border border-purple-500/40 hover:bg-purple-500/30'
+                  ? 'bg-orange-500/20 text-orange-300 border border-orange-500/40 hover:bg-orange-500/30'
                   : 'text-slate-400 hover:text-slate-100 hover:bg-raised'
               }`}
             >
@@ -188,7 +199,7 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
             type="button"
             onClick={() => scrollTabsBy(-140)}
             title="Sola kaydır"
-            className="p-1 rounded bg-surface hover:bg-raised text-slate-300 hover:text-white border border-line shrink-0 transition-colors"
+            className="p-1.5 rounded bg-surface hover:bg-raised text-slate-300 hover:text-white border border-line shrink-0 transition-colors"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
           </button>
@@ -211,7 +222,7 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
                   handleTabClick(stream.id);
                   e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
                 }}
-                className={`shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold whitespace-nowrap border transition-colors ${
+                className={`shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap border transition-colors ${
                   isSelected
                     ? 'bg-raised text-white border-orange-500/60'
                     : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-surface'
@@ -233,7 +244,7 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
             type="button"
             onClick={() => scrollTabsBy(140)}
             title="Sağa kaydır"
-            className="p-1 rounded bg-surface hover:bg-raised text-slate-300 hover:text-white border border-line shrink-0 transition-colors"
+            className="p-1.5 rounded bg-surface hover:bg-raised text-slate-300 hover:text-white border border-line shrink-0 transition-colors"
           >
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
@@ -259,14 +270,14 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
                     {stream.name || stream.channel}
                   </span>
                 </div>
-                <div className="flex items-center gap-0.5 shrink-0">
+                <div className="flex items-center gap-1 shrink-0">
                   <a
                     href={getPopoutUrl(stream)}
                     target="_blank"
                     rel="noopener noreferrer"
                     title="Sohbeti ayrı pencerede aç"
                     aria-label={`${stream.name || stream.channel} sohbetini ayrı pencerede aç`}
-                    className="p-1 text-slate-400 hover:text-slate-100 rounded hover:bg-raised transition-colors"
+                    className="p-1.5 text-slate-400 hover:text-slate-100 rounded hover:bg-raised transition-colors"
                   >
                     <ExternalLink className="w-3 h-3" />
                   </a>
@@ -275,7 +286,7 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
                     onClick={() => handleTabClick(stream.id)}
                     title="Bu sohbeti kapat"
                     aria-label={`${stream.name || stream.channel} sohbetini kapat`}
-                    className="p-1 text-slate-400 hover:text-rose-400 rounded hover:bg-raised transition-colors"
+                    className="p-1.5 text-slate-400 hover:text-rose-400 rounded hover:bg-raised transition-colors"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -294,6 +305,6 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
           </div>
         ))}
       </div>
-    </aside>
+    </DrawerShell>
   );
 };
