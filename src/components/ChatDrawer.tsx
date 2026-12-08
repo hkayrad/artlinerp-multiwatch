@@ -19,8 +19,11 @@ interface ChatDrawerProps {
 
 // md+ resize bounds (2026-12-09): the width floor keeps the chat legible and
 // the ceiling (half the viewport) keeps room for the grid; the height floor
-// clears header + tabs + one minimum chat pane, the ceiling stops at the
-// workspace row (DrawerShell additionally backs it with min(Xpx, 100%)).
+// clears header + tabs + one minimum chat pane, the ceiling is the workspace
+// row — the full viewport at md+ (an earlier innerHeight-48 guess sat BELOW
+// the natural full-height panel, so dragging down snapped the panel smaller
+// and froze it there; DrawerShell additionally backs the height with
+// min(Xpx, 100%) for any residual mismatch).
 const CHAT_WIDTH_MIN = 260;
 const CHAT_HEIGHT_MIN = 280;
 
@@ -35,7 +38,7 @@ function clampChatWidth(width: number): number {
 function clampChatHeight(height: number): number {
   const max =
     typeof window !== 'undefined'
-      ? Math.max(CHAT_HEIGHT_MIN, window.innerHeight - 48)
+      ? Math.max(CHAT_HEIGHT_MIN, window.innerHeight)
       : Number.MAX_SAFE_INTEGER;
   return Math.min(Math.max(Math.round(height), CHAT_HEIGHT_MIN), max);
 }
