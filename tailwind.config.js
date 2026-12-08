@@ -30,8 +30,11 @@ export default {
         twitch: '#a970ff',
       },
       fontFamily: {
-        sans: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
-        display: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+        // §4.2: Inter is the site-wide UI face; JetBrains Mono stays loaded
+        // (index.html) and is consumed only via `font-mono` on numerals/meta
+        // (viewer counts, channel handles, kbd chips).
+        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
       },
       keyframes: {

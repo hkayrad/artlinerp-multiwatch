@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 :root {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
   font-feature-settings: "liga" 0;
   color-scheme: dark;
 
@@ -36,7 +36,7 @@
 }
 
 .naruto-title {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
   letter-spacing: 0.02em;
 }
 

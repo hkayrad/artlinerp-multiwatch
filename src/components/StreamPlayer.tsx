@@ -255,10 +255,10 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
               />
             )}
             <span className="font-semibold text-xs text-slate-100 truncate">
-              {stream.name || stream.channel}
+              {stream.name || <span className="font-mono">{stream.channel}</span>}
             </span>
             {liveStatus?.isLive && typeof liveStatus.viewers === 'number' && (
-              <span className="tile-meta items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded bg-raised text-slate-300 border border-line shrink-0">
+              <span className="tile-meta items-center gap-0.5 font-mono text-[10px] px-1.5 py-0.5 rounded bg-raised text-slate-300 border border-line shrink-0">
                 <Users className="w-2.5 h-2.5 text-slate-400" />
                 {liveStatus.viewers.toLocaleString('tr-TR')}
               </span>

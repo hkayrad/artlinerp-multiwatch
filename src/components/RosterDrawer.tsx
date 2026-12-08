@@ -490,9 +490,9 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
                         >
                           {stream.platform}
                         </span>
-                        <span className="truncate">@{stream.channel}</span>
+                        <span className="font-mono truncate">@{stream.channel}</span>
                         {isLive && typeof status?.viewers === 'number' && (
-                          <span className="text-[10px] text-slate-300 shrink-0">
+                          <span className="font-mono text-[10px] text-slate-300 shrink-0">
                             • {status.viewers.toLocaleString('tr-TR')}
                           </span>
                         )}
