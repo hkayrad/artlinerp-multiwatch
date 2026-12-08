@@ -56,6 +56,18 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
     width: typeof window !== 'undefined' ? window.innerWidth : 1280,
     height: typeof window !== 'undefined' ? window.innerHeight - 48 : 800,
   }));
+  // Layout config derives from the SETTLED width, not the live measured one.
+  // During the 300ms drawer width collapse (2026-12-09) the canvas width
+  // sweeps across the theatre thresholds (680/1320) mid-motion, and the
+  // column config flipped in a single frame — tiles rearranged while the
+  // drawer glided. The 120ms settle gate freezes the config during motion
+  // and applies it once at rest. SSR is unaffected (effects do not run
+  // there, so the initial config still comes from the stubbed canvas).
+  const [settledSize, setSettledSize] = useState(containerSize);
+  useEffect(() => {
+    const t = setTimeout(() => setSettledSize(containerSize), 120);
+    return () => clearTimeout(t);
+  }, [containerSize]);
 
   const hasStreams = streams.length > 0;
   useEffect(() => {
@@ -125,13 +137,13 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
 
   const isTheatreMulti = layoutMode === 'theatre' && count > 1;
   const theatreConfig = isTheatreMulti
-    ? getTheatreLayoutConfig(count, containerSize.width)
+    ? getTheatreLayoutConfig(count, settledSize.width)
     : null;
   const colsClass = theatreConfig?.colsClass ?? '';
   const isSplitTheatre = theatreConfig?.mode === 'split';
   const stickyMainHeight =
-    containerSize.height > 200
-      ? `${Math.floor(containerSize.height) - 17}px`
+    settledSize.height > 200
+      ? `${Math.floor(settledSize.height) - 17}px`
       : 'calc(100dvh - 64px)';
 
   let containerGridClass = '';
