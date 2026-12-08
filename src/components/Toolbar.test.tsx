@@ -163,6 +163,12 @@ describe('Toolbar (multiwatch workspace bar)', () => {
     // screen exactly like the roster trash.
     expect(open).toContain('Ekrandaki tüm yayınları temizle');
     expect(renderToolbar({ streams: [] })).not.toContain('Ekrandaki tüm yayınları temizle');
+
+    // Open-stream count chip (2026-12-08): white round chip on the roster
+    // toggle for contrast against the orange family, gated on a non-empty
+    // screen like the rest of the cluster.
+    expect(open).toContain('min-w-[18px] h-[18px] px-1 rounded-full bg-white');
+    expect(renderToolbar({ streams: [] })).not.toContain('rounded-full bg-white');
   });
 
   it('carries no old-header remnants — LQS and clear-all live elsewhere now', () => {

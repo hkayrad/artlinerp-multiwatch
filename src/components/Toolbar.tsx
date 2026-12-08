@@ -358,7 +358,12 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             <Users className="w-3.5 h-3.5" />
             <span className="hidden sm:inline md:hidden">Kadro</span>
             {streamCount > 0 && (
-              <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-black/25 md:absolute md:-top-1 md:-right-1">
+              /* Open-stream count chip (2026-12-08: the old bg-black/25
+                 rounded rect read as mud on the orange button) — white
+                 round chip with dark numerals for contrast, fixed min
+                 footprint so 1- and 2-digit counts sit the same height,
+                 mono per §4.2. Corner overlay at md+, inline below. */
+              <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-white text-slate-900 font-mono text-[10px] font-bold leading-none md:absolute md:-top-1 md:-right-1">
                 {streamCount}
               </span>
             )}
