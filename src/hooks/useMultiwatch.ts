@@ -158,28 +158,13 @@ export function useMultiwatch(rosterStreams: StreamItem[] = ALL_CONFIG_STREAMS) 
   });
   const [soloStreamId, setSoloStreamId] = useState<string | null>(() => streams[0]?.id || null);
 
-  // Toast state with clean timer ref
+  // Toast state — the auto-dismiss lifecycle now belongs to the single
+  // <Toast> render site (§6.3, ticket #11), so every surface sharing this
+  // state gets the same window. showToast just raises the toast.
   const [toast, setToast] = useState<ToastMessage | null>(null);
-  const toastTimerRef = useRef<number | null>(null);
 
   const showToast = useCallback((message: string, type: 'success' | 'error' | 'info' = 'success') => {
-    if (toastTimerRef.current) {
-      window.clearTimeout(toastTimerRef.current);
-    }
-    const id = Date.now().toString();
-    setToast({ id, message, type });
-    toastTimerRef.current = window.setTimeout(() => {
-      setToast(curr => (curr?.id === id ? null : curr));
-      toastTimerRef.current = null;
-    }, 3500);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current) {
-        window.clearTimeout(toastTimerRef.current);
-      }
-    };
+    setToast({ id: Date.now().toString(), message, type });
   }, []);
 
   // Browser history sync (pushState on navigation changes + popstate for Back/Forward)
