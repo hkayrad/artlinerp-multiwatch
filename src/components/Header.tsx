@@ -246,7 +246,7 @@ export const Header: React.FC<HeaderProps> = ({
               }`}
             >
               <KonohaEmblem className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden xs:inline">{VILLAGE_META.konoha.label}</span>
+              <span>{VILLAGE_META.konoha.label}</span>
               {konohaLiveCount > 0 && (
                 <span
                   className={`font-mono text-[10px] px-1 rounded ${
@@ -271,7 +271,7 @@ export const Header: React.FC<HeaderProps> = ({
               }`}
             >
               <SunaEmblem className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden xs:inline">{VILLAGE_META.suna.label}</span>
+              <span>{VILLAGE_META.suna.label}</span>
               {sunaLiveCount > 0 && (
                 <span
                   className={`font-mono text-[10px] px-1 rounded ${
