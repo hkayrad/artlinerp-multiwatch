@@ -18,6 +18,22 @@ import { VILLAGE_META } from '../utils/villageMeta';
 import { KonohaEmblem, SunaEmblem, AllVillagesEmblem } from './VillageEmblems';
 import { Tooltip } from './ui/Tooltip';
 
+/**
+ * The cluster's single count-chip language (2026-12-08): a white round
+ * chip with dark mono numerals — high contrast on every button state
+ * (dark idle, village-tinted active, orange roster) and a fixed min
+ * footprint so 1- and 2-digit counts sit the same height. Corner
+ * overlay at md+, inline below md+. Shared by the three village
+ * live-counts and the roster toggle's open-stream count.
+ */
+function CountChip({ count }: { count: number }) {
+  return (
+    <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-white text-slate-900 font-mono text-[10px] font-bold leading-none md:absolute md:-top-1 md:-right-1">
+      {count}
+    </span>
+  );
+}
+
 interface ToolbarProps {
   activeVillage: 'konoha' | 'suna' | 'all' | 'custom';
   streams: StreamItem[];
@@ -136,17 +152,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             >
               <KonohaEmblem className="w-3.5 h-3.5 shrink-0" />
               <span className="md:hidden">{VILLAGE_META.konoha.label}</span>
-              {konohaLiveCount > 0 && (
-                <span
-                  className={`font-mono text-[10px] px-1 rounded md:absolute md:-top-1 md:-right-1 ${
-                    activeVillage === 'konoha'
-                      ? 'bg-slate-950/20 text-slate-950'
-                      : 'bg-emerald-500/15 text-emerald-400'
-                  }`}
-                >
-                  {konohaLiveCount}
-                </span>
-              )}
+              {konohaLiveCount > 0 && <CountChip count={konohaLiveCount} />}
             </button>
           </Tooltip>
 
@@ -163,17 +169,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             >
               <SunaEmblem className="w-3.5 h-3.5 shrink-0" />
               <span className="md:hidden">{VILLAGE_META.suna.label}</span>
-              {sunaLiveCount > 0 && (
-                <span
-                  className={`font-mono text-[10px] px-1 rounded md:absolute md:-top-1 md:-right-1 ${
-                    activeVillage === 'suna'
-                      ? 'bg-slate-950/20 text-slate-950'
-                      : 'bg-amber-500/15 text-amber-400'
-                  }`}
-                >
-                  {sunaLiveCount}
-                </span>
-              )}
+              {sunaLiveCount > 0 && <CountChip count={sunaLiveCount} />}
             </button>
           </Tooltip>
 
@@ -190,17 +186,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             >
               <AllVillagesEmblem className="w-3.5 h-3.5 shrink-0" />
               <span className="md:hidden">{VILLAGE_META.all.label}</span>
-              {totalLiveCount > 0 && (
-                <span
-                  className={`font-mono text-[10px] px-1 rounded md:absolute md:-top-1 md:-right-1 ${
-                    activeVillage === 'all'
-                      ? 'bg-black/25 text-white'
-                      : 'bg-orange-500/15 text-orange-400'
-                  }`}
-                >
-                  {totalLiveCount}
-                </span>
-              )}
+              {totalLiveCount > 0 && <CountChip count={totalLiveCount} />}
             </button>
           </Tooltip>
 
@@ -357,16 +343,11 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           >
             <Users className="w-3.5 h-3.5" />
             <span className="hidden sm:inline md:hidden">Kadro</span>
-            {streamCount > 0 && (
-              /* Open-stream count chip (2026-12-08: the old bg-black/25
-                 rounded rect read as mud on the orange button) — white
-                 round chip with dark numerals for contrast, fixed min
-                 footprint so 1- and 2-digit counts sit the same height,
-                 mono per §4.2. Corner overlay at md+, inline below. */
-              <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-white text-slate-900 font-mono text-[10px] font-bold leading-none md:absolute md:-top-1 md:-right-1">
-                {streamCount}
-              </span>
-            )}
+            {/* Open-stream count — the shared CountChip (2026-12-08: the
+                old bg-black/25 rounded rect read as mud on the orange
+                button; the white-chip language now covers every count
+                in the cluster). */}
+            {streamCount > 0 && <CountChip count={streamCount} />}
           </button>
         </Tooltip>
 
