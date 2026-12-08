@@ -1,0 +1,240 @@
+import { describe, it, expect } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import type { ComponentProps } from 'react';
+import { StreamPlayer } from './StreamPlayer';
+import type { StreamItem } from '../config/siteConfig';
+import type { LiveStatusInfo } from '../services/streamStatus';
+
+/**
+ * Characterization of the slim bar + hover overlay split (spec:
+ * docs/ui-redesign.md §6.2, ticket #8).
+ *
+ * WHY these pins: the tile's five secondary actions (move prev/next, focus,
+ * reload, fullscreen, remove) move into a top-anchored hover overlay,
+ * because hover state cannot survive the pointer crossing the raw
+ * cross-origin embed — the overlay must hug the bar, not float over the
+ * video. The persistent bar keeps identity + mute/solo (never swallowed by
+ * iframes) plus the §1 feature-parity items (slot badge, viewers, roleTag,
+ * bar title). The overlay stays mounted-but-invisible (group-hover) so
+ * hidden controls never sit in the tab order, and it must not interfere
+ * with drag reordering.
+ */
+
+type PlayerProps = ComponentProps<typeof StreamPlayer>;
+
+const noop = () => {};
+
+const kickStream: StreamItem = {
+  id: 'k1',
+  name: 'Hokage POV',
+  channel: 'hokage',
+  platform: 'kick',
+  village: 'konoha',
+  roleTag: 'Kazekage',
+};
+
+const twitchStream: StreamItem = {
+  id: 't1',
+  name: 'Gaara POV',
+  channel: 'gaara',
+  platform: 'twitch',
+  village: 'suna',
+};
+
+const liveStatus: LiveStatusInfo = {
+  channel: 'hokage',
+  isLive: true,
+  title: 'Jonin Chuunin Exam',
+  viewers: 1234,
+};
+
+function renderPlayer(overrides: Partial<PlayerProps> = {}) {
+  const props: PlayerProps = {
+    stream: kickStream,
+    isMuted: false,
+    isSolo: false,
+    onToggleMute: noop,
+    onSoloAudio: noop,
+    onRemove: noop,
+    ...overrides,
+  };
+  return renderToStaticMarkup(<StreamPlayer {...props} />);
+}
+
+/** Index where the hover-overlay container starts; -1 when suppressed. */
+function overlayStart(html: string) {
+  return html.indexOf('group-hover:visible');
+}
+
+/** The opening tag of the hover-overlay container (null when suppressed). */
+function overlayTag(html: string) {
+  return html.match(/<div[^>]*group-hover:visible[^>]*>/)?.[0] ?? null;
+}
+
+describe('StreamPlayer slim bar (persistent controls)', () => {
+  it('keeps identity, live dot and mute/solo on the bar with their exact tooltips', () => {
+    const html = renderPlayer({ liveStatus, slotNumber: 1 });
+    const barEnd = overlayStart(html);
+    expect(barEnd).toBeGreaterThan(0);
+
+    // Identity: name, platform chip, live dot (rose), bar title from liveStatus.
+    expect(html).toContain('>Hokage POV<');
+    expect(html).toMatch(/<span[^>]*bg-kick[^>]*>kick<\/span>/);
+    const liveDot = html.match(/<span[^>]*bg-rose-500[^>]*>/)?.[0];
+    expect(liveDot).toContain('Canlı yayında');
+    const barTag = html.match(/<div[^>]*h-8[^>]*>/)?.[0];
+    expect(barTag).toContain('title="Jonin Chuunin Exam"');
+
+    // Mute tooltip carries the Kick reload limitation verbatim (muted state).
+    const mutedHtml = renderPlayer({ liveStatus, isMuted: true });
+    expect(mutedHtml).toContain(
+      'Sesi Aç (Kick kısıtlaması nedeniyle yenilenebilir; kesintisiz ses için player içi ses çubuğunu da kullanabilirsiniz)'
+    );
+    // ...and the unmuted state, both on the bar (before the overlay).
+    expect(html).toContain(
+      'Sesi Kapat (Kick kısıtlaması nedeniyle yenilenebilir; kesintisiz ses için player içi ses çubuğunu da kullanabilirsiniz)'
+    );
+    expect(html.indexOf('Sesi Kapat (Kick kısıtlaması')).toBeLessThan(barEnd);
+
+    // Solo tooltip: Kick note when not solo, active text when solo.
+    expect(html).toContain('Sesi Yalnızca Buraya Ver (Kick için yayın anlık yenilenebilir)');
+    expect(html.indexOf('Sesi Yalnızca Buraya Ver (Kick için')).toBeLessThan(barEnd);
+    const soloHtml = renderPlayer({ liveStatus, isSolo: true });
+    expect(soloHtml).toContain('Tek Ses Aktif (Diğerleri susturuldu)');
+  });
+
+  it('keeps plain Twitch mute/solo tooltips and the twitch platform chip', () => {
+    const html = renderPlayer({ stream: twitchStream });
+    const barEnd = overlayStart(html);
+
+    expect(html).toMatch(/<span[^>]*bg-twitch[^>]*>twitch<\/span>/);
+    expect(html).toContain('Sesi Kapat');
+    expect(html).not.toContain('Kick kısıtlaması');
+    expect(html.indexOf('Sesi Yalnızca Buraya Ver (Diğerlerini sustur)')).toBeLessThan(barEnd);
+    // No live status -> no live dot.
+    expect(html).not.toContain('Canlı yayında');
+  });
+
+  it('keeps the feature-parity items on the bar: slot badge, viewers, roleTag', () => {
+    const html = renderPlayer({ liveStatus, slotNumber: 1 });
+    const barEnd = overlayStart(html);
+
+    // Slot-number keyboard-shortcut badge.
+    expect(html).toContain('Klavye kısayolu: 1 (Odakla) · Shift+1 (Solo)');
+    // Viewer count (tr-TR) and roleTag ride the .tile-meta container-query gate.
+    expect(html).toContain('1.234');
+    expect(html).toContain('Kazekage');
+    expect(html.match(/tile-meta/g)!.length).toBeGreaterThanOrEqual(2);
+
+    // All of it lives on the bar, before the overlay.
+    for (const needle of ['Klavye kısayolu: 1', '1.234', 'Kazekage']) {
+      expect(html.indexOf(needle)).toBeLessThan(barEnd);
+    }
+  });
+});
+
+describe('StreamPlayer hover overlay (secondary actions)', () => {
+  it('mounts the overlay top-anchored and invisible by default, on a group root', () => {
+    const html = renderPlayer();
+
+    // Tile root carries the group marker for group-hover.
+    const rootTag = html.match(/^<div[^>]*>/)![0];
+    expect(rootTag).toContain('stream-tile');
+    expect(rootTag).toContain('group');
+
+    // Overlay hugs the top of the video region, hidden until hover (invisible
+    // also removes the buttons from the tab order while hidden).
+    const tag = overlayTag(html);
+    expect(tag).toBeTruthy();
+    expect(tag).toContain('invisible');
+    expect(tag).toContain('group-hover:visible');
+    expect(tag).toContain('top-0');
+    expect(tag).toContain('inset-x-0');
+  });
+
+  it('holds all five secondary actions, and only those, inside the overlay', () => {
+    const html = renderPlayer({
+      liveStatus,
+      onMove: noop,
+      canMovePrev: true,
+      canMoveNext: true,
+      canFocus: true,
+      onFocus: noop,
+    });
+    const overlayStartIdx = overlayStart(html);
+
+    const secondary = [
+      'Önceki sıraya taşı',
+      'Sonraki sıraya taşı',
+      'Bu yayına odaklan (Tiyatro modu - yayın kesilmez)',
+      'Yayını yenile',
+      'Tam ekran',
+      'Yayını kaldır',
+    ];
+    for (const text of secondary) {
+      const idx = html.indexOf(text);
+      expect(idx, `${text} should render`).toBeGreaterThan(-1);
+      expect(idx, `${text} should render inside the overlay`).toBeGreaterThan(overlayStartIdx);
+    }
+
+    // The persistent bar keeps only mute/solo from the old control cluster.
+    const barEnd = overlayStartIdx;
+    expect(html.indexOf('Sesi Yalnızca Buraya Ver')).toBeLessThan(barEnd);
+    expect(html.indexOf('Yayını yenile')).toBeGreaterThan(barEnd);
+    expect(html.indexOf('Tam ekran')).toBeGreaterThan(barEnd);
+    expect(html.indexOf('Yayını kaldır')).toBeGreaterThan(barEnd);
+  });
+
+  it('always offers reload, fullscreen and remove in the overlay', () => {
+    // Bare props: no onMove, no canFocus — the unconditional trio still renders.
+    const html = renderPlayer();
+    const barEnd = overlayStart(html);
+    for (const text of ['Yayını yenile', 'Tam ekran', 'Yayını kaldır']) {
+      expect(html.indexOf(text)).toBeGreaterThan(barEnd);
+    }
+  });
+
+  it('gates move and focus exactly like the old bar cluster', () => {
+    // No onMove at all -> no move buttons anywhere.
+    expect(renderPlayer()).not.toContain('Önceki sıraya taşı');
+    expect(renderPlayer()).not.toContain('Sonraki sıraya taşı');
+
+    // canMovePrev=false disables only the prev button.
+    const html = renderPlayer({ onMove: noop, canMovePrev: false, canMoveNext: true });
+    const prevTag = html.match(/<button[^>]*Önceki sıraya taşı[^>]*>/)?.[0];
+    const nextTag = html.match(/<button[^>]*Sonraki sıraya taşı[^>]*>/)?.[0];
+    expect(prevTag).toContain('disabled=""');
+    expect(nextTag).not.toContain('disabled=""');
+
+    // No canFocus -> no focus button.
+    expect(renderPlayer()).not.toContain('Bu yayına odaklan');
+
+    // Focused tile shows the Odakta active state with the unfocus tooltip.
+    const focusedHtml = renderPlayer({ canFocus: true, onFocus: noop, isFocused: true });
+    expect(focusedHtml).toContain('Odaktan çık (Otomatik ızgaraya dön)');
+    expect(focusedHtml).toContain('Odakta');
+  });
+});
+
+describe('StreamPlayer overlay during drag', () => {
+  it('suppresses the overlay while any drag is active, keeping drop feedback', () => {
+    const html = renderPlayer({
+      onMove: noop,
+      canMovePrev: true,
+      canMoveNext: true,
+      isAnyDragging: true,
+      isDraggingSelf: false,
+      isDropTarget: true,
+    });
+
+    // The hover overlay must never appear mid-drag: the group-hover reveal
+    // class is gone, so the strip stays invisible.
+    expect(overlayTag(html)).toBeNull();
+    expect(html).not.toContain('group-hover:visible');
+
+    // Drag reorder contract stays intact: drop-target feedback and the inert
+    // (pointer-events-none) video region of non-dragged tiles.
+    expect(html).toContain('Yer değiştirmek için bırakın');
+    expect(html).toContain('pointer-events-none');
+  });
+});
