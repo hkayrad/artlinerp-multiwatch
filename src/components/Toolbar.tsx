@@ -15,6 +15,7 @@ import { VillagePresetMode } from '../hooks/useMultiwatch';
 import { LayoutMode } from './StreamGrid';
 import { VILLAGE_META } from '../utils/villageMeta';
 import { KonohaEmblem, SunaEmblem, AllVillagesEmblem } from './VillageEmblems';
+import { Tooltip } from './ui/Tooltip';
 
 interface ToolbarProps {
   activeVillage: 'konoha' | 'suna' | 'all' | 'custom';
@@ -44,8 +45,10 @@ interface ToolbarProps {
  * and roster counts as corner overlays), a wrapping extra row below md+ —
  * instead of a floating column or strip. At md+ the control squares are
  * 32px against the nav links' 40px (2026-12-08 follow-up: tighter padding
- * so the centered cluster does not read as page links). The stream-tile
- * controls and the chat drawer are untouched by the move.
+ * so the centered cluster does not read as page links). Every control
+ * carries an instant-on-hover `ui/Tooltip` (same-day request: the native
+ * `title` only appears after an OS delay); the rail's nav links keep their
+ * native titles. The stream-tile controls and the chat drawer are untouched.
  *
  * Ticket 2 moved the workspace controls 1:1 out of Header (deleted with
  * this ticket): left zone = village presets (live-first chips with
@@ -116,91 +119,98 @@ export const Toolbar: React.FC<ToolbarProps> = ({
       {/* Smart Village Presets */}
       <div ref={presetMenuRef} className="flex items-center shrink-0 relative">
         <div className="flex items-center gap-0.5 bg-page p-0.5 rounded-lg border border-line/80 md:flex-col">
-          <button
-            type="button"
-            onClick={() => onSelectVillage('konoha', 'live')}
-            title="Konohagakure canlı POV yayınlarını aç"
-            className={`flex items-center gap-1.5 h-7 px-2 sm:px-2.5 rounded-md text-xs font-semibold transition-colors md:relative md:h-8 md:w-8 md:justify-center md:px-0 ${
-              activeVillage === 'konoha'
-                ? VILLAGE_META.konoha.activeClass
-                : `text-slate-300 ${VILLAGE_META.konoha.hoverTextClass} hover:bg-raised`
-            }`}
-          >
-            <KonohaEmblem className="w-3.5 h-3.5 shrink-0" />
-            <span className="md:hidden">{VILLAGE_META.konoha.label}</span>
-            {konohaLiveCount > 0 && (
-              <span
-                className={`font-mono text-[10px] px-1 rounded md:absolute md:-top-1 md:-right-1 ${
-                  activeVillage === 'konoha'
-                    ? 'bg-slate-950/20 text-slate-950'
-                    : 'bg-emerald-500/15 text-emerald-400'
-                }`}
-              >
-                {konohaLiveCount}
-              </span>
-            )}
-          </button>
+          <Tooltip label="Konohagakure canlı POV yayınlarını aç">
+            <button
+              type="button"
+              onClick={() => onSelectVillage('konoha', 'live')}
+              aria-label="Konohagakure canlı POV yayınlarını aç"
+              className={`flex items-center gap-1.5 h-7 px-2 sm:px-2.5 rounded-md text-xs font-semibold transition-colors md:relative md:h-8 md:w-8 md:justify-center md:px-0 ${
+                activeVillage === 'konoha'
+                  ? VILLAGE_META.konoha.activeClass
+                  : `text-slate-300 ${VILLAGE_META.konoha.hoverTextClass} hover:bg-raised`
+              }`}
+            >
+              <KonohaEmblem className="w-3.5 h-3.5 shrink-0" />
+              <span className="md:hidden">{VILLAGE_META.konoha.label}</span>
+              {konohaLiveCount > 0 && (
+                <span
+                  className={`font-mono text-[10px] px-1 rounded md:absolute md:-top-1 md:-right-1 ${
+                    activeVillage === 'konoha'
+                      ? 'bg-slate-950/20 text-slate-950'
+                      : 'bg-emerald-500/15 text-emerald-400'
+                  }`}
+                >
+                  {konohaLiveCount}
+                </span>
+              )}
+            </button>
+          </Tooltip>
 
-          <button
-            type="button"
-            onClick={() => onSelectVillage('suna', 'live')}
-            title="Sunagakure canlı POV yayınlarını aç"
-            className={`flex items-center gap-1.5 h-7 px-2 sm:px-2.5 rounded-md text-xs font-semibold transition-colors md:relative md:h-8 md:w-8 md:justify-center md:px-0 ${
-              activeVillage === 'suna'
-                ? VILLAGE_META.suna.activeClass
-                : `text-slate-300 ${VILLAGE_META.suna.hoverTextClass} hover:bg-raised`
-            }`}
-          >
-            <SunaEmblem className="w-3.5 h-3.5 shrink-0" />
-            <span className="md:hidden">{VILLAGE_META.suna.label}</span>
-            {sunaLiveCount > 0 && (
-              <span
-                className={`font-mono text-[10px] px-1 rounded md:absolute md:-top-1 md:-right-1 ${
-                  activeVillage === 'suna'
-                    ? 'bg-slate-950/20 text-slate-950'
-                    : 'bg-amber-500/15 text-amber-400'
-                }`}
-              >
-                {sunaLiveCount}
-              </span>
-            )}
-          </button>
+          <Tooltip label="Sunagakure canlı POV yayınlarını aç">
+            <button
+              type="button"
+              onClick={() => onSelectVillage('suna', 'live')}
+              aria-label="Sunagakure canlı POV yayınlarını aç"
+              className={`flex items-center gap-1.5 h-7 px-2 sm:px-2.5 rounded-md text-xs font-semibold transition-colors md:relative md:h-8 md:w-8 md:justify-center md:px-0 ${
+                activeVillage === 'suna'
+                  ? VILLAGE_META.suna.activeClass
+                  : `text-slate-300 ${VILLAGE_META.suna.hoverTextClass} hover:bg-raised`
+              }`}
+            >
+              <SunaEmblem className="w-3.5 h-3.5 shrink-0" />
+              <span className="md:hidden">{VILLAGE_META.suna.label}</span>
+              {sunaLiveCount > 0 && (
+                <span
+                  className={`font-mono text-[10px] px-1 rounded md:absolute md:-top-1 md:-right-1 ${
+                    activeVillage === 'suna'
+                      ? 'bg-slate-950/20 text-slate-950'
+                      : 'bg-amber-500/15 text-amber-400'
+                  }`}
+                >
+                  {sunaLiveCount}
+                </span>
+              )}
+            </button>
+          </Tooltip>
 
-          <button
-            type="button"
-            onClick={() => onSelectVillage('all', 'live')}
-            title="Her iki köyün canlı POV yayınlarını aç"
-            className={`hidden sm:flex items-center gap-1.5 h-7 px-2.5 rounded-md text-xs font-semibold transition-colors md:relative md:h-8 md:w-8 md:justify-center md:px-0 ${
-              activeVillage === 'all'
-                ? VILLAGE_META.all.activeClass
-                : `text-slate-300 ${VILLAGE_META.all.hoverTextClass} hover:bg-raised`
-            }`}
-          >
-            <AllVillagesEmblem className="w-3.5 h-3.5 shrink-0" />
-            <span className="md:hidden">{VILLAGE_META.all.label}</span>
-            {totalLiveCount > 0 && (
-              <span
-                className={`font-mono text-[10px] px-1 rounded md:absolute md:-top-1 md:-right-1 ${
-                  activeVillage === 'all'
-                    ? 'bg-black/25 text-white'
-                    : 'bg-orange-500/15 text-orange-400'
-                }`}
-              >
-                {totalLiveCount}
-              </span>
-            )}
-          </button>
+          <Tooltip label="Her iki köyün canlı POV yayınlarını aç">
+            <button
+              type="button"
+              onClick={() => onSelectVillage('all', 'live')}
+              aria-label="Her iki köyün canlı POV yayınlarını aç"
+              className={`hidden sm:flex items-center gap-1.5 h-7 px-2.5 rounded-md text-xs font-semibold transition-colors md:relative md:h-8 md:w-8 md:justify-center md:px-0 ${
+                activeVillage === 'all'
+                  ? VILLAGE_META.all.activeClass
+                  : `text-slate-300 ${VILLAGE_META.all.hoverTextClass} hover:bg-raised`
+              }`}
+            >
+              <AllVillagesEmblem className="w-3.5 h-3.5 shrink-0" />
+              <span className="md:hidden">{VILLAGE_META.all.label}</span>
+              {totalLiveCount > 0 && (
+                <span
+                  className={`font-mono text-[10px] px-1 rounded md:absolute md:-top-1 md:-right-1 ${
+                    activeVillage === 'all'
+                      ? 'bg-black/25 text-white'
+                      : 'bg-orange-500/15 text-orange-400'
+                  }`}
+                >
+                  {totalLiveCount}
+                </span>
+              )}
+            </button>
+          </Tooltip>
 
-          <button
-            type="button"
-            onClick={() => setIsPresetMenuOpen(prev => !prev)}
-            aria-expanded={isPresetMenuOpen}
-            aria-label="Tüm köy listesi seçenekleri"
-            title="Çevrimdışı kanallar dahil tüm köy listesini yükle"
-            className="h-7 px-1.5 rounded-md text-slate-400 hover:text-slate-200 hover:bg-raised transition-colors md:flex md:h-8 md:w-8 md:items-center md:justify-center md:px-0"
-          >
-            <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isPresetMenuOpen ? 'rotate-180' : ''}`} />
-          </button>
+          <Tooltip label="Çevrimdışı kanallar dahil tüm köy listesini yükle">
+            <button
+              type="button"
+              onClick={() => setIsPresetMenuOpen(prev => !prev)}
+              aria-expanded={isPresetMenuOpen}
+              aria-label="Tüm köy listesi seçenekleri"
+              className="h-7 px-1.5 rounded-md text-slate-400 hover:text-slate-200 hover:bg-raised transition-colors md:flex md:h-8 md:w-8 md:items-center md:justify-center md:px-0"
+            >
+              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isPresetMenuOpen ? 'rotate-180' : ''}`} />
+            </button>
+          </Tooltip>
         </div>
 
         {isPresetMenuOpen && (
@@ -265,112 +275,120 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         {/* Unified 3-way Layout Switcher — single source, rendered at all
             widths; the mobile-menu duplicate is gone. */}
         <div className="flex items-center bg-page p-0.5 rounded-lg border border-line/80 md:flex-col">
-          <button
-            type="button"
-            onClick={() => onChangeLayout('auto')}
-            title="Otomatik Izgara"
-            aria-label="Otomatik Izgara düzeni"
-            className={`flex items-center gap-1.5 h-7 px-2 rounded-md text-[11px] transition-colors md:h-8 md:w-8 md:justify-center md:px-0 md:gap-0 ${
-              layoutMode === 'auto'
-                ? 'bg-raised text-orange-400 font-semibold'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
-          </button>
-          <button
-            type="button"
-            disabled={is2x2Disabled}
-            onClick={() => onChangeLayout('2x2')}
-            title={is2x2Disabled ? "4'ten fazla yayın açıkken 2x2 kullanılamaz" : '2x2 Izgara'}
-            aria-label="2x2 Izgara düzeni"
-            className={`flex items-center h-7 px-2 rounded-md font-mono text-[11px] font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed md:h-8 md:w-8 md:justify-center md:px-0 ${
-              layoutMode === '2x2'
-                ? 'bg-raised text-orange-400'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            2x2
-          </button>
-          <button
-            type="button"
-            onClick={() => onChangeLayout('theatre')}
-            title="Tiyatro / Odak Modu"
-            aria-label="Tiyatro düzeni"
-            className={`flex items-center gap-1.5 h-7 px-2 rounded-md text-[11px] transition-colors md:h-8 md:w-8 md:justify-center md:px-0 md:gap-0 ${
-              layoutMode === 'theatre'
-                ? 'bg-raised text-orange-400 font-semibold'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <LayoutTemplate className="w-3.5 h-3.5 shrink-0" />
-          </button>
+          <Tooltip label="Otomatik Izgara">
+            <button
+              type="button"
+              onClick={() => onChangeLayout('auto')}
+              aria-label="Otomatik Izgara düzeni"
+              className={`flex items-center gap-1.5 h-7 px-2 rounded-md text-[11px] transition-colors md:h-8 md:w-8 md:justify-center md:px-0 md:gap-0 ${
+                layoutMode === 'auto'
+                  ? 'bg-raised text-orange-400 font-semibold'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
+            </button>
+          </Tooltip>
+          <Tooltip label={is2x2Disabled ? "4'ten fazla yayın açıkken 2x2 kullanılamaz" : '2x2 Izgara'}>
+            <button
+              type="button"
+              disabled={is2x2Disabled}
+              onClick={() => onChangeLayout('2x2')}
+              aria-label="2x2 Izgara düzeni"
+              className={`flex items-center h-7 px-2 rounded-md font-mono text-[11px] font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed md:h-8 md:w-8 md:justify-center md:px-0 ${
+                layoutMode === '2x2'
+                  ? 'bg-raised text-orange-400'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              2x2
+            </button>
+          </Tooltip>
+          <Tooltip label="Tiyatro / Odak Modu">
+            <button
+              type="button"
+              onClick={() => onChangeLayout('theatre')}
+              aria-label="Tiyatro düzeni"
+              className={`flex items-center gap-1.5 h-7 px-2 rounded-md text-[11px] transition-colors md:h-8 md:w-8 md:justify-center md:px-0 md:gap-0 ${
+                layoutMode === 'theatre'
+                  ? 'bg-raised text-orange-400 font-semibold'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <LayoutTemplate className="w-3.5 h-3.5 shrink-0" />
+            </button>
+          </Tooltip>
         </div>
 
         {/* Global Mute / Unmute */}
         {streamCount > 0 && (
-          <button
-            type="button"
-            onClick={isAllMuted ? onUnmuteAll : onMuteAll}
-            title={isAllMuted ? 'Tüm yayınların sesini aç (M)' : 'Tüm yayınları sustur (M)'}
-            aria-label={isAllMuted ? 'Tüm yayınların sesini aç' : 'Tüm yayınları sustur'}
-            className={`inline-flex items-center justify-center h-8 w-8 rounded-lg border transition-colors md:h-8 md:w-8 ${
-              isAllMuted
-                ? 'bg-rose-500/15 border-rose-500/40 text-rose-300 hover:bg-rose-500/25'
-                : 'bg-page border-line/80 text-slate-400 hover:text-rose-400 hover:border-rose-500/40'
-            }`}
-          >
-            {isAllMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-          </button>
+          <Tooltip label={isAllMuted ? 'Tüm yayınların sesini aç (M)' : 'Tüm yayınları sustur (M)'}>
+            <button
+              type="button"
+              onClick={isAllMuted ? onUnmuteAll : onMuteAll}
+              aria-label={isAllMuted ? 'Tüm yayınların sesini aç' : 'Tüm yayınları sustur'}
+              className={`inline-flex items-center justify-center h-8 w-8 rounded-lg border transition-colors md:h-8 md:w-8 ${
+                isAllMuted
+                  ? 'bg-rose-500/15 border-rose-500/40 text-rose-300 hover:bg-rose-500/25'
+                  : 'bg-page border-line/80 text-slate-400 hover:text-rose-400 hover:border-rose-500/40'
+              }`}
+            >
+              {isAllMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+            </button>
+          </Tooltip>
         )}
 
         {/* Roster Drawer Toggle */}
-        <button
-          type="button"
-          onClick={onToggleRoster}
-          aria-expanded={isRosterOpen}
-          title="Yayıncı kadrosunu aç / kapat"
-          className={`flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold border transition-colors md:relative md:h-8 md:w-8 md:justify-center md:px-0 md:gap-0 ${
-            isRosterOpen
-              ? 'bg-orange-600 text-white border-orange-500'
-              : 'bg-orange-600/90 hover:bg-orange-500 text-white border-orange-500/60'
-          }`}
-        >
-          <Users className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline md:hidden">Kadro</span>
-          {streamCount > 0 && (
-            <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-black/25 md:absolute md:-top-1 md:-right-1">
-              {streamCount}
-            </span>
-          )}
-        </button>
+        <Tooltip label="Yayıncı kadrosunu aç / kapat">
+          <button
+            type="button"
+            onClick={onToggleRoster}
+            aria-expanded={isRosterOpen}
+            aria-label="Yayıncı kadrosunu aç / kapat"
+            className={`flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold border transition-colors md:relative md:h-8 md:w-8 md:justify-center md:px-0 md:gap-0 ${
+              isRosterOpen
+                ? 'bg-orange-600 text-white border-orange-500'
+                : 'bg-orange-600/90 hover:bg-orange-500 text-white border-orange-500/60'
+            }`}
+          >
+            <Users className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline md:hidden">Kadro</span>
+            {streamCount > 0 && (
+              <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-black/25 md:absolute md:-top-1 md:-right-1">
+                {streamCount}
+              </span>
+            )}
+          </button>
+        </Tooltip>
 
         {/* Chat Drawer Toggle */}
-        <button
-          type="button"
-          onClick={onToggleChat}
-          aria-expanded={isChatOpen}
-          title={isChatOpen ? 'Sohbeti gizle (C)' : 'Sohbeti göster (C)'}
-          aria-label={isChatOpen ? 'Sohbeti gizle' : 'Sohbeti göster'}
-          className={`flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold border transition-colors md:relative md:h-8 md:w-8 md:justify-center md:px-0 md:gap-0 ${
-            isChatOpen
-              ? 'bg-orange-600 text-white border-orange-500'
-              : 'bg-page text-slate-300 border-line/80 hover:text-white hover:bg-raised'
-          }`}
-        >
-          <MessageSquare className="w-3.5 h-3.5" />
-        </button>
+        <Tooltip label={isChatOpen ? 'Sohbeti gizle (C)' : 'Sohbeti göster (C)'}>
+          <button
+            type="button"
+            onClick={onToggleChat}
+            aria-expanded={isChatOpen}
+            aria-label={isChatOpen ? 'Sohbeti gizle' : 'Sohbeti göster'}
+            className={`flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold border transition-colors md:relative md:h-8 md:w-8 md:justify-center md:px-0 md:gap-0 ${
+              isChatOpen
+                ? 'bg-orange-600 text-white border-orange-500'
+                : 'bg-page text-slate-300 border-line/80 hover:text-white hover:bg-raised'
+            }`}
+          >
+            <MessageSquare className="w-3.5 h-3.5" />
+          </button>
+        </Tooltip>
 
         {/* Share URL */}
-        <button
-          type="button"
-          onClick={onShareLink}
-          title="Yayın düzeni URL bağlantısını kopyala"
-          aria-label="Yayın düzeni URL bağlantısını kopyala"
-          className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold bg-page hover:bg-raised text-slate-300 border border-line/80 hover:text-white transition-colors md:h-8 md:w-8 md:justify-center md:px-0 md:gap-0"
-        >
-          <Share2 className="w-3.5 h-3.5 text-slate-400" />
-        </button>
+        <Tooltip label="Yayın düzeni URL bağlantısını kopyala">
+          <button
+            type="button"
+            onClick={onShareLink}
+            aria-label="Yayın düzeni URL bağlantısını kopyala"
+            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold bg-page hover:bg-raised text-slate-300 border border-line/80 hover:text-white transition-colors md:h-8 md:w-8 md:justify-center md:px-0 md:gap-0"
+          >
+            <Share2 className="w-3.5 h-3.5 text-slate-400" />
+          </button>
+        </Tooltip>
       </div>
     </div>
   );

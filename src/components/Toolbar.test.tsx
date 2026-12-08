@@ -17,7 +17,9 @@ import type { LiveStatusInfo } from '../services/streamStatus';
  * with the main sidebar (user requests): the controls flow as children of
  * the NavRail flex box with no container chrome of their own — a vertical
  * icon-only stack at md+ (badges as corner overlays, dropdown opening
- * right), wrapping extra rows below md+. LiveQuickSwitch left the bar
+ * right), wrapping extra rows below md+. Every control rides an
+ * instant-on-hover ui/Tooltip (2026-12-08: the native `title` only appears
+ * after an OS delay). LiveQuickSwitch left the bar
  * for the roster panel top (pinned by RosterDrawer.test.tsx) and clear-all
  * stays in the roster header (never in the §3.2 toolbar list). What SSR can
  * pin: every control renders with its contract labels/classes, the state
@@ -106,7 +108,9 @@ describe('Toolbar (multiwatch workspace bar)', () => {
 
     expect(html).toContain('aria-label="Tüm köy listesi seçenekleri"');
     expect(html).toContain('aria-expanded="false"');
-    expect(html).toContain('title="Çevrimdışı kanallar dahil tüm köy listesini yükle"');
+    // The descriptive text rides the instant ui/Tooltip, not a native
+    // title (2026-12-08) — plain-string pin, attribute-less.
+    expect(html).toContain('Çevrimdışı kanallar dahil tüm köy listesini yükle');
     // The menu panel is state-gated (isPresetMenuOpen) — SSR-unobservable,
     // same gap the drawer tests document for state-gated panels.
     expect(html).not.toContain('Çevrimdışı Dahil Tümünü Yükle');
@@ -199,6 +203,13 @@ describe('Toolbar (multiwatch workspace bar)', () => {
     expect(html).toContain('md:hidden');
     expect(html).not.toContain('hidden xl:inline');
     expect(html).not.toContain('hidden lg:inline');
+    // Instant tooltips (2026-12-08): all 11 controls ride a ui/Tooltip
+    // wrapper (village x3, chevron, layout x3, mute-all, kadro, sohbet,
+    // share) — CSS-hover display, delay-free — and no native `title` is
+    // left behind to stack an OS-delayed duplicate on top of it.
+    expect(html.split('<span class="relative inline-flex group">').length - 1).toBe(11);
+    expect(html).toContain('group-hover:block');
+    expect(html).not.toContain('title="');
     // The load-all dropdown anchors below its trigger on mobile and to the
     // right of the rail at md+; state-gated (isPresetMenuOpen) and
     // therefore SSR-unobservable — same gap the dropdown test above
