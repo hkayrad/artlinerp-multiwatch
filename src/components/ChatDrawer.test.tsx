@@ -11,9 +11,10 @@ import type { StreamItem } from '../config/siteConfig';
  * WHY these pins: the drawer moves off its self-managed legacy shell
  * (enter-only slide, `return null` on close, i.e. the snap) onto the shared
  * DrawerShell primitive, which owns the enter/exit lifecycle: closing keeps
- * the panel mounted through the 300ms slide-out and unmounts on
- * `animationend` (below md) / width `transitionend` (md+, 2026-12-09). The
- * closing transition itself is DrawerShell-internal and
+ * the panel mounted through the 300ms slide-out and ends on `animationend`
+ * (below md) / width `transitionend` (md+), after which the panel hides — it
+ * is never unloaded since 2026-12-09. The closing transition itself is
+ * DrawerShell-internal and
  * needs a DOM to observe; what this repo's logic-only (server-rendered) setup
  * can pin is the delegation contract: the open panel IS a DrawerShell panel
  * (landmark label via the prop, shell-only classes, width via `className`),
@@ -101,12 +102,12 @@ describe('ChatDrawer on DrawerShell', () => {
     expect(html).toContain('absolute inset-y-0 left-0 w-full md:w-auto');
   });
 
-  it('renders nothing when closed — the mount/unmount lifecycle belongs to DrawerShell', () => {
-    // DrawerShell returns null while unmounted, so the closed drawer leaves
-    // no markup of its own. (The closing transition — panel stays mounted
-    // through the slide-out, unmounts on animationend — is DrawerShell-
-    // internal; the delegation it relies on is pinned by the panel-identity
-    // test above.)
+  it('renders nothing when closed before its first open — the lifecycle belongs to DrawerShell', () => {
+    // DrawerShell returns null while never-mounted, so a closed-before-first-
+    // open drawer leaves no markup of its own. Since 2026-12-09 a drawer that
+    // has been open once is never unloaded: the settled close hides the panel
+    // (visibility:hidden) instead — a client-only lifecycle, SSR-unobservable.
+    // The delegation it relies on is pinned by the panel-identity test above.
     expect(renderChat({ isOpen: false })).toBe('');
   });
 
