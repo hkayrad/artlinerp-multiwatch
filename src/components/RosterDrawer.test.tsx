@@ -286,11 +286,14 @@ describe('RosterDrawer restyle discipline', () => {
       'gap-1 py-1.5 px-1.5 rounded-md'
     );
     // Breathing room between the filter-section control groups.
-    expect(html).toContain('bg-page/40 space-y-2.5');
+    // (Ticket 3 airy pass: space-y-2.5 -> space-y-3.)
+    expect(html).toContain('bg-page/40 space-y-3');
   });
 
   it('lifts the filter pills, bulk buttons and row action pills (§4.5)', () => {
     const html = renderRoster();
+    // (Ticket 3 type pass: control labels lift off the 11px floor to the
+    // comfortable text-xs; counts/meta/chips keep their micro sizes.)
     expect(buttonTag(html, 'Yalnızca canlı yayındakileri göster')).toContain(
       'px-2.5 py-1.5 rounded-md border font-semibold'
     );
@@ -298,19 +301,20 @@ describe('RosterDrawer restyle discipline', () => {
       'px-2.5 py-1.5 rounded-md bg-raised'
     );
     expect(buttonTag(html, 'Yayına ekle')).toContain(
-      'px-2.5 py-1.5 rounded-md text-[11px] font-semibold bg-orange-600'
+      'px-2.5 py-1.5 rounded-md text-xs font-semibold bg-orange-600'
     );
     expect(buttonTag(html, 'Yayından kaldır')).toContain(
-      'px-2.5 py-1.5 rounded-md text-[11px] font-semibold'
+      'px-2.5 py-1.5 rounded-md text-xs font-semibold'
     );
   });
 
   it('lifts the row quick controls to the tile-bar control size (§4.5)', () => {
     const html = renderRoster();
     // Solo/Sesli/Odak were the tightest controls (py-0.5, text-[10px]); they
-    // lift to the StreamPlayer bar's py-1 / text-[11px] sizing.
+    // lift to the StreamPlayer bar's py-1 sizing, and the ticket-3 type pass
+    // lifts the label off the 11px floor to text-xs.
     expect(buttonTag(html, 'Sesi yalnızca buraya ver')).toContain(
-      'py-1 rounded text-[11px] font-semibold border'
+      'py-1 rounded text-xs font-semibold border'
     );
     expect(html).toContain('border-t border-line/60 flex items-center gap-2');
   });

@@ -219,7 +219,7 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
       </div>
 
       {/* Filters & Search */}
-      <div className="px-3 py-2.5 border-b border-line/80 bg-page/40 space-y-2.5 shrink-0">
+      <div className="px-3 py-2.5 border-b border-line/80 bg-page/40 space-y-3 shrink-0">
         {/* Search + Custom Channel Toggle */}
         <div className="flex items-center gap-2">
           <div className="relative flex-1 min-w-0">
@@ -253,7 +253,7 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
               }
             }}
             aria-expanded={isCustomFormOpen}
-            className={`flex items-center gap-1 px-2.5 py-2 rounded-lg text-[11px] font-semibold border shrink-0 transition-colors ${
+            className={`flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-semibold border shrink-0 transition-colors ${
               isCustomFormOpen
                 ? 'bg-orange-600 text-white border-orange-500'
                 : 'bg-page hover:bg-raised text-slate-200 border-line/80'
@@ -295,7 +295,7 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
             <button
               type="submit"
               disabled={!customInput.trim()}
-              className="px-2.5 py-1.5 rounded text-[11px] font-bold bg-orange-600 hover:bg-orange-500 disabled:opacity-40 disabled:pointer-events-none text-white shrink-0 transition-colors"
+              className="px-2.5 py-1.5 rounded text-xs font-bold bg-orange-600 hover:bg-orange-500 disabled:opacity-40 disabled:pointer-events-none text-white shrink-0 transition-colors"
             >
               Ekle
             </button>
@@ -307,7 +307,7 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('all')}
-            className={`flex items-center justify-center gap-1 py-1.5 px-1.5 rounded-md text-[11px] font-semibold transition-colors ${
+            className={`flex items-center justify-center gap-1 py-1.5 px-1.5 rounded-md text-xs font-semibold transition-colors ${
               activeTab === 'all'
                 ? 'bg-orange-600 text-white font-bold'
                 : 'text-slate-400 hover:text-slate-200 hover:bg-raised'
@@ -321,7 +321,7 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('konoha')}
-            className={`flex items-center justify-center gap-1 py-1.5 px-1.5 rounded-md text-[11px] font-semibold transition-colors ${
+            className={`flex items-center justify-center gap-1 py-1.5 px-1.5 rounded-md text-xs font-semibold transition-colors ${
               activeTab === 'konoha'
                 ? VILLAGE_META.konoha.activeClass
                 : `text-slate-400 ${VILLAGE_META.konoha.hoverTextClass} hover:bg-raised`
@@ -335,7 +335,7 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('suna')}
-            className={`flex items-center justify-center gap-1 py-1.5 px-1.5 rounded-md text-[11px] font-semibold transition-colors ${
+            className={`flex items-center justify-center gap-1 py-1.5 px-1.5 rounded-md text-xs font-semibold transition-colors ${
               activeTab === 'suna'
                 ? VILLAGE_META.suna.activeClass
                 : `text-slate-400 ${VILLAGE_META.suna.hoverTextClass} hover:bg-raised`
@@ -348,7 +348,7 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
         </div>
 
         {/* Status Filter + Bulk Load Row */}
-        <div className="flex items-center justify-between gap-2 text-[11px]">
+        <div className="flex items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-1.5">
             <button
               type="button"
@@ -403,7 +403,7 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
       </div>
 
       {/* Stream List */}
-      <div className="flex-1 overflow-y-auto p-2.5 space-y-1.5">
+      <div className="flex-1 overflow-y-auto p-3 space-y-2">
         {filteredStreams.length === 0 ? (
           <div className="py-10 px-4 text-center space-y-2">
             <p className="text-xs text-slate-400">
@@ -420,7 +420,7 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
                   setStatusFilter('all');
                   setSearchQuery('');
                 }}
-                className="px-3 py-1.5 rounded-md bg-raised hover:bg-line text-[11px] text-slate-200 border border-line transition-colors"
+                className="px-3 py-1.5 rounded-md bg-raised hover:bg-line text-xs text-slate-200 border border-line transition-colors"
               >
                 Filtreleri Sıfırla
               </button>
@@ -531,7 +531,7 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
                       <button
                         type="button"
                         onClick={() => onRemoveStream(activeId)}
-                        className="group/btn flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[11px] font-semibold bg-raised hover:bg-rose-500/15 text-slate-300 hover:text-rose-400 border border-line hover:border-rose-500/30 transition-colors"
+                        className="group/btn flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-semibold bg-raised hover:bg-rose-500/15 text-slate-300 hover:text-rose-400 border border-line hover:border-rose-500/30 transition-colors"
                         title="Yayından kaldır"
                       >
                         <Check className="w-3.5 h-3.5 group-hover/btn:hidden" />
@@ -543,7 +543,7 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
                       <button
                         type="button"
                         onClick={handleToggleRow}
-                        className="flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[11px] font-semibold bg-orange-600 hover:bg-orange-500 text-white transition-colors"
+                        className="flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-semibold bg-orange-600 hover:bg-orange-500 text-white transition-colors"
                         title="Yayına ekle"
                       >
                         <Plus className="w-3.5 h-3.5" />
@@ -570,7 +570,7 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
                       type="button"
                       onClick={() => onSoloAudio(activeId)}
                       title={isSolo ? 'Tek Ses Aktif' : 'Sesi yalnızca buraya ver'}
-                      className={`flex items-center gap-1 px-2 py-1 rounded text-[11px] font-semibold border transition-colors ${
+                      className={`flex items-center gap-1 px-2 py-1 rounded text-xs font-semibold border transition-colors ${
                         isSolo
                           ? 'bg-orange-500 text-slate-950 border-orange-400'
                           : 'bg-surface hover:bg-line text-slate-300 border-line'
@@ -584,7 +584,7 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
                       type="button"
                       onClick={() => onToggleMute(activeId)}
                       title={isMuted ? 'Sesi aç' : 'Sesi kapat'}
-                      className={`flex items-center gap-1 px-2 py-1 rounded text-[11px] font-semibold border transition-colors ${
+                      className={`flex items-center gap-1 px-2 py-1 rounded text-xs font-semibold border transition-colors ${
                         isMuted
                           ? 'bg-rose-500/15 text-rose-300 border-rose-500/30 hover:bg-rose-500/25'
                           : 'bg-surface hover:bg-line text-slate-300 border-line'
@@ -598,7 +598,7 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
                       type="button"
                       onClick={() => onFocusStream(activeId, true)}
                       title="Tiyatro modunda ana ekrana al"
-                      className={`flex items-center gap-1 px-2 py-1 rounded text-[11px] font-semibold border transition-colors ${
+                      className={`flex items-center gap-1 px-2 py-1 rounded text-xs font-semibold border transition-colors ${
                         isFocused
                           ? 'bg-orange-500/20 text-orange-300 border-orange-500/40'
                           : 'bg-surface hover:bg-line text-slate-300 border-line'
@@ -646,7 +646,7 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
             type="button"
             onClick={onOpenSuggestChannel}
             title="Kadroya yeni yayıncı veya kanal öner"
-            className="flex items-center gap-1 px-2 py-1 rounded bg-orange-600/15 hover:bg-orange-600/25 border border-orange-500/40 text-[10px] font-semibold text-orange-300 transition-colors"
+            className="flex items-center gap-1 px-2 py-1 rounded bg-orange-600/15 hover:bg-orange-600/25 border border-orange-500/40 text-xs font-semibold text-orange-300 transition-colors"
           >
             <Sparkles className="w-3 h-3 text-orange-400" />
             <span>Kanal Öner</span>
@@ -655,7 +655,7 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
           <button
             type="button"
             onClick={handleCopyDiscord}
-            className="flex items-center gap-1 px-2 py-1 rounded bg-raised hover:bg-line border border-line text-[10px] font-medium text-slate-200 transition-colors"
+            className="flex items-center gap-1 px-2 py-1 rounded bg-raised hover:bg-line border border-line text-xs font-medium text-slate-200 transition-colors"
           >
             {copiedDiscord ? (
               <>
