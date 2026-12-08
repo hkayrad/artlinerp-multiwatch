@@ -5,6 +5,7 @@ import { uploadFanart, validateFanartFile } from '../services/fanartService';
 import { FANART_VILLAGES } from '../utils/fanartMeta';
 import { VILLAGE_META } from '../utils/villageMeta';
 import { VillageEmblem } from './VillageEmblems';
+import { Button } from './ui/Button';
 import { Modal } from './ui/Modal';
 
 interface FanartUploadModalProps {
@@ -117,7 +118,7 @@ export const FanartUploadModal: React.FC<FanartUploadModalProps> = ({
       title={isAdmin ? 'Doğrudan Fanart Yükle' : 'Fanart Gönder'}
       icon={<Upload className="w-4 h-4 text-orange-400" />}
     >
-      <form onSubmit={handleSubmit} className="p-4 space-y-3.5 overflow-y-auto">
+      <form onSubmit={handleSubmit} className="p-5 space-y-4 overflow-y-auto">
         <div
           className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs ${
             isAdmin
@@ -190,7 +191,7 @@ export const FanartUploadModal: React.FC<FanartUploadModalProps> = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label htmlFor="fanart-title" className="block text-[11px] font-semibold text-slate-300 mb-1">
+            <label htmlFor="fanart-title" className="block text-xs font-semibold text-slate-300 mb-1">
               Eser Başlığı *
             </label>
             <input
@@ -206,7 +207,7 @@ export const FanartUploadModal: React.FC<FanartUploadModalProps> = ({
           </div>
 
           <div>
-            <label htmlFor="fanart-artist" className="block text-[11px] font-semibold text-slate-300 mb-1">
+            <label htmlFor="fanart-artist" className="block text-xs font-semibold text-slate-300 mb-1">
               Çizer / Sanatçı *
             </label>
             <input
@@ -223,7 +224,7 @@ export const FanartUploadModal: React.FC<FanartUploadModalProps> = ({
         </div>
 
         <div>
-          <span className="block text-[11px] font-semibold text-slate-300 mb-1.5">
+          <span className="block text-xs font-semibold text-slate-300 mb-1.5">
             Köy Etiketi
           </span>
           <div className="grid grid-cols-3 gap-1.5">
@@ -250,7 +251,7 @@ export const FanartUploadModal: React.FC<FanartUploadModalProps> = ({
         </div>
 
         <div>
-          <label htmlFor="fanart-description" className="block text-[11px] font-semibold text-slate-300 mb-1">
+          <label htmlFor="fanart-description" className="block text-xs font-semibold text-slate-300 mb-1">
             Açıklama (İsteğe Bağlı)
           </label>
           <textarea
@@ -285,22 +286,13 @@ export const FanartUploadModal: React.FC<FanartUploadModalProps> = ({
         )}
 
         <div className="flex items-center justify-end gap-2 pt-1">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isSubmitting}
-            className="h-9 px-3.5 rounded-lg bg-page hover:bg-raised border border-line text-xs font-semibold text-slate-300 transition-colors disabled:opacity-40"
-          >
+          <Button variant="secondary" className="h-9" onClick={onClose} disabled={isSubmitting}>
             İptal
-          </button>
-          <button
-            type="submit"
-            disabled={isSubmitting || !file}
-            className="h-9 px-4 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5"
-          >
+          </Button>
+          <Button type="submit" className="h-9" disabled={isSubmitting || !file}>
             <Upload className="w-3.5 h-3.5" />
             <span>{isSubmitting ? 'Yükleniyor...' : isAdmin ? 'Galeriye Yayınla' : 'Onaya Gönder'}</span>
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

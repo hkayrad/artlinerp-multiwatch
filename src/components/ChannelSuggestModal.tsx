@@ -5,6 +5,7 @@ import { StreamerVillage } from '../services/streamerService';
 import { ChannelSuggestion, submitChannelSuggestion } from '../services/suggestionService';
 import { VILLAGE_META } from '../utils/villageMeta';
 import { VillageEmblem } from './VillageEmblems';
+import { Button } from './ui/Button';
 import { Modal } from './ui/Modal';
 
 interface ChannelSuggestModalProps {
@@ -93,7 +94,7 @@ export const ChannelSuggestModal: React.FC<ChannelSuggestModalProps> = ({
       title="Kadroya Kanal Öner"
       icon={<Sparkles className="w-4 h-4 text-orange-400" />}
     >
-      <form onSubmit={handleSubmit} className="p-4 space-y-3.5 overflow-y-auto">
+      <form onSubmit={handleSubmit} className="p-5 space-y-4 overflow-y-auto">
         <div className="flex items-center gap-2 px-3 py-2 rounded-xl border bg-amber-500/10 border-amber-500/30 text-xs text-amber-200">
           <Clock className="w-4 h-4 shrink-0 text-amber-400" />
           <span>Öneriniz yönetici onayından sonra yayıncı kadrosuna eklenecektir.</span>
@@ -101,7 +102,7 @@ export const ChannelSuggestModal: React.FC<ChannelSuggestModalProps> = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label htmlFor="suggest-name" className="block text-[11px] font-semibold text-slate-300 mb-1">
+            <label htmlFor="suggest-name" className="block text-xs font-semibold text-slate-300 mb-1">
               Karakter / Oyuncu Adı *
             </label>
             <input
@@ -117,7 +118,7 @@ export const ChannelSuggestModal: React.FC<ChannelSuggestModalProps> = ({
           </div>
 
           <div>
-            <label htmlFor="suggest-role" className="block text-[11px] font-semibold text-slate-300 mb-1">
+            <label htmlFor="suggest-role" className="block text-xs font-semibold text-slate-300 mb-1">
               Rol / Klan (İsteğe Bağlı)
             </label>
             <input
@@ -134,7 +135,7 @@ export const ChannelSuggestModal: React.FC<ChannelSuggestModalProps> = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="sm:col-span-2">
-            <label htmlFor="suggest-channel" className="block text-[11px] font-semibold text-slate-300 mb-1">
+            <label htmlFor="suggest-channel" className="block text-xs font-semibold text-slate-300 mb-1">
               Kanal Adı veya Yayın Linki *
             </label>
             <input
@@ -150,7 +151,7 @@ export const ChannelSuggestModal: React.FC<ChannelSuggestModalProps> = ({
           </div>
 
           <div>
-            <label htmlFor="suggest-platform" className="block text-[11px] font-semibold text-slate-300 mb-1">
+            <label htmlFor="suggest-platform" className="block text-xs font-semibold text-slate-300 mb-1">
               Platform
             </label>
             <select
@@ -166,7 +167,7 @@ export const ChannelSuggestModal: React.FC<ChannelSuggestModalProps> = ({
         </div>
 
         <div>
-          <span className="block text-[11px] font-semibold text-slate-300 mb-1.5">
+          <span className="block text-xs font-semibold text-slate-300 mb-1.5">
             Köy Seçimi
           </span>
           <div className="grid grid-cols-3 gap-1.5">
@@ -195,7 +196,7 @@ export const ChannelSuggestModal: React.FC<ChannelSuggestModalProps> = ({
         </div>
 
         <div>
-          <label htmlFor="suggest-note" className="block text-[11px] font-semibold text-slate-300 mb-1">
+          <label htmlFor="suggest-note" className="block text-xs font-semibold text-slate-300 mb-1">
             Not / Öneren (İsteğe Bağlı)
           </label>
           <textarea
@@ -230,22 +231,17 @@ export const ChannelSuggestModal: React.FC<ChannelSuggestModalProps> = ({
         )}
 
         <div className="flex items-center justify-end gap-2 pt-1">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isSubmitting}
-            className="h-9 px-3.5 rounded-lg bg-page hover:bg-raised border border-line text-xs font-semibold text-slate-300 transition-colors disabled:opacity-40"
-          >
+          <Button variant="secondary" className="h-9" onClick={onClose} disabled={isSubmitting}>
             İptal
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
+            className="h-9"
             disabled={isSubmitting || !name.trim() || !channel.trim()}
-            className="h-9 px-4 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5"
           >
             <Send className="w-3.5 h-3.5" />
             <span>{isSubmitting ? 'Gönderiliyor...' : 'Öneriyi Gönder'}</span>
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

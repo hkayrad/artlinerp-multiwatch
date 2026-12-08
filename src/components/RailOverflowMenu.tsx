@@ -91,7 +91,7 @@ export const RailOverflowMenu: React.FC<RailOverflowMenuProps> = ({
       </button>
 
       {isOpen && (
-        <div className="absolute z-50 right-0 top-full mt-1.5 md:left-full md:right-auto md:top-0 md:mt-0 md:ml-1.5 w-72 bg-surface border border-line rounded-xl shadow-2xl p-2 animate-fade-in space-y-2">
+        <div className="absolute z-50 right-0 top-full mt-1.5 md:left-full md:right-auto md:top-0 md:mt-0 md:ml-1.5 w-72 bg-surface border border-line rounded-xl p-2 animate-fade-in space-y-2">
           {/* Suggest Channel */}
           <button
             type="button"

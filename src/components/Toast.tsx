@@ -59,7 +59,7 @@ export const Toast: React.FC<ToastProps> = ({ toast, onClose }) => {
       aria-live="polite"
       className="fixed bottom-4 right-4 z-50 animate-toast-in max-w-[calc(100vw-2rem)]"
     >
-      <div className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-surface/95 backdrop-blur-sm border ${borderClass} shadow-2xl text-slate-100 text-xs sm:text-sm font-medium`}>
+      <div className={`flex items-center gap-2.5 px-4 py-3 rounded-xl bg-surface/95 backdrop-blur-sm border ${borderClass} text-slate-100 text-xs sm:text-sm font-medium`}>
         {toast.type === 'success' && (
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
         )}

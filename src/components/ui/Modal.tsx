@@ -55,7 +55,7 @@ export const Modal: React.FC<ModalProps> = ({
       <div
         className={`w-full ${
           size === 'md' ? 'max-w-md' : 'max-w-lg'
-        } bg-surface border border-line rounded-2xl shadow-2xl overflow-hidden max-h-[92dvh] flex flex-col`}
+        } bg-surface border border-line rounded-2xl overflow-hidden max-h-[92dvh] flex flex-col`}
       >
         <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-line/80 bg-page/60 shrink-0">
           <div className="flex items-center gap-2 min-w-0">

@@ -67,7 +67,9 @@ describe('ChannelSuggestModal on the shared Modal (§5.2)', () => {
 
     // The form body stays the scrollable region inside the primitive's
     // max-h-[92dvh] flex card — same overflow contract as the legacy shell.
-    expect(html).toContain('p-4 space-y-3.5 overflow-y-auto');
+    // (Ticket 7 design pass: p-4 space-y-3.5 → p-5 space-y-4, the airy
+    // whitespace bump; the overflow contract is what this pin guards.)
+    expect(html).toContain('p-5 space-y-4 overflow-y-auto');
 
     // The title icon rides the primitive's icon slot.
     expect(html).toMatch(/<svg[^>]*lucide-sparkles[^>]*text-orange-400[^>]*>/);
