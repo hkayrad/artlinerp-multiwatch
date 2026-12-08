@@ -179,7 +179,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
   return (
     <div
       ref={containerRef}
-      className="stream-tile w-full h-full min-h-0 min-w-0 flex items-center justify-center"
+      className="stream-tile group w-full h-full min-h-0 min-w-0 flex items-center justify-center"
     >
       <div
         onDragOver={(e) => {
@@ -270,10 +270,95 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
             )}
           </div>
 
-          {/* Right: Stream Controls */}
+          {/* Right: always-reachable audio controls (secondary actions live in the hover overlay) */}
           <div className="flex items-center gap-1 shrink-0" onClick={e => e.stopPropagation()}>
+            <button
+              type="button"
+              onClick={() => onSoloAudio(stream.id)}
+              title={
+                isSolo
+                  ? 'Tek Ses Aktif (Diğerleri susturuldu)'
+                  : isKick
+                  ? 'Sesi Yalnızca Buraya Ver (Kick için yayın anlık yenilenebilir)'
+                  : 'Sesi Yalnızca Buraya Ver (Diğerlerini sustur)'
+              }
+              aria-label={isSolo ? 'Tek Sesi kapat' : 'Sesi Yalnızca Buraya Ver'}
+              className={`px-1.5 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 border transition-colors ${
+                isSolo
+                  ? 'bg-emerald-500 text-slate-950 border-emerald-400 font-bold'
+                  : 'bg-page text-slate-300 hover:text-white hover:bg-raised border-line/80'
+              }`}
+            >
+              <Headphones className="w-3.5 h-3.5" />
+              <span className="tile-action-label">{isSolo ? 'Tek Ses' : 'Solo'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onToggleMute(stream.id)}
+              title={
+                isMuted
+                  ? isKick
+                    ? 'Sesi Aç (Kick kısıtlaması nedeniyle yenilenebilir; kesintisiz ses için player içi ses çubuğunu da kullanabilirsiniz)'
+                    : 'Sesi Aç'
+                  : isKick
+                  ? 'Sesi Kapat (Kick kısıtlaması nedeniyle yenilenebilir; kesintisiz ses için player içi ses çubuğunu da kullanabilirsiniz)'
+                  : 'Sesi Kapat'
+              }
+              className={`p-1 rounded-md border transition-colors ${
+                isMuted
+                  ? 'bg-rose-500/15 text-rose-300 border-rose-500/40 hover:bg-rose-500/25'
+                  : 'bg-page text-emerald-400 border-line/80 hover:bg-raised'
+              }`}
+            >
+              {isMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Full-bleed Video Embed (fits exact remaining cell height so bottom player controls are never clipped) */}
+        <div
+          className={`relative flex-1 w-full min-h-0 bg-page overflow-hidden ${
+            isAnyDragging && !isDraggingSelf ? 'pointer-events-none' : ''
+          }`}
+        >
+          {stream.platform === 'twitch' ? (
+            <div
+              ref={videoWrapperRef}
+              className="w-full h-full absolute inset-0 [&>iframe]:w-full [&>iframe]:h-full [&>iframe]:border-0"
+            />
+          ) : (
+            <iframe
+              key={`${stream.channel}-${reloadKey}`}
+              src={kickEmbedUrl}
+              title={`${stream.platform} - ${stream.channel}`}
+              className="w-full h-full border-0 absolute inset-0"
+              allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+              allowFullScreen
+              loading="eager"
+            />
+          )}
+
+          {isDropTarget && (
+            <div className="absolute inset-0 bg-orange-500/15 backdrop-blur-[1px] flex items-center justify-center pointer-events-none">
+              <span className="px-3 py-1.5 rounded-full bg-page/90 border border-orange-400/70 text-orange-300 text-xs font-bold shadow-lg">
+                Yer değiştirmek için bırakın
+              </span>
+            </div>
+          )}
+
+          {/* Hover overlay: secondary actions (move/focus/reload/fullscreen/remove).
+              Top-anchored next to the bar because hover state does not survive the
+              pointer crossing the raw cross-origin iframe; invisible (not
+              unmounted) keeps hidden buttons out of the tab order, and it is
+              suppressed while any drag is active so reorder stays undisturbed. */}
+          <div
+            className={`absolute top-0 inset-x-0 z-10 flex flex-wrap items-center justify-end gap-1 px-2 py-1 bg-surface/95 border-b border-line/80 ${
+              isAnyDragging ? 'invisible' : 'invisible group-hover:visible'
+            }`}
+          >
             {onMove && (canMovePrev || canMoveNext) && (
-              <div className="hidden xl:flex items-center bg-page rounded-md border border-line/80">
+              <div className="flex items-center bg-page rounded-md border border-line/80">
                 <button
                   type="button"
                   disabled={!canMovePrev}
@@ -329,48 +414,6 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
 
             <button
               type="button"
-              onClick={() => onSoloAudio(stream.id)}
-              title={
-                isSolo
-                  ? 'Tek Ses Aktif (Diğerleri susturuldu)'
-                  : isKick
-                  ? 'Sesi Yalnızca Buraya Ver (Kick için yayın anlık yenilenebilir)'
-                  : 'Sesi Yalnızca Buraya Ver (Diğerlerini sustur)'
-              }
-              aria-label={isSolo ? 'Tek Sesi kapat' : 'Sesi Yalnızca Buraya Ver'}
-              className={`px-1.5 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 border transition-colors ${
-                isSolo
-                  ? 'bg-emerald-500 text-slate-950 border-emerald-400 font-bold'
-                  : 'bg-page text-slate-300 hover:text-white hover:bg-raised border-line/80'
-              }`}
-            >
-              <Headphones className="w-3.5 h-3.5" />
-              <span className="tile-action-label">{isSolo ? 'Tek Ses' : 'Solo'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onToggleMute(stream.id)}
-              title={
-                isMuted
-                  ? isKick
-                    ? 'Sesi Aç (Kick kısıtlaması nedeniyle yenilenebilir; kesintisiz ses için player içi ses çubuğunu da kullanabilirsiniz)'
-                    : 'Sesi Aç'
-                  : isKick
-                  ? 'Sesi Kapat (Kick kısıtlaması nedeniyle yenilenebilir; kesintisiz ses için player içi ses çubuğunu da kullanabilirsiniz)'
-                  : 'Sesi Kapat'
-              }
-              className={`p-1 rounded-md border transition-colors ${
-                isMuted
-                  ? 'bg-rose-500/15 text-rose-300 border-rose-500/40 hover:bg-rose-500/25'
-                  : 'bg-page text-emerald-400 border-line/80 hover:bg-raised'
-              }`}
-            >
-              {isMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
-            </button>
-
-            <button
-              type="button"
               onClick={handleReload}
               title="Yayını yenile"
               aria-label="Yayını yenile"
@@ -399,38 +442,6 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
-        </div>
-
-        {/* Full-bleed Video Embed (fits exact remaining cell height so bottom player controls are never clipped) */}
-        <div
-          className={`relative flex-1 w-full min-h-0 bg-page overflow-hidden ${
-            isAnyDragging && !isDraggingSelf ? 'pointer-events-none' : ''
-          }`}
-        >
-          {stream.platform === 'twitch' ? (
-            <div
-              ref={videoWrapperRef}
-              className="w-full h-full absolute inset-0 [&>iframe]:w-full [&>iframe]:h-full [&>iframe]:border-0"
-            />
-          ) : (
-            <iframe
-              key={`${stream.channel}-${reloadKey}`}
-              src={kickEmbedUrl}
-              title={`${stream.platform} - ${stream.channel}`}
-              className="w-full h-full border-0 absolute inset-0"
-              allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-              allowFullScreen
-              loading="eager"
-            />
-          )}
-
-          {isDropTarget && (
-            <div className="absolute inset-0 bg-orange-500/15 backdrop-blur-[1px] flex items-center justify-center pointer-events-none">
-              <span className="px-3 py-1.5 rounded-full bg-page/90 border border-orange-400/70 text-orange-300 text-xs font-bold shadow-lg">
-                Yer değiştirmek için bırakın
-              </span>
-            </div>
-          )}
         </div>
       </div>
     </div>
