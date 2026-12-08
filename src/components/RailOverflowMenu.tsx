@@ -72,7 +72,10 @@ export const RailOverflowMenu: React.FC<RailOverflowMenuProps> = ({
   // Positioned wrapper: the rail is a plain flex column/row (no scroll
   // container), so the panel anchors to the trigger itself — right of the
   // rail on desktop (`md:left-full`), below the trigger on the mobile top
-  // bar (`right-0 top-full`).
+  // bar (`right-0 top-full`). On desktop the trigger sits at the bottom of
+  // the rail and the app root clips overflow at 100dvh, so the panel opens
+  // upward from the trigger (`md:bottom-0`) instead of hanging below the
+  // viewport where it would be clipped.
   return (
     <div ref={menuRef} className="relative shrink-0">
       <button
@@ -91,7 +94,7 @@ export const RailOverflowMenu: React.FC<RailOverflowMenuProps> = ({
       </button>
 
       {isOpen && (
-        <div className="absolute z-50 right-0 top-full mt-1.5 md:left-full md:right-auto md:top-0 md:mt-0 md:ml-1.5 w-72 bg-surface border border-line rounded-xl p-2 animate-fade-in space-y-2">
+        <div className="absolute z-50 right-0 top-full mt-1.5 md:left-full md:right-auto md:top-auto md:bottom-0 md:mt-0 md:ml-1.5 w-72 bg-surface border border-line rounded-xl p-2 animate-fade-in space-y-2">
           {/* Suggest Channel */}
           <button
             type="button"
