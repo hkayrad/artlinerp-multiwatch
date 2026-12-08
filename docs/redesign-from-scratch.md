@@ -34,7 +34,7 @@ Redesign every surface of Artline Multiwatch from the ground up — a new visual
 
 - Slim vertical rail on the left edge: `w-14` (56px), full height, `bg-surface`, right border `line`, flex column.
 - **Top — brand**: server logo (`siteConfig.serverLogo`) as a button → navigates to multiwatch. 32px logo in a 40×40 hit area.
-- **Routes**: Yayınlar (multiwatch), Fanart — icon buttons (40×40 hit area), Turkish `title` tooltips. Active: orange-family tinted background + orange icon; inactive: muted slate with hover lift. 150ms color transition. While multiwatch is already active, the Yayınlar (TV) icon opens the kadro sidebar instead of re-navigating (2026-12-08).
+- **Routes**: Yayınlar (multiwatch), Fanart — icon buttons (40×40 hit area), Turkish `title` tooltips. Active: orange-family tinted background + orange icon; inactive: muted slate with hover lift. 150ms color transition. While multiwatch is already active, the Yayınlar (TV) icon toggles the kadro sidebar instead of re-navigating (2026-12-08).
 - **Bottom — overflow cluster**: one trigger button opening a popover anchored to the right of the rail. Contents (order kept from the current header overflow menu):
   1. Kanal Öner — opens the suggest modal
   2. Artline Discord — link, neutral surface treatment (color discipline reserves brand colors for platform chips)
