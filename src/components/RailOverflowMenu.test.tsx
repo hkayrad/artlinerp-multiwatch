@@ -41,6 +41,10 @@ describe('RailOverflowMenu', () => {
     expect(closed).toContain('Diğer seçenekler ve kısayollar');
     expect(closed).toContain('aria-expanded="false"');
     expect(closed).not.toContain('Kadroya Kanal Öner');
+    // The trigger's label rides an instant ui/Tooltip, not a native title
+    // (2026-12-08: OS delay + stuck-after-click).
+    expect(closed).toContain('group-hover:block');
+    expect(closed).not.toContain('title="Diğer seçenekler');
 
     const open = renderMenu({ isOpen: true });
     expect(open).toContain('aria-expanded="true"');

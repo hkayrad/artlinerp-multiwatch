@@ -3,6 +3,7 @@ import { Tv, Image as ImageIcon } from 'lucide-react';
 import { siteConfig } from '../config/siteConfig';
 import { AppRoute } from '../hooks/useAppRoute';
 import { RailOverflowMenu } from './RailOverflowMenu';
+import { Tooltip } from './ui/Tooltip';
 
 interface NavRailProps {
   activeRoute: AppRoute;
@@ -38,8 +39,10 @@ const ROUTES: { route: AppRoute; label: string; Icon: React.FC<{ className?: str
  * between them and the overflow trigger at the bottom (2026-12-08 user
  * requests). Below md+ the wrapping bar keeps that order row-wise.
  *
- * Brand click navigates to multiwatch; route buttons carry Turkish title
- * tooltips with an orange-family active tint and a 150ms color transition.
+ * Brand click navigates to multiwatch; route buttons carry instant
+ * `ui/Tooltip` labels (2026-12-08: native titles replaced — OS delay, and
+ * the tooltip used to stick after a click) with an orange-family active
+ * tint and a 150ms color transition.
  * The multiwatch (TV) button doubles as the roster entry point while its
  * route is already active: clicking it there toggles the kadro sidebar
  * instead of re-navigating (2026-12-08 user request, toggle semantics
@@ -107,28 +110,28 @@ export const NavRail: React.FC<NavRailProps> = ({
       {ROUTES.map(({ route, label, Icon }) => {
         const isActive = activeRoute === route;
         return (
-          <button
-            key={route}
-            type="button"
-            onClick={() => {
-              // Active multiwatch button toggles the roster instead of
-              // re-navigating (see docstring). Other routes navigate plainly.
-              if (isActive && route === 'multiwatch') {
-                onToggleRoster();
-                return;
-              }
-              onNavigateRoute(route);
-            }}
-            title={label}
-            aria-label={label}
-            className={`h-10 w-10 shrink-0 flex items-center justify-center rounded-lg transition-colors duration-150 ${
-              isActive
-                ? 'bg-orange-500/15 text-orange-400'
-                : 'text-slate-500 hover:text-slate-200 hover:bg-raised'
-            }`}
-          >
-            <Icon className="w-5 h-5" />
-          </button>
+          <Tooltip key={route} label={label}>
+            <button
+              type="button"
+              onClick={() => {
+                // Active multiwatch button toggles the roster instead of
+                // re-navigating (see docstring). Other routes navigate plainly.
+                if (isActive && route === 'multiwatch') {
+                  onToggleRoster();
+                  return;
+                }
+                onNavigateRoute(route);
+              }}
+              aria-label={label}
+              className={`h-10 w-10 shrink-0 flex items-center justify-center rounded-lg transition-colors duration-150 ${
+                isActive
+                  ? 'bg-orange-500/15 text-orange-400'
+                  : 'text-slate-500 hover:text-slate-200 hover:bg-raised'
+              }`}
+            >
+              <Icon className="w-5 h-5" />
+            </button>
+          </Tooltip>
         );
       })}
 

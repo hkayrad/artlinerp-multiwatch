@@ -11,6 +11,7 @@ import {
 import { siteConfig } from '../config/siteConfig';
 import { AppRoute } from '../hooks/useAppRoute';
 import { useDiscordCopy } from '../hooks/useDiscordCopy';
+import { Tooltip } from './ui/Tooltip';
 
 interface RailOverflowMenuProps {
   /** Whether the popover panel is visible — the open state belongs to the caller */
@@ -78,20 +79,23 @@ export const RailOverflowMenu: React.FC<RailOverflowMenuProps> = ({
   // viewport where it would be clipped.
   return (
     <div ref={menuRef} className="relative shrink-0">
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={isOpen}
-        aria-label="Diğer seçenekler ve kısayollar"
-        title="Diğer seçenekler ve kısayollar"
-        className={`flex items-center justify-center h-10 w-10 rounded-lg transition-colors duration-150 ${
-          isOpen
-            ? 'bg-raised text-slate-100'
-            : 'text-slate-500 hover:text-slate-200 hover:bg-raised'
-        }`}
-      >
-        <MoreHorizontal className="w-5 h-5" />
-      </button>
+      {/* Instant tooltip label on the trigger (2026-12-08); the native title
+          is gone — OS delay, and it stuck open after a click. */}
+      <Tooltip label="Diğer seçenekler ve kısayollar">
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={isOpen}
+          aria-label="Diğer seçenekler ve kısayollar"
+          className={`flex items-center justify-center h-10 w-10 rounded-lg transition-colors duration-150 ${
+            isOpen
+              ? 'bg-raised text-slate-100'
+              : 'text-slate-500 hover:text-slate-200 hover:bg-raised'
+          }`}
+        >
+          <MoreHorizontal className="w-5 h-5" />
+        </button>
+      </Tooltip>
 
       {isOpen && (
         <div className="absolute z-50 right-0 top-full mt-1.5 md:left-full md:right-auto md:top-auto md:bottom-0 md:mt-0 md:ml-1.5 w-72 bg-surface border border-line rounded-xl p-2 animate-fade-in space-y-2">

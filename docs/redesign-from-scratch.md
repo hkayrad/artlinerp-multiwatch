@@ -34,8 +34,8 @@ Redesign every surface of Artline Multiwatch from the ground up — a new visual
 
 - Slim vertical rail on the left edge: `w-14` (56px), full height, `bg-surface`, right border `line`, flex column.
 - **Top — brand**: Artline × HKD lockup as a button → navigates to multiwatch: two equal 40×40 square marks (`siteConfig.serverLogo`, `siteConfig.creatorLogo`) with an `×` between them — column at md+, row in the mobile bar (2026-12-08: replaces the shrunken 20/16 stack that read as one small icon).
-- **Routes**: Yayınlar (multiwatch), Fanart — icon buttons (40×40 hit area), Turkish `title` tooltips. Active: orange-family tinted background + orange icon; inactive: muted slate with hover lift. 150ms color transition. While multiwatch is already active, the Yayınlar (TV) icon toggles the kadro sidebar instead of re-navigating (2026-12-08).
-- **Bottom — overflow cluster**: one trigger button opening a popover anchored to the right of the rail. Contents (order kept from the current header overflow menu):
+- **Routes**: Yayınlar (multiwatch), Fanart — icon buttons (40×40 hit area) with instant-on-hover `ui/Tooltip` labels (2026-12-08: native `title` replaced — OS delay, and it stuck visible after a click until focus moved). Active: orange-family tinted background + orange icon; inactive: muted slate with hover lift. 150ms color transition. While multiwatch is already active, the Yayınlar (TV) icon toggles the kadro sidebar instead of re-navigating (2026-12-08).
+- **Bottom — overflow cluster**: one trigger button (instant `ui/Tooltip` label) opening a popover anchored to the right of the rail. Contents (order kept from the current header overflow menu):
   1. Kanal Öner — opens the suggest modal
   2. Artline Discord — link, neutral surface treatment (color discipline reserves brand colors for platform chips)
   3. Klavye Kısayolları reference — renders on multiwatch route only

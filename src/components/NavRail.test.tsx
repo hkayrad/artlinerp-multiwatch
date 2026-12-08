@@ -66,26 +66,32 @@ describe('NavRail', () => {
     expect(brand).toContain('flex-row md:flex-col');
   });
 
-  it('renders both route buttons with Turkish tooltips', () => {
+  it('renders both route buttons with instant tooltip labels', () => {
     const html = renderRail();
 
-    expect(html).toContain('title="Yayınlar"');
-    expect(html).toContain('title="Fanart"');
+    expect(html).toContain('aria-label="Yayınlar"');
+    expect(html).toContain('aria-label="Fanart"');
     // 40×40 hit area, icon buttons.
-    const yayinlar = buttonTag(html, 'title="Yayınlar"');
+    const yayinlar = buttonTag(html, 'aria-label="Yayınlar"');
     expect(yayinlar).toContain('h-10 w-10');
+    // Instant ui/Tooltip on both page links plus the overflow trigger
+    // (RailOverflowMenu renders its own wrapper) — three wrappers total —
+    // and no native title left on the routes (2026-12-08).
+    expect(html.split('<span class="relative inline-flex group">').length - 1).toBe(3);
+    expect(html).not.toContain('title="Yayınlar"');
+    expect(html).not.toContain('title="Fanart"');
   });
 
   it('tints the active route orange-family and leaves the other muted', () => {
     const multiwatch = renderRail({ activeRoute: 'multiwatch' });
-    const activeYayinlar = buttonTag(multiwatch, 'title="Yayınlar"');
+    const activeYayinlar = buttonTag(multiwatch, 'aria-label="Yayınlar"');
     expect(activeYayinlar).toContain('bg-orange-500/15 text-orange-400');
-    const inactiveFanart = buttonTag(multiwatch, 'title="Fanart"');
+    const inactiveFanart = buttonTag(multiwatch, 'aria-label="Fanart"');
     expect(inactiveFanart).not.toContain('bg-orange-500/15');
 
     const fanart = renderRail({ activeRoute: 'fanart' });
-    expect(buttonTag(fanart, 'title="Fanart"')).toContain('bg-orange-500/15 text-orange-400');
-    expect(buttonTag(fanart, 'title="Yayınlar"')).not.toContain('bg-orange-500/15');
+    expect(buttonTag(fanart, 'aria-label="Fanart"')).toContain('bg-orange-500/15 text-orange-400');
+    expect(buttonTag(fanart, 'aria-label="Yayınlar"')).not.toContain('bg-orange-500/15');
   });
 
   it('mounts the overflow trigger on every route — including admin, where no route button is active', () => {
@@ -98,8 +104,8 @@ describe('NavRail', () => {
     // Admin is a hidden route with no rail button: neither route renders the
     // active tint there.
     const admin = renderRail({ activeRoute: 'admin' });
-    expect(buttonTag(admin, 'title="Yayınlar"')).not.toContain('bg-orange-500/15');
-    expect(buttonTag(admin, 'title="Fanart"')).not.toContain('bg-orange-500/15');
+    expect(buttonTag(admin, 'aria-label="Yayınlar"')).not.toContain('bg-orange-500/15');
+    expect(buttonTag(admin, 'aria-label="Fanart"')).not.toContain('bg-orange-500/15');
   });
 
   it('keeps the mobile top-bar adaptation: a wrapping 48px-min row that becomes a 56px column at md+', () => {
@@ -125,7 +131,7 @@ describe('NavRail', () => {
     // The multiwatch Toolbar rides in the rail via the children slot; other
     // routes pass nothing (App gates it on the route).
     expect(html).toContain('RAIL-SLOT');
-    const fanartIdx = html.indexOf('title="Fanart"');
+    const fanartIdx = html.indexOf('aria-label="Fanart"');
     const slotIdx = html.indexOf('RAIL-SLOT');
     const overflowIdx = html.indexOf('Diğer seçenekler ve kısayollar');
     expect(slotIdx).toBeGreaterThan(fanartIdx);
@@ -135,7 +141,7 @@ describe('NavRail', () => {
     // pinned bottom.
     expect(html.match(/<div class="flex-1"><\/div>/g)?.length).toBe(2);
     const spacers = html.split('<div class="flex-1"></div>');
-    expect(spacers[0]).toContain('title="Fanart"');
+    expect(spacers[0]).toContain('aria-label="Fanart"');
     expect(spacers[1]).toContain('RAIL-SLOT');
     expect(spacers[2]).toContain('Diğer seçenekler ve kısayollar');
   });
