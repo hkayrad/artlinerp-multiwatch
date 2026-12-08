@@ -23,6 +23,7 @@ import { StreamItem, siteConfig } from '../config/siteConfig';
 import { LiveStatusInfo } from '../services/streamStatus';
 import { VillagePresetMode } from '../hooks/useMultiwatch';
 import { AppRoute } from '../hooks/useAppRoute';
+import { useDiscordCopy } from '../hooks/useDiscordCopy';
 import { LayoutMode } from './StreamGrid';
 import { VILLAGE_META } from '../utils/villageMeta';
 import { KonohaEmblem, SunaEmblem, AllVillagesEmblem } from './VillageEmblems';
@@ -83,7 +84,7 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const [isPresetMenuOpen, setIsPresetMenuOpen] = useState(false);
   const [isMoreOpen, setIsMoreOpen] = useState(false);
-  const [copiedDiscord, setCopiedDiscord] = useState(false);
+  const { copied: copiedDiscord, copy: handleCopyDiscord } = useDiscordCopy();
 
   const presetMenuRef = useRef<HTMLDivElement>(null);
   const moreMenuRef = useRef<HTMLDivElement>(null);
@@ -118,12 +119,6 @@ export const Header: React.FC<HeaderProps> = ({
       window.removeEventListener('keydown', handleEsc);
     };
   }, []);
-
-  const handleCopyDiscord = () => {
-    navigator.clipboard?.writeText(siteConfig.creatorDiscord);
-    setCopiedDiscord(true);
-    window.setTimeout(() => setCopiedDiscord(false), 2000);
-  };
 
   return (
     <header className="h-12 bg-surface border-b border-line/80 sticky top-0 z-30 select-none shrink-0">

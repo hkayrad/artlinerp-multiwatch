@@ -19,6 +19,7 @@ import {
 import { Platform, StreamItem, siteConfig } from '../config/siteConfig';
 import { LiveStatusInfo } from '../services/streamStatus';
 import { VillagePresetMode } from '../hooks/useMultiwatch';
+import { useDiscordCopy } from '../hooks/useDiscordCopy';
 import { parseChannelInput, sortStreamsLiveFirst } from '../utils/streamUtils';
 import { VILLAGE_META } from '../utils/villageMeta';
 import { KonohaEmblem, SunaEmblem, AllVillagesEmblem, VillageEmblem } from './VillageEmblems';
@@ -70,7 +71,7 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
   const [isCustomFormOpen, setIsCustomFormOpen] = useState(false);
   const [customInput, setCustomInput] = useState('');
   const [customPlatform, setCustomPlatform] = useState<Platform>('kick');
-  const [copiedDiscord, setCopiedDiscord] = useState(false);
+  const { copied: copiedDiscord, copy: handleCopyDiscord } = useDiscordCopy();
   const searchInputRef = useRef<HTMLInputElement>(null);
   const customInputRef = useRef<HTMLInputElement>(null);
 
@@ -632,11 +633,7 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
 
           <button
             type="button"
-            onClick={() => {
-              navigator.clipboard?.writeText(siteConfig.creatorDiscord);
-              setCopiedDiscord(true);
-              window.setTimeout(() => setCopiedDiscord(false), 2000);
-            }}
+            onClick={handleCopyDiscord}
             className="flex items-center gap-1 px-2 py-1 rounded bg-raised hover:bg-line border border-line text-[10px] font-medium text-slate-200 transition-colors"
           >
             {copiedDiscord ? (
