@@ -107,6 +107,24 @@
       "village": "suna",
       "roleTag": "Jonin",
       "isDefaultActive": false
+    },
+    {
+      "id": "mastermindval",
+      "name": "mastermindval",
+      "channel": "mastermindval",
+      "platform": "kick",
+      "village": "suna",
+      "roleTag": "Jonin",
+      "isDefaultActive": false
+    },
+    {
+      "id": "grimnax",
+      "name": "mastermindval",
+      "channel": "grimnax",
+      "platform": "kick",
+      "village": "konoha",
+      "roleTag": "Jonin",
+      "isDefaultActive": false
     }
   ]
 }
