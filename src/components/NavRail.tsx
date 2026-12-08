@@ -9,6 +9,9 @@ interface NavRailProps {
   onNavigateRoute: (route: AppRoute) => void;
   onToggleRoster: () => void;
   onOpenSuggestChannel: () => void;
+  /** Workspace controls (the multiwatch Toolbar), rendered between the route
+   *  buttons and the overflow trigger; App passes nothing on other routes. */
+  children?: React.ReactNode;
 }
 
 /**
@@ -45,13 +48,14 @@ export const NavRail: React.FC<NavRailProps> = ({
   onNavigateRoute,
   onToggleRoster,
   onOpenSuggestChannel,
+  children,
 }) => {
   const [isOverflowOpen, setIsOverflowOpen] = useState(false);
 
   return (
     <nav
       aria-label="Site gezinmesi"
-      className="h-12 md:h-full w-full md:w-14 shrink-0 bg-surface border-b md:border-b-0 md:border-r border-line flex flex-row md:flex-col items-center gap-1 px-2 md:px-0 md:py-2 select-none"
+      className="h-auto min-h-12 md:h-full w-full md:w-14 shrink-0 bg-surface border-b md:border-b-0 md:border-r border-line flex flex-row flex-wrap md:flex-nowrap md:flex-col items-center gap-1 px-2 md:px-0 md:py-2 select-none"
     >
       {/* Brand — vertical Artline × HKD lockup (2026-12-08): the server mark
           stacked over the creator mark, navigates to multiwatch. The stack
@@ -117,6 +121,10 @@ export const NavRail: React.FC<NavRailProps> = ({
           </button>
         );
       })}
+
+      {/* Workspace controls (multiwatch only, via children) flow here so
+          they merge into the rail instead of floating beside it. */}
+      {children}
 
       {/* Spacer — pushes the overflow trigger to the bottom of the desktop
           rail and the far right of the mobile top bar. */}

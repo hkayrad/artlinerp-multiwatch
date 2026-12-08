@@ -153,7 +153,29 @@ export const App: React.FC = () => {
         onNavigateRoute={navigate}
         onToggleRoster={() => setIsRosterOpen(prev => !prev)}
         onOpenSuggestChannel={() => setIsSuggestModalOpen(true)}
-      />
+      >
+        {/* Multiwatch workspace controls ride in the rail (2026-12-08:
+            merged with the main sidebar); other routes pass nothing. */}
+        {route === 'multiwatch' && (
+          <Toolbar
+            activeVillage={activeVillage}
+            streams={streams}
+            allConfigStreams={rosterStreams}
+            statuses={statuses}
+            layoutMode={layoutMode}
+            isChatOpen={isChatOpen}
+            isRosterOpen={isRosterOpen}
+            isAllMuted={isAllMuted}
+            onSelectVillage={selectVillage}
+            onChangeLayout={setLayoutMode}
+            onMuteAll={muteAll}
+            onUnmuteAll={unmuteAll}
+            onToggleChat={() => setIsChatOpen(prev => !prev)}
+            onToggleRoster={() => setIsRosterOpen(prev => !prev)}
+            onShareLink={shareLink}
+          />
+        )}
+      </NavRail>
 
       {route === 'admin' ? (
         <AdminPage
@@ -189,28 +211,7 @@ export const App: React.FC = () => {
                 onOpenSuggestChannel={() => setIsSuggestModalOpen(true)}
               />
 
-              <main className="flex-1 min-h-0 flex flex-col md:flex-row min-w-0 overflow-hidden bg-page">
-                {/* Multiwatch workspace controls — spec §3.2: vertical side
-                    column on the grid's left edge at md+, horizontal strip
-                    above the grid below md+; multiwatch route only (this
-                    <main> never renders on fanart/admin). */}
-                <Toolbar
-                  activeVillage={activeVillage}
-                  streams={streams}
-                  allConfigStreams={rosterStreams}
-                  statuses={statuses}
-                  layoutMode={layoutMode}
-                  isChatOpen={isChatOpen}
-                  isRosterOpen={isRosterOpen}
-                  isAllMuted={isAllMuted}
-                  onSelectVillage={selectVillage}
-                  onChangeLayout={setLayoutMode}
-                  onMuteAll={muteAll}
-                  onUnmuteAll={unmuteAll}
-                  onToggleChat={() => setIsChatOpen(prev => !prev)}
-                  onToggleRoster={() => setIsRosterOpen(prev => !prev)}
-                  onShareLink={shareLink}
-                />
+              <main className="flex-1 min-h-0 flex flex-col min-w-0 overflow-hidden bg-page">
                 <StreamGrid
                   streams={streams}
                   rosterStreams={rosterStreams}

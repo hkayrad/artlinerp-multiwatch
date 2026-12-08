@@ -43,13 +43,14 @@ Redesign every surface of Artline Multiwatch from the ground up — a new visual
   5. Hidden admin entry — subtle lock icon, muted treatment, navigates to admin (behavior 1:1)
 - Esc / outside-click close; same interaction conventions as the current menus.
 - `HeaderOverflowMenu.tsx` is repurposed as the rail overflow popover (renamed to `RailOverflowMenu`, test file updated — visible change, recorded in the ticket). `Header.tsx` is dismantled across tickets 1–2: nav duties → rail (ticket 1), workspace controls → toolbar (ticket 2), then the file is deleted.
-- **Mobile (<768px)**: the rail becomes a slim horizontal top bar (48px) carrying the same contents — brand, two route icons, overflow trigger. Same behavior; no sheet, no separate mobile design.
+- **Workspace controls (multiwatch only)**: the rail hosts the `Toolbar` through its children slot between the route buttons and the overflow trigger (2026-12-08 merge with the main sidebar), so the controls are one chrome column with navigation instead of a floating column.
+- **Mobile (<768px)**: the rail becomes a horizontal top bar (min 48px) carrying the same contents — brand, two route icons, overflow trigger — and on multiwatch the workspace controls wrap onto extra rows inside the same bar. Same behavior; no sheet, no separate mobile design.
 
 ### 3.2 Multiwatch workspace
 
-Root layout (desktop): `[rail] [roster column] [main: side controls column + grid] [chat column]`, full `100dvh`; below md+ the rail becomes the top bar and the controls column becomes a horizontal strip above the grid.
+Root layout (desktop): `[rail (+ workspace controls on multiwatch)] [roster column] [main column: grid] [chat column]`, full `100dvh`.
 
-**Toolbar / workspace controls** (multiwatch route only): desktop (md+) is a vertical side column (`w-14`, `bg-surface`, right border) on the grid's left edge — icon-only buttons with the Turkish `title` tooltips, live-count and roster-count badges as corner overlays, the load-all dropdown opening to the right; below md+ it keeps the horizontal `h-12` strip above the grid (scroll net, labels). 2026-12-08 user request: the top bar dissolved into this side column; the stream-tile controls and the chat drawer were not touched by the move.
+**Workspace controls** (`Toolbar`, multiwatch route only): rendered inside the NavRail via its children slot (2026-12-08 user requests: move the top bar to the side, then merge it with the main sidebar) — no container chrome of their own (`display: contents`). At md+ they stack vertically in the rail between the route buttons and the overflow trigger: icon-only buttons with the Turkish `title` tooltips, live-count and roster-count badges as corner overlays, the load-all dropdown opening to the right of the rail; below md+ the rail bar wraps and the two control units stack as extra rows. The stream-tile controls and the chat drawer are untouched by the move.
 
 - Village presets: Konoha / Suna / Tümü chips with live-count badges + "load all incl. offline" dropdown. Behavior 1:1 (live-first selection; Tümü includes offline via the dropdown).
 - Then, in order: layout switcher (Otomatik / 2x2 / Tiyatro), mute-all/unmute-all (single button, semantics per `isAllMuted`), roster toggle, chat toggle, share (Paylaş).
@@ -217,7 +218,7 @@ Carried from the first effort — reuse these existing terms; do not coin new vo
 | --- | --- |
 | `NavRail.tsx` | NEW — rail: brand, routes, overflow trigger, mobile top-bar variant |
 | `RailOverflowMenu.tsx` | REPURPOSED from `HeaderOverflowMenu.tsx` (+ test rename) |
-| `Toolbar.tsx` | NEW — workspace controls: vertical side column at md+, horizontal strip below md+ |
+| `Toolbar.tsx` | NEW — workspace controls: rail-integrated children slot; vertical stack at md+, wrapping rows below md+ |
 | `Header.tsx` + `Header.test.tsx` | DELETED (dismantled across tickets 1–2) |
 | `LiveQuickSwitch.tsx` | MOVED into roster panel top; restyled |
 | `StreamGrid.tsx`, `EmptyStateShowcase.tsx`, `StreamPlayer.tsx` | RESTYLED |

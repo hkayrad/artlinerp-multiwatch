@@ -98,17 +98,33 @@ describe('NavRail', () => {
     expect(buttonTag(admin, 'title="Fanart"')).not.toContain('bg-orange-500/15');
   });
 
-  it('keeps the mobile top-bar adaptation: 48px row that becomes a 56px column at md+', () => {
+  it('keeps the mobile top-bar adaptation: a wrapping 48px-min row that becomes a 56px column at md+', () => {
     const html = renderRail();
 
-    // Mobile (<768px): slim horizontal top bar carrying the same contents.
-    expect(html).toContain('h-12');
+    // Mobile (<768px): horizontal top bar carrying the same contents; the
+    // multiwatch workspace controls wrap onto extra rows inside the same
+    // bar (2026-12-08 merge), so the height is min-driven, not fixed.
+    expect(html).toContain('min-h-12');
     expect(html).toContain('flex-row');
+    expect(html).toContain('flex-wrap');
     // Desktop: slim vertical rail on the left edge.
     expect(html).toContain('md:w-14');
     expect(html).toContain('md:flex-col');
     // The popover panel is closed by default; its contents are pinned by
     // RailOverflowMenu.test.tsx.
     expect(html).not.toContain('Kadroya Kanal Öner');
+  });
+
+  it('hosts workspace controls (the children slot) between the routes and the overflow trigger', () => {
+    const html = renderRail({ children: <span>RAIL-SLOT</span> });
+
+    // The multiwatch Toolbar rides in the rail via the children slot; other
+    // routes pass nothing (App gates it on the route).
+    expect(html).toContain('RAIL-SLOT');
+    const fanartIdx = html.indexOf('title="Fanart"');
+    const slotIdx = html.indexOf('RAIL-SLOT');
+    const overflowIdx = html.indexOf('Diğer seçenekler ve kısayollar');
+    expect(slotIdx).toBeGreaterThan(fanartIdx);
+    expect(slotIdx).toBeLessThan(overflowIdx);
   });
 });

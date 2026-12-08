@@ -13,10 +13,11 @@ import type { LiveStatusInfo } from '../services/streamStatus';
  * WHY these seams: ticket 2 moved the workspace controls 1:1 out of Header
  * (deleted with the ticket) — village presets with live-count badges + the
  * offline-inclusive dropdown; layout switcher, roster/chat toggles, mute-all
- * and share. 2026-12-08 the top bar dissolved into the side (user request):
- * at md+ the same controls stack vertically as a slim column on the grid's
- * left edge (icon-only, badges as corner overlays, dropdown opening right),
- * below md+ the horizontal strip is unchanged. LiveQuickSwitch left the bar
+ * and share. 2026-12-08 the top bar dissolved into the side and then merged
+ * with the main sidebar (user requests): the controls flow as children of
+ * the NavRail flex box with no container chrome of their own — a vertical
+ * icon-only stack at md+ (badges as corner overlays, dropdown opening
+ * right), wrapping extra rows below md+. LiveQuickSwitch left the bar
  * for the roster panel top (pinned by RosterDrawer.test.tsx) and clear-all
  * stays in the roster header (never in the §3.2 toolbar list). What SSR can
  * pin: every control renders with its contract labels/classes, the state
@@ -166,33 +167,38 @@ describe('Toolbar (multiwatch workspace bar)', () => {
     expect(html).not.toContain('Sayfa seçimi');
   });
 
-  it('keeps controls reachable at narrow widths', () => {
+  it('keeps the control units wrap-friendly inside the rail at narrow widths', () => {
     const html = renderToolbar();
 
-    // The mobile strip's min-content exceeds a 360–414px viewport and the
-    // App column clips overflow, so the row must scroll instead — zones stay
-    // shrink-0 (no min-w-0 collapse) and the preset dropdown escapes the
-    // scroller by anchoring to the positioned toolbar root.
-    expect(html).toContain('overflow-x-auto');
+    // The rail wraps its flex box below md+ (NavRail root) so the two
+    // control units stack as extra rows instead of scrolling a strip; the
+    // units themselves stay shrink-0 so the rail's wrap decides placement,
+    // not a min-w-0 collapse.
+    expect(html).toContain('flex items-center shrink-0 relative'); // village unit
+    expect(html).toContain('flex items-center gap-1.5 shrink-0 md:flex-col md:gap-1.5'); // right unit
     expect(html).not.toContain('min-w-0');
   });
 
-  it('stacks the same controls as a vertical side column at md+', () => {
+  it('flows as rail-integrated contents with a vertical stack at md+', () => {
     const html = renderToolbar();
 
-    // Desktop: slim column on the grid's left edge; the row and both control
-    // groups turn vertical so the horizontal top bar dissolves.
-    expect(html).toContain('md:w-14');
-    expect(html).toContain('md:flex-col md:items-center md:justify-start');
-    expect(html).toContain('md:flex-col md:gap-1.5'); // right zone
-    // Icon-only desktop: village labels and the Kadro label hide at md+;
-    // the xl/lg-only label spans are gone entirely (dead in both
-    // orientations after the move).
+    // No container chrome of its own: `contents` lets the units flow as
+    // direct children of the rail flex box (the merged main sidebar,
+    // 2026-12-08).
+    expect(html).toContain('<div class="contents">');
+    expect(html).not.toContain('md:w-14');
+    expect(html).not.toContain('overflow-x-auto');
+    // Vertical stack inside the rail at md+: the right unit turns vertical
+    // and the buttons go icon-only squares; village labels and the Kadro
+    // label hide at md+; the xl/lg-only label spans are gone entirely.
+    expect(html).toContain('md:flex-col md:gap-1.5');
+    expect(html).toContain('md:h-10 md:w-10');
     expect(html).toContain('md:hidden');
     expect(html).not.toContain('hidden xl:inline');
     expect(html).not.toContain('hidden lg:inline');
-    // The load-all dropdown's right-escape anchor (md:left-full) is
-    // state-gated (isPresetMenuOpen) and therefore SSR-unobservable —
-    // same gap the dropdown test above documents; verified in the browser.
+    // The load-all dropdown anchors below its trigger on mobile and to the
+    // right of the rail at md+; state-gated (isPresetMenuOpen) and
+    // therefore SSR-unobservable — same gap the dropdown test above
+    // documents; verified in the browser.
   });
 });
