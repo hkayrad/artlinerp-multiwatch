@@ -1,5 +1,7 @@
 # UI Redesign Plan — Artline Multiwatch
 
+> **Superseded (2026-12-08)**: implemented in full and merged to `master` (`6b01144`), but judged to have been a presentation refactor inside the old structure rather than a redesign. The ground-up redesign spec is `docs/redesign-from-scratch.md`. This document is kept as the record of the first effort; its "Not yet implemented" note below is stale.
+
 > Agreed via grilling session on 2026-12-08. **Not yet implemented** — this is the implementation spec.
 > Branch: `ui-redesign` (cut from `master` @ `5ccff66`).
 

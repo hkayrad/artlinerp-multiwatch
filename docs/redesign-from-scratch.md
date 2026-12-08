@@ -1,0 +1,228 @@
+# Ground-Up UI Redesign — Artline Multiwatch
+
+> Agreed via grilling session on 2026-12-08 (3 rounds, 18 decisions; shared understanding confirmed). **Not yet implemented** — this is the implementation spec.
+> Branch: `redesign/from-scratch` (cut from `master` @ `6b01144`).
+> Supersedes `docs/ui-redesign.md`: the first effort (issues #1–#16, merged) restyled the old structure — per `GLOSSARY.md` that was a refactor, not a redesign. This spec changes the structure itself.
+
+## 1. Goal
+
+Redesign every surface of Artline Multiwatch from the ground up — a new visual language (minimal & airy, content-first) and a new layout structure (nav-rail workspace replacing the top bar) — while preserving every feature and every mechanic. Turkish-only UI. Desktop-first.
+
+## 2. Settled decisions
+
+| Decision | Choice |
+| --- | --- |
+| Scope | Whole site: multiwatch, fanart, shared chrome, admin — all redesigned |
+| Aesthetic | Minimal & airy, content-first: chrome recedes, whitespace, fewer borders/ornaments |
+| Layout paradigm | Nav-rail workspace: slim left rail (brand + routes + overflow); no top bar anywhere |
+| Feature parity | All features preserved; mechanics frozen (§6), UI surface free to change |
+| Brand | Hybrid kept: neutral dark chrome + Naruto accents (village emblems/badges, role flavor) |
+| Palette | Kept: ninja dark base tokens; orange single accent; village/platform colors confined to badges/chips; rose = CANLI |
+| Typography | Kept: Inter UI text; JetBrains Mono numerals/meta only |
+| Density | Kept split: compact controls (multiwatch), comfy content (fanart) |
+| Language | Turkish-only ("Saf Türkçe"), reuse existing vocabulary (§11); no new user-facing terms |
+| Stack | React + Vite + Tailwind, hand-rolled; no new dependencies |
+| Theme | Dark only |
+| Responsive | Desktop-first; nothing broken at mobile; minimal rail adaptation (§3.1), no separate mobile design |
+| Foundation | Keep tokens + `src/components/ui/` primitives (Modal, DrawerShell, Badge, Button); restyle internals, keep APIs |
+| Shortcuts | Keep the set: R / C / M / ? / 1–9 / Shift+1–9 |
+| State layer | `useMultiwatch` / `useAppRoute` / history logic / services untouched |
+
+## 3. New structure
+
+### 3.1 Nav rail (all routes; replaces the top bar)
+
+- Slim vertical rail on the left edge: `w-14` (56px), full height, `bg-surface`, right border `line`, flex column.
+- **Top — brand**: server logo (`siteConfig.serverLogo`) as a button → navigates to multiwatch. 32px logo in a 40×40 hit area.
+- **Routes**: Yayınlar (multiwatch), Fanart — icon buttons (40×40 hit area), Turkish `title` tooltips. Active: orange-family tinted background + orange icon; inactive: muted slate with hover lift. 150ms color transition.
+- **Bottom — overflow cluster**: one trigger button opening a popover anchored to the right of the rail. Contents (order kept from the current header overflow menu):
+  1. Kanal Öner — opens the suggest modal
+  2. Artline Discord — link, neutral surface treatment (color discipline reserves brand colors for platform chips)
+  3. Klavye Kısayolları reference — renders on multiwatch route only
+  4. Streamer-request notice + creator credit (logo, name, creator Discord, Kopyala via `useDiscordCopy`)
+  5. Hidden admin entry — subtle lock icon, muted treatment, navigates to admin (behavior 1:1)
+- Esc / outside-click close; same interaction conventions as the current menus.
+- `HeaderOverflowMenu.tsx` is repurposed as the rail overflow popover (renamed to `RailOverflowMenu`, test file updated — visible change, recorded in the ticket). `Header.tsx` is dismantled across tickets 1–2: nav duties → rail (ticket 1), workspace controls → toolbar (ticket 2), then the file is deleted.
+- **Mobile (<768px)**: the rail becomes a slim horizontal top bar (48px) carrying the same contents — brand, two route icons, overflow trigger. Same behavior; no sheet, no separate mobile design.
+
+### 3.2 Multiwatch workspace
+
+Root layout: `[rail] [roster column] [main column: toolbar + grid] [chat column]`, full `100dvh`.
+
+**Toolbar** (top of the main column, multiwatch route only): `h-12`, `bg-surface`, bottom border `line`.
+
+- Left zone: village presets — Konoha / Suna / Tümü chips with live-count badges + "load all incl. offline" dropdown. Behavior 1:1 (live-first selection; Tümü includes offline via the dropdown).
+- Right zone, in order: layout switcher (Otomatik / 2x2 / Tiyatro), roster toggle, chat toggle, mute-all/unmute-all (single button, semantics per `isAllMuted`), share (Paylaş).
+- The toolbar does not render on the fanart or admin routes.
+
+**Roster column** (`RosterDrawer` restyled): search, custom-channel add form, 3-tab village switcher, live/active filters, bulk-load buttons, row quick controls (Solo/Sesli/Odak) — all 1:1. **`LiveQuickSwitch` moves here** (top of the panel, above search), behavior 1:1. Desktop: in-flow column via `DrawerShell` (`md:relative`); mobile: overlay, closed by default, mutually exclusive with chat.
+
+**Grid** (`StreamGrid` restyled): auto / 2x2 / theatre layouts kept; drag-and-drop reordering with visible drop-target feedback (orange accent family); theatre mode kept (main stream + thumbnail rail).
+
+**Tiles** (`StreamPlayer` restyled): persistent slim bottom bar (32px): streamer name, live dot, platform chip, mute/solo. Hover overlay: move / focus / reload / fullscreen / remove. Keep the `.stream-tile` container-query CSS (`index.css`), Twitch SDK + `player.kick.cx` iframe behavior, and the mute-reload limitation with its tooltips. The bar restyles as a subtle bottom gradient scrim; the overlay as a floating minimal card group.
+
+**Empty-state showcase**: kept as a feature ("Şu Anda Canlı Yayında" village showcase + quick-add bar, `EmptyStateShowcase`), restyled minimal-airy.
+
+### 3.3 Fanart
+
+The rail provides navigation. The page keeps: village filter pills + search + refresh + upload CTA row, responsive comfy grid, skeleton/error/empty states, lightbox (prev/next, keyboard nav, blurred→full crossfade, admin delete), upload modal (drag-and-drop, client validation, honeypot, preview, village picker). All restyled in the new language; village badges via `Badge`.
+
+### 3.4 Admin
+
+The rail renders on the admin route (global nav). Admin keeps: its top bar (restyled slim; route links removed — the rail owns nav; keeps admin identity + Çıkış), the 3-tab structure (Yayıncı Kadrosu / Kanal Önerileri / Fanart Yönetimi) + count badges, the login card, and all CRUD behavior. Edit modals via the shared `Modal`.
+
+### 3.5 Shared chrome
+
+- **Toast**: single-toast lifecycle kept (auto-dismiss ~3.5–4s + manual close, unified across callers); restyled as a minimal floating card; type→style mapping kept within color discipline (success emerald is pinned by `Toast.test.tsx`).
+- **Modals**: `ChannelSuggestModal`, `FanartUploadModal`, admin edit modals — restyled via the `Modal` primitive; behavior 1:1 (honeypots, validation, guarded close, busy gates).
+- **`OptimizedImage`**: skeleton / fade-in / fallback chain kept; skeleton restyled to the language.
+
+## 4. Design language
+
+### 4.1 Minimal & airy principles
+
+- Chrome recedes: surfaces distinguished by tone (`page` / `surface` / `raised`) and hairline `line` borders — not shadows or ornaments.
+- Whitespace: more breathing room around control groups and content; the first effort's un-cramped control sizes are the floor.
+- Fewer standing elements: secondary actions live in hover overlays / overflow, not persistent chrome.
+- Type hierarchy: base UI text at comfortable sizes; the 9–11px floor stays the exception (kbd chips, micro-meta).
+
+### 4.2 Palette (kept — pinned by `color-discipline.sweep.test.tsx`)
+
+- Tokens: `--color-page/surface/raised/line/line-soft` (RGB triplets, `index.css`).
+- Orange-500/600: the single primary accent — primary buttons, active states, focus ring (keep the global orange focus outline).
+- Konoha emerald / Suna amber: village badges/chips only. Kick `#53fc18` / Twitch `#a970ff`: platform chips only. Red/rose dot + CANLI badge: live semantic.
+- No sky/purple standing semantics; drag-target highlight and active toggles in the orange family or neutral.
+
+### 4.3 Typography (kept — pinned by `numerals-meta.sweep.test.tsx`)
+
+- Inter for UI text; JetBrains Mono only for numerals/meta: viewer counts, channel handles, `<kbd>` chips.
+
+### 4.4 Motion
+
+- Keep the keyframe family: fade-in 150ms, slide-in/out 180ms, toast-in 180ms, easing `cubic-bezier(0.16, 1, 0.3, 1)`; keep the `prefers-reduced-motion` kill switch; `DrawerShell` enter/exit kept.
+- New: rail/toolbar active-state color transitions at 150ms.
+
+### 4.5 Density
+
+- Multiwatch: compact controls. Fanart: comfy grid (kept split).
+
+## 5. Foundation (kept)
+
+- Design tokens + `src/components/ui/` primitives (`Modal`, `DrawerShell`, `Badge`, `Button`): keep APIs and behavior contracts; internals restyled to §4 where the language demands (ticket 7).
+- `src/utils/villageMeta.ts` single source: kept.
+- `useDiscordCopy` hook: kept, consumed by the rail overflow popover.
+
+## 6. Behavior contracts (frozen mechanics — must not break)
+
+- URL format `?streams=t:channel,k:channel` + history snapshots; `useAppRoute` query preservation across route changes.
+- localStorage key `artline_multiwatch_prefs` = `{layoutMode, isRosterOpen, isChatOpen}`; defaults: layout = `siteConfig.defaultLayout`, roster open on desktop / closed <768px, chat closed; mobile drawers mutually exclusive (opening one closes the other).
+- Roster fetch 3-tier fallback: `/api/streamers.php` → static `/streamers.json` → `ALL_CONFIG_STREAMS`.
+- Live status polling every 45s (`useLiveStatus`); Kick API + DecAPI fallback.
+- Twitch embeds via JS SDK; Kick via `player.kick.cx` iframe (the `muted` query param forces reload on mute change — keep the tooltip surfacing the limitation); chat embeds `twitch.tv/embed/.../chat?darkpopout=true` and `chat.kick.cx/embed/...?7tv=true`.
+- Fanart / suggestions / streamers API contracts, including honeypot fields.
+- Drag-and-drop stream reordering with visible drop-target feedback.
+- Village preset behavior (live-first selection; "Tümü" includes offline via the dropdown).
+- Solo audio semantics: solo unmutes the target and mutes all others.
+- Keyboard shortcuts (multiwatch route only, input-guarded): `R` roster, `C` chat, `M` mute-all toggle, `?` shortcuts toast, `1–9` focus, `Shift+1–9` solo.
+- Admin login/logout flow + session handling.
+
+## 7. Explicit non-goals
+
+- No refactor of `useMultiwatch` (588-line god-hook), `useAppRoute`, the dual popstate systems, or prop interfaces beyond what the redesign requires.
+- No i18n layer (Turkish strings stay hardcoded).
+- No new dependencies / component libraries.
+- No light mode; no mobile-specific design work (only the §3.1 minimal adaptation).
+- No feature additions, removals, or behavior changes.
+- No deletion of pre-existing dead code (see §8).
+
+## 8. Observations — mention, do not delete
+
+Carried from the first effort, still true:
+
+- `public/logos/*.svg` (7 files) — not referenced by any component.
+- `AdminAuthModal` wrapper export — unused (`AdminPage` inlines `AdminAuthForm`).
+- `darkMode: 'class'` + `class="dark"` on `index.html` — no-ops (no light styles exist); harmless under dark-only.
+- `vite.config.js`, `vite.config.d.ts`, `tsconfig*.tsbuildinfo` — committed build artifacts duplicating `vite.config.ts`.
+- `parseChannelInput` (`streamUtils.ts`) vs `parseStreamerChannelInput` (`streamerService.ts`) — near-duplicate parsing with divergent rules; consolidating is a logic change, out of scope.
+- Local `.env` contains a real cPanel API token (gitignored) — never commit it.
+
+## 9. Verification criteria
+
+1. `npm test` green. Test policy:
+   - Mechanics/logic tests (hooks, services, URL/prefs parsing) are never touched.
+   - Component pin tests pin structure/semantics/color-discipline, not exact styling. A ticket that changes a pinned surface updates the affected pins **in the same ticket**, red-first where the contract changes (e.g., LiveQuickSwitch location); every pin update is recorded in the ticket + commit message.
+   - `color-discipline.sweep` and `numerals-meta.sweep` stay green unmodified (§4.2/§4.3 discipline).
+2. `npm run build` passes (tsc strict + Vite).
+3. Manual pass via `npm run dev` (desktop-first):
+   - [ ] Rail: brand → multiwatch; route switching; overflow popover (suggest modal opens, Discord link + copy, shortcuts reference multiwatch-only, creator credit + copy, hidden admin entry); Esc/outside close
+   - [ ] Mobile widths: rail as top bar; nothing broken; drawers closed + mutually exclusive
+   - [ ] Toolbar: village presets + live badges + load-all dropdown; layout switcher; roster/chat toggles; mute-all/unmute-all; share copy
+   - [ ] All layout modes work (auto, 2x2, theatre); theatre main + thumbnails
+   - [ ] Mute / solo / mute-all / unmute-all; Kick mute-reload limitation still surfaced
+   - [ ] Drag-and-drop reorder with drop-target feedback
+   - [ ] Roster: LiveQuickSwitch at top; search, add form, village tabs, filters, bulk load, row quick controls
+   - [ ] Chat: single/multi mode, tab strip, popout/close
+   - [ ] Keyboard shortcuts R / C / M / ? / 1–9 / Shift+1–9
+   - [ ] Fanart: filters, search, upload (pending notice), lightbox nav + admin delete
+   - [ ] Channel suggest modal submits; honeypot intact
+   - [ ] Admin: login, roster CRUD, suggestion review, fanart management; rail nav present; logout
+   - [ ] Empty-state showcase loads villages; quick-add works
+   - [ ] Drawers animate in and out; toasts auto-dismiss + close everywhere
+4. No console errors on any surface.
+
+## 10. Work breakdown (tickets on `redesign/from-scratch`)
+
+| # | Ticket | Blocked by |
+| --- | --- | --- |
+| 1 | App shell + NavRail (brand, routes, overflow popover; mobile top bar; admin top bar nav removed) | — |
+| 2 | Toolbar + Header dismantling + LiveQuickSwitch → roster top | 1 |
+| 3 | Roster panel restyle | 2, 7 |
+| 4 | Stream tiles restyle (`StreamPlayer`) | 7 |
+| 5 | Grid + theatre + empty-state showcase restyle | 4, 7 |
+| 6 | Chat panel restyle | 7 |
+| 7 | Primitive internals + Toast + visitor modals restyle (design-language pass) | — |
+| 8 | Fanart surfaces restyle | 7 |
+| 9 | Admin restyle | 1, 7 |
+| 10 | Final verification | 1–9 |
+
+Initial frontier: tickets 1 and 7.
+
+Commit labels (honest-labels convention): `design(ui):` / `feat(ui):` for visible changes, `refactor(ui):` only for structure moves with zero visual change, `test(ui):` for pin updates/extractions, `docs(redesign):` for spec work.
+
+## 11. Canonical Turkish terminology
+
+Carried from the first effort — reuse these existing terms; do not coin new vocabulary for the same concept. This effort introduces no new user-facing terms (rail/toolbar are structural; their visible labels reuse existing terms).
+
+| Term | Meaning |
+| --- | --- |
+| Yayın / Yayınlar | Stream(s) — multiwatch route name |
+| Kadro | Roster (streamer list; panel + admin tab) |
+| Yayıncı | Streamer |
+| Köy | Village; Konohagakure / Sunagakure |
+| Tümü | All (village filter) |
+| Canlı / CANLI | Live / LIVE badge |
+| İzleyici | Viewers |
+| Tiyatro / Odak modu | Theater / focus mode |
+| Otomatik (yerleşim) | Auto layout |
+| Solo ses / Sesli / Sustur | Solo audio / unmute / mute |
+| Sohbet | Chat |
+| Kanal Öner | Suggest channel |
+| Paylaş | Share |
+| Fanart | Fanart (gallery + upload) |
+| Yönetici | Admin |
+
+## Appendix — component map after the redesign
+
+| File | Change |
+| --- | --- |
+| `NavRail.tsx` | NEW — rail: brand, routes, overflow trigger, mobile top-bar variant |
+| `RailOverflowMenu.tsx` | REPURPOSED from `HeaderOverflowMenu.tsx` (+ test rename) |
+| `Toolbar.tsx` | NEW — multiwatch toolbar: village presets left, controls right |
+| `Header.tsx` + `Header.test.tsx` | DELETED (dismantled across tickets 1–2) |
+| `LiveQuickSwitch.tsx` | MOVED into roster panel top; restyled |
+| `StreamGrid.tsx`, `EmptyStateShowcase.tsx`, `StreamPlayer.tsx` | RESTYLED |
+| `RosterDrawer.tsx`, `ChatDrawer.tsx` | RESTYLED |
+| `FanartPage.tsx`, `FanartLightbox.tsx`, `FanartUploadModal.tsx` | RESTYLED |
+| `AdminPage.tsx`, `StreamerAdminPanel.tsx`, `AdminAuthModal.tsx` | RESTYLED (top bar nav links removed → rail) |
+| `Toast.tsx`, `ui/Modal.tsx`, `ui/DrawerShell.tsx`, `ui/Badge.tsx`, `ui/Button.tsx`, `OptimizedImage.tsx` | RESTYLED internals |
+| hooks (`useMultiwatch`, `useAppRoute`, `useLiveStatus`, `useDiscordCopy`), services, config, `villageMeta.ts` | UNTOUCHED |
