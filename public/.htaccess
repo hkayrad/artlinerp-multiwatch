@@ -21,6 +21,11 @@ Options -Indexes
   # Allow PHP API
   RewriteRule ^api/ - [L]
 
+  # Route static-extension fanart URLs to PHP image handler for Cloudflare edge caching
+  RewriteRule ^fanart-media/thumbs/([^/]+)$ api/fanart.php?image=$1&thumb=1 [B,L]
+  RewriteRule ^fanart-media/([^/]+)$ api/fanart.php?image=$1 [B,L]
+  RewriteRule ^fanart-media/ - [R=404,L]
+
   # Block direct access if legacy storage folders exist in webroot
   RewriteRule ^fanart-data/ - [F,L]
   RewriteRule ^uploads/ - [F,L]

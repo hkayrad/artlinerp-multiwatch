@@ -89,12 +89,12 @@ function fanart_data_dir(): string
 
 function fanart_public_image_url(string $filename): string
 {
-    return '/api/fanart.php?image=' . rawurlencode($filename);
+    return '/fanart-media/' . rawurlencode($filename);
 }
 
 function fanart_public_thumb_url(string $thumbFilename): string
 {
-    return '/api/fanart.php?image=' . rawurlencode($thumbFilename) . '&thumb=1';
+    return '/fanart-media/thumbs/' . rawurlencode($thumbFilename);
 }
 
 function fanart_pending_image_url(string $id, bool $thumb = false): string
@@ -103,7 +103,7 @@ function fanart_pending_image_url(string $id, bool $thumb = false): string
     return $thumb ? $url . '&thumb=1' : $url;
 }
 
-function serve_image_file(string $fullPath, string $cacheControl, bool $supportNotModified = true, string $notFoundMsg = 'Görsel bulunamadı.'): never
+function serve_image_file(string $fullPath, string $cacheControl, bool $supportNotModified = true, string $notFoundMsg = 'Görsel bulunamadı.', bool $sendBody = true): never
 {
     if (!is_file($fullPath)) {
         json_response(['error' => $notFoundMsg], 404);
@@ -155,7 +155,9 @@ function serve_image_file(string $fullPath, string $cacheControl, bool $supportN
     }
 
     header('Content-Length: ' . (string)$size);
-    readfile($fullPath);
+    if ($sendBody) {
+        readfile($fullPath);
+    }
     exit;
 }
 
@@ -180,7 +182,9 @@ function json_response(array $payload, int $status = 200): never
     header('Content-Type: application/json; charset=utf-8');
     header('X-Content-Type-Options: nosniff');
     header('Cache-Control: no-store');
-    echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    if (strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET')) !== 'HEAD') {
+        echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
     exit;
 }
 

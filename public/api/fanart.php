@@ -6,7 +6,9 @@ require_once __DIR__ . '/bootstrap.php';
 $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
 $config = load_fanart_config();
 
-if ($method === 'GET') {
+$isHead = $method === 'HEAD';
+
+if ($method === 'GET' || $isHead) {
     if (isset($_GET['image'])) {
         $safeName = basename(trim((string)$_GET['image']));
         if ($safeName === '' || $safeName === '.' || $safeName === '..') {
@@ -14,7 +16,7 @@ if ($method === 'GET') {
         }
         $wantsThumb = (string)($_GET['thumb'] ?? '') === '1';
         $targetPath = ($wantsThumb ? fanart_thumbs_dir() : fanart_public_dir()) . '/' . $safeName;
-        serve_image_file($targetPath, 'public, max-age=2592000, immutable', true, 'Görsel bulunamadı.');
+        serve_image_file($targetPath, 'public, max-age=2592000, immutable', true, 'Görsel bulunamadı.', !$isHead);
     }
 
     if (isset($_GET['pending_image'])) {
@@ -40,10 +42,15 @@ if ($method === 'GET') {
                 $targetPath,
                 $serveThumb ? 'private, max-age=3600' : 'private, no-store',
                 $serveThumb,
-                'Bekleyen görsel bulunamadı.'
+                'Bekleyen görsel bulunamadı.',
+                !$isHead
             );
         }
         json_response(['error' => 'Bekleyen görsel bulunamadı.'], 404);
+    }
+
+    if ($isHead) {
+        json_response(['error' => 'Desteklenmeyen HTTP metodu.'], 405);
     }
 
     if (($_GET['scope'] ?? '') === 'pending') {
