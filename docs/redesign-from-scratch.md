@@ -124,7 +124,7 @@ The rail renders on the admin route (global nav). Admin keeps: its top bar (rest
 - Drag-and-drop stream reordering with visible drop-target feedback.
 - Village preset behavior (live-first selection; "Tümü" includes offline via the dropdown).
 - Solo audio semantics: solo unmutes the target and mutes all others.
-- Keyboard shortcuts (multiwatch route only, input-guarded): `R` roster, `C` chat, `M` mute-all toggle, `?` shortcuts toast, `1–9` focus, `Shift+1–9` solo.
+- Keyboard shortcuts (multiwatch route only, input-guarded): `R` roster, `C` chat, `M` mute-all toggle, `?` shortcuts toast, `1–9` focus, `Shift+1–9` solo. Two load-time focus thieves would otherwise swallow every shortcut, both fixed 2026-12-09 ("unmute does nothing"): the roster search auto-fires only on a user open (the drawer defaults open at md+, parking the cursor in the input where the guard eats keys), and the kick.cx embed's deliberate load-time focus grab (`#player-container` focus when framed) is handed back to the app after every iframe load — a mute toggle reloads the Kick iframe, so without the guard each successful keyboard mute would silence the next one. Clicking into a player still focuses it, keeping the embed's own keyboard control.
 - Admin login/logout flow + session handling.
 
 ## 7. Explicit non-goals

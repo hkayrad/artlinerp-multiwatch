@@ -79,14 +79,25 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
   const searchInputRef = useRef<HTMLInputElement>(null);
   const customInputRef = useRef<HTMLInputElement>(null);
 
+  // Whether the drawer was closed before the last effect run — the search
+  // auto-focus below must fire only on a real open, not when the drawer is
+  // already open at mount (the persisted/default-open state, true at md+).
+  // Stealing focus on load parks the cursor in the search box, and the App's
+  // shortcut handler is input-guarded: every keyboard shortcut (M, Shift+N,
+  // R, C, 1-9) would be silently swallowed until the user clicks outside
+  // (2026-12-09 bug report: "unmute does nothing" — the M key never reached
+  // the handler on a default load).
+  const wasClosedRef = useRef(!isOpen);
   useEffect(() => {
+    const wasClosed = wasClosedRef.current;
+    wasClosedRef.current = !isOpen;
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleKeyDown);
-    // Focus search input cleanly on desktop open
-    if (window.innerWidth >= 768) {
+    // Focus search input cleanly on desktop open — user opens only.
+    if (window.innerWidth >= 768 && wasClosed) {
       window.setTimeout(() => searchInputRef.current?.focus(), 60);
     }
     return () => window.removeEventListener('keydown', handleKeyDown);

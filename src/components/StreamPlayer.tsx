@@ -91,6 +91,8 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
   const containerRef = useRef<HTMLDivElement>(null);
   const videoWrapperRef = useRef<HTMLDivElement>(null);
   const twitchPlayerRef = useRef<TwitchPlayerInstance | null>(null);
+  const kickIframeRef = useRef<HTMLIFrameElement>(null);
+  const kickFocusGuardRef = useRef<number | undefined>(undefined);
 
   const parentDomain = getParentDomain();
   const isKick = stream.platform === 'kick';
@@ -156,6 +158,39 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
     if (stream.platform !== 'kick') return '';
     return `https://player.kick.cx/${encodeURIComponent(stream.channel)}?autoplay=true&muted=${isMuted ? 'true' : 'false'}`;
   }, [stream.platform, stream.channel, reloadKey, isMuted]);
+
+  // The kick.cx embed grabs focus on every load — its bundle sets
+  // tabindex="0" on #player-container and calls focus() when framed, for
+  // the player's own keyboard control. While the iframe holds focus, key
+  // events go to the embed's document and never reach this app's window,
+  // so the input-guarded shortcuts (M, Shift+N, 1-9) go dead — and because
+  // a mute toggle reloads the iframe (URL param), every successful
+  // keyboard mute hands focus back to the embed and silences the next one
+  // (2026-12-09 bug report: "unmute does nothing"). The grab lands ~100ms
+  // after the load event, so after each load a bounded poll hands focus
+  // back to the app side. Clicking into the player still focuses the
+  // iframe (no load event → no guard), keeping the embed's keyboard
+  // control for users who deliberately enter it.
+  useEffect(() => () => window.clearInterval(kickFocusGuardRef.current), []);
+
+  const handleKickLoad = () => {
+    window.clearInterval(kickFocusGuardRef.current);
+    let ticks = 0;
+    kickFocusGuardRef.current = window.setInterval(() => {
+      const el = kickIframeRef.current;
+      if (!el || ++ticks > 20) {
+        window.clearInterval(kickFocusGuardRef.current);
+        return;
+      }
+      if (document.activeElement === el) {
+        el.blur();
+        // The grab is one-shot per load (the embed focuses on mount), so
+        // stop after handing focus back — a full-window poll could steal
+        // focus from a user who clicks into the player mid-window.
+        window.clearInterval(kickFocusGuardRef.current);
+      }
+    }, 100);
+  };
 
   const handleReload = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -308,7 +343,9 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
           ) : (
             <iframe
               key={`${stream.channel}-${reloadKey}`}
+              ref={kickIframeRef}
               src={kickEmbedUrl}
+              onLoad={handleKickLoad}
               title={`${stream.platform} - ${stream.channel}`}
               className="w-full h-full border-0 absolute inset-0"
               allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
