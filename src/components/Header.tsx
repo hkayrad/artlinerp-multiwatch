@@ -115,9 +115,16 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header className="h-12 bg-surface border-b border-line/80 sticky top-0 z-30 select-none shrink-0">
-      <div className="h-full max-w-[1920px] mx-auto px-2.5 sm:px-3.5 flex items-center justify-between gap-2">
+      {/* Narrow-width reachability (spec §2): the single-sourced bar's
+          min-content (~800px+ at 360–414px) exceeds the viewport and
+          body/App clip overflow, so the row doubles as a width-agnostic
+          scroll net — zones are shrink-0 and excess width scrolls instead
+          of clipping. Dropdown panels anchor to this <header> (sticky =
+          positioned, outside the scroller): overflow-x-auto would clip any
+          panel whose containing block sits inside the row. */}
+      <div className="h-full max-w-[1920px] mx-auto px-2.5 sm:px-3.5 flex items-center justify-between gap-2 overflow-x-auto">
         {/* Left: Brand, Route Switcher & Live Quick-Switch */}
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => {
@@ -226,7 +233,7 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Center: Smart Village Presets (Multiwatch only) */}
         {isMultiwatch && (
-        <div ref={presetMenuRef} className="relative flex items-center">
+        <div ref={presetMenuRef} className="flex items-center shrink-0">
           <div className="flex items-center gap-0.5 bg-page p-0.5 rounded-lg border border-line/80">
             <button
               type="button"

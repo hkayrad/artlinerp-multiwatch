@@ -60,8 +60,13 @@ export const LiveQuickSwitch: React.FC<LiveQuickSwitchProps> = ({
     };
   }, [isOpen]);
 
+  // Static wrapper (no `relative`): the header row is a scroll container at
+  // narrow widths, and an absolutely-positioned popover whose containing
+  // block sits inside it gets clipped. Without `relative`, the popover's
+  // containing block is the sticky <header> — outside the scroller — so it
+  // escapes at every width (<sm it is `fixed` anyway).
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef}>
       <button
         type="button"
         onClick={() => setIsOpen(prev => !prev)}

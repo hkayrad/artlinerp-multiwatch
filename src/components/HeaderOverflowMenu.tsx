@@ -66,8 +66,11 @@ export const HeaderOverflowMenu: React.FC<HeaderOverflowMenuProps> = ({
     };
   }, [isOpen, onClose]);
 
+  // Static wrapper (no `relative`): the header row is a scroll container at
+  // narrow widths; without `relative` the panel's containing block is the
+  // sticky <header>, outside that scroller, so the panel is never clipped.
   return (
-    <div ref={menuRef} className="relative">
+    <div ref={menuRef}>
       <button
         type="button"
         onClick={onToggle}
