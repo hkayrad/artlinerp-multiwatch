@@ -9,8 +9,10 @@ import { App } from './App';
  * WHY these pins: route changes animate the incoming page area (page-in —
  * 200ms fade + 8px rise, tailwind.config.js), and the multiwatch workspace
  * never unmounts across navigation: while another route is active it leaves
- * the flow (absolute inset-0 — identical geometry, so no iframe reflow) and
- * goes invisible, so the stream iframes and their audio survive the trip.
+ * the flow (absolute inset-0 — identical geometry, so no iframe reflow),
+ * goes pointer-inert, and fades out over 200ms (visibility held through the
+ * fade by the discrete-transition trick) before hiding, so the stream
+ * iframes and their audio survive the trip.
  *
  * The hidden/visible swap, the enter-class replay, and the fanart/admin
  * wrappers are route-state-driven client behavior that needs a DOM to
@@ -31,9 +33,10 @@ describe('App page transition (logic-only surface)', () => {
     expect(html).toContain(
       'flex-1 min-h-0 flex overflow-hidden relative animate-page-in'
     );
-    // The hidden-state classes belong to the other-route swap only.
+    // The hidden-state classes (exit fade + pointer-inert) belong to the
+    // other-route swap only.
     expect(html).not.toContain(
-      'absolute inset-0 flex overflow-hidden invisible'
+      'absolute inset-0 flex overflow-hidden pointer-events-none opacity-0 invisible transition-[opacity,visibility] duration-200'
     );
   });
 });
