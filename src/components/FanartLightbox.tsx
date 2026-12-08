@@ -184,6 +184,8 @@ export const FanartLightbox: React.FC<FanartLightboxProps> = ({
           )}
 
           {!fullError && (
+            // React 18 runtime only recognizes the lowercase attribute name;
+            // the camelCase fetchPriority prop triggers a dev-mode DOM warning.
             <img
               ref={fullImgRef}
               src={item.url}
@@ -191,7 +193,7 @@ export const FanartLightbox: React.FC<FanartLightboxProps> = ({
               width={item.width ?? undefined}
               height={item.height ?? undefined}
               decoding="async"
-              fetchPriority="high"
+              {...{ fetchpriority: 'high' }}
               onLoad={() => setFullLoaded(true)}
               onError={() => {
                 setFullError(true);

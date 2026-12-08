@@ -66,6 +66,8 @@ export const OptimizedImage: React.FC<OptimizedImageProps> = ({
           className="absolute inset-0 bg-surface animate-pulse pointer-events-none"
         />
       )}
+      {/* React 18 runtime only recognizes the lowercase attribute name; the
+          camelCase fetchPriority prop triggers a dev-mode DOM warning. */}
       <img
         ref={imgRef}
         src={activeSrc}
@@ -74,7 +76,7 @@ export const OptimizedImage: React.FC<OptimizedImageProps> = ({
         height={height}
         loading={loading}
         decoding={decoding}
-        fetchPriority={fetchPriority}
+        {...(fetchPriority ? { fetchpriority: fetchPriority } : {})}
         onLoad={() => setStatus('loaded')}
         onError={handleError}
         className={`${className} transition-opacity duration-200 ${
