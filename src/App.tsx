@@ -14,9 +14,9 @@ import { ChannelSuggestModal } from './components/ChannelSuggestModal';
 import { Toast } from './components/Toast';
 
 /** Rail-control fly-out window (2026-12-09): the stagger choreography runs
- *  336ms of steps + a 75ms duration = 411ms; the small buffer keeps the
+ *  336ms of steps + a 50ms duration = 386ms; the small buffer keeps the
  *  unmount from clipping the last unit (index.css rail-control stagger). */
-const RAIL_CONTROL_FLY_OUT_MS = 435;
+const RAIL_CONTROL_FLY_OUT_MS = 410;
 
 export const App: React.FC = () => {
   const { route, navigate } = useAppRoute();
