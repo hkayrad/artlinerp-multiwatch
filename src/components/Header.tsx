@@ -4,30 +4,23 @@ import {
   Share2,
   LayoutGrid,
   LayoutTemplate,
-  Disc as DiscordIcon,
-  ExternalLink,
   Users,
   Volume2,
   VolumeX,
   Trash2,
-  MoreHorizontal,
   ChevronDown,
-  Copy,
-  Check,
   Tv,
   Image as ImageIcon,
-  Sparkles,
-  Lock,
 } from 'lucide-react';
 import { StreamItem, siteConfig } from '../config/siteConfig';
 import { LiveStatusInfo } from '../services/streamStatus';
 import { VillagePresetMode } from '../hooks/useMultiwatch';
 import { AppRoute } from '../hooks/useAppRoute';
-import { useDiscordCopy } from '../hooks/useDiscordCopy';
 import { LayoutMode } from './StreamGrid';
 import { VILLAGE_META } from '../utils/villageMeta';
 import { KonohaEmblem, SunaEmblem, AllVillagesEmblem } from './VillageEmblems';
 import { LiveQuickSwitch } from './LiveQuickSwitch';
+import { HeaderOverflowMenu } from './HeaderOverflowMenu';
 
 interface HeaderProps {
   activeRoute: AppRoute;
@@ -84,10 +77,12 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const [isPresetMenuOpen, setIsPresetMenuOpen] = useState(false);
   const [isMoreOpen, setIsMoreOpen] = useState(false);
-  const { copied: copiedDiscord, copy: handleCopyDiscord } = useDiscordCopy();
 
   const presetMenuRef = useRef<HTMLDivElement>(null);
-  const moreMenuRef = useRef<HTMLDivElement>(null);
+
+  // Zone gating: everything except the brand/route-switcher left zone and the
+  // route-agnostic overflow trigger belongs to the multiwatch workspace.
+  const isMultiwatch = activeRoute === 'multiwatch';
 
   const streamCount = streams.length;
   const is2x2Disabled = streamCount > 4;
@@ -98,18 +93,16 @@ export const Header: React.FC<HeaderProps> = ({
   const totalLiveCount = allConfigStreams.filter(s => statuses[s.id]?.isLive).length;
 
   useEffect(() => {
+    // Closes the village preset menu only — the overflow menu
+    // (HeaderOverflowMenu) owns its own outside-click/Escape lifecycle.
     const handleOutside = (e: MouseEvent) => {
       if (presetMenuRef.current && !presetMenuRef.current.contains(e.target as Node)) {
         setIsPresetMenuOpen(false);
-      }
-      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target as Node)) {
-        setIsMoreOpen(false);
       }
     };
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setIsPresetMenuOpen(false);
-        setIsMoreOpen(false);
       }
     };
     document.addEventListener('mousedown', handleOutside);
@@ -128,21 +121,21 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={() => {
-              if (activeRoute !== 'multiwatch') {
+              if (!isMultiwatch) {
                 onNavigateRoute('multiwatch');
               } else if (streamCount > 0) {
                 onClearAll();
               }
             }}
             title={
-              activeRoute !== 'multiwatch'
+              !isMultiwatch
                 ? `${siteConfig.serverName} × ${siteConfig.creatorName} — Yayınlara dön`
                 : streamCount > 0
                 ? `${siteConfig.serverName} × ${siteConfig.creatorName} — Ana ekrana dön`
                 : `${siteConfig.serverName} × ${siteConfig.creatorName}`
             }
             className={`flex items-center gap-1.5 sm:gap-2 shrink-0 rounded-lg transition-opacity ${
-              activeRoute !== 'multiwatch' || streamCount > 0
+              !isMultiwatch || streamCount > 0
                 ? 'hover:opacity-80 cursor-pointer'
                 : 'cursor-default'
             }`}
@@ -190,7 +183,7 @@ export const Header: React.FC<HeaderProps> = ({
               type="button"
               onClick={() => onNavigateRoute('multiwatch')}
               className={`flex items-center gap-1.5 h-7 px-2 rounded-md text-xs font-semibold transition-colors ${
-                activeRoute === 'multiwatch'
+                isMultiwatch
                   ? 'bg-orange-600 text-white'
                   : 'text-slate-300 hover:text-white hover:bg-raised'
               }`}
@@ -212,7 +205,7 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           </nav>
 
-          {activeRoute === 'multiwatch' && (
+          {isMultiwatch && (
             <>
               <div className="h-4 w-px bg-line/70 hidden sm:block" />
 
@@ -232,7 +225,7 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {/* Center: Smart Village Presets (Multiwatch only) */}
-        {activeRoute === 'multiwatch' && (
+        {isMultiwatch && (
         <div ref={presetMenuRef} className="relative flex items-center">
           <div className="flex items-center gap-0.5 bg-page p-0.5 rounded-lg border border-line/80">
             <button
@@ -382,10 +375,11 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Right: Unified Controls */}
         <div className="flex items-center gap-1.5 shrink-0">
-          {activeRoute === 'multiwatch' && (
+          {isMultiwatch && (
           <>
-          {/* Unified 3-way Layout Switcher */}
-          <div className="hidden lg:flex items-center bg-page p-0.5 rounded-lg border border-line/80">
+          {/* Unified 3-way Layout Switcher — single source, rendered at all
+              widths; the mobile-menu duplicate is gone. */}
+          <div className="flex items-center bg-page p-0.5 rounded-lg border border-line/80">
             <button
               type="button"
               onClick={() => onChangeLayout('auto')}
@@ -437,7 +431,7 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={isAllMuted ? onUnmuteAll : onMuteAll}
               title={isAllMuted ? 'Tüm yayınların sesini aç (M)' : 'Tüm yayınları sustur (M)'}
               aria-label={isAllMuted ? 'Tüm yayınların sesini aç' : 'Tüm yayınları sustur'}
-              className={`hidden md:inline-flex items-center justify-center h-8 w-8 rounded-lg border transition-colors ${
+              className={`inline-flex items-center justify-center h-8 w-8 rounded-lg border transition-colors ${
                 isAllMuted
                   ? 'bg-rose-500/15 border-rose-500/40 text-rose-300 hover:bg-rose-500/25'
                   : 'bg-page border-line/80 text-emerald-400 hover:text-rose-400 hover:border-rose-500/40'
@@ -454,7 +448,7 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={onClearAll}
               title="Tüm yayınları ekrandan kaldır"
               aria-label="Tüm yayınları ekrandan kaldır"
-              className="hidden md:inline-flex items-center justify-center h-8 w-8 rounded-lg bg-page border border-line/80 text-slate-400 hover:text-rose-400 hover:border-rose-500/40 transition-colors"
+              className="inline-flex items-center justify-center h-8 w-8 rounded-lg bg-page border border-line/80 text-slate-400 hover:text-rose-400 hover:border-rose-500/40 transition-colors"
             >
               <Trash2 className="w-4 h-4" />
             </button>
@@ -504,7 +498,7 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={onShareLink}
             title="Yayın düzeni URL bağlantısını kopyala"
             aria-label="Yayın düzeni URL bağlantısını kopyala"
-            className="hidden sm:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold bg-page hover:bg-raised text-slate-300 border border-line/80 hover:text-white transition-colors"
+            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold bg-page hover:bg-raised text-slate-300 border border-line/80 hover:text-white transition-colors"
           >
             <Share2 className="w-3.5 h-3.5 text-sky-400" />
             <span className="hidden lg:inline">Paylaş</span>
@@ -512,230 +506,15 @@ export const Header: React.FC<HeaderProps> = ({
           </>
           )}
 
-          {/* Overflow Menu (Mobile controls + Community & Creator info) */}
-          <div ref={moreMenuRef} className="relative">
-            <button
-              type="button"
-              onClick={() => setIsMoreOpen(prev => !prev)}
-              aria-expanded={isMoreOpen}
-              aria-label="Diğer seçenekler ve kısayollar"
-              title="Diğer seçenekler ve kısayollar"
-              className={`flex items-center justify-center h-8 w-8 rounded-lg border transition-colors ${
-                isMoreOpen
-                  ? 'bg-raised border-line-soft text-white'
-                  : 'bg-page border-line/80 text-slate-400 hover:text-white hover:bg-raised'
-              }`}
-            >
-              <MoreHorizontal className="w-4 h-4" />
-            </button>
-
-            {isMoreOpen && (
-              <div className="absolute right-0 top-full mt-1.5 w-72 bg-surface border border-line rounded-xl shadow-2xl p-2 z-50 animate-fade-in space-y-2">
-                {activeRoute === 'multiwatch' && (
-                <>
-                {/* Layout controls on smaller viewports */}
-                <div className="lg:hidden pb-2 border-b border-line/70">
-                  <div className="px-2 pb-1.5 text-[11px] font-semibold text-slate-400">
-                    Ekran Düzeni
-                  </div>
-                  <div className="grid grid-cols-3 gap-1">
-                    {(['auto', '2x2', 'theatre'] as LayoutMode[]).map(mode => {
-                      const modeDisabled = mode === '2x2' && is2x2Disabled;
-                      return (
-                        <button
-                          key={mode}
-                          type="button"
-                          disabled={modeDisabled}
-                          title={modeDisabled ? "4'ten fazla yayın açıkken 2x2 kullanılamaz" : undefined}
-                          onClick={() => {
-                            onChangeLayout(mode);
-                            setIsMoreOpen(false);
-                          }}
-                          className={`py-1.5 rounded-lg text-xs font-semibold transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
-                            layoutMode === mode
-                              ? 'bg-orange-600 text-white'
-                              : 'bg-page text-slate-300 hover:bg-raised'
-                          }`}
-                        >
-                          {mode === 'auto' ? 'Otomatik' : mode === '2x2' ? '2x2' : 'Tiyatro'}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Audio / Clear / Share on smaller viewports */}
-                <div className="md:hidden space-y-1 pb-2 border-b border-line/70">
-                  {streamCount > 0 && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          isAllMuted ? onUnmuteAll() : onMuteAll();
-                          setIsMoreOpen(false);
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-raised"
-                      >
-                        {isAllMuted ? (
-                          <>
-                            <Volume2 className="w-3.5 h-3.5 text-emerald-400" />
-                            <span>Tüm Sesleri Aç</span>
-                          </>
-                        ) : (
-                          <>
-                            <VolumeX className="w-3.5 h-3.5 text-rose-400" />
-                            <span>Tümünü Sustur</span>
-                          </>
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onClearAll();
-                          setIsMoreOpen(false);
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-rose-400 hover:bg-rose-500/10"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>Tümünü Temizle</span>
-                      </button>
-                    </>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onShareLink();
-                      setIsMoreOpen(false);
-                    }}
-                    className="sm:hidden w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-slate-200 hover:bg-raised"
-                  >
-                    <Share2 className="w-3.5 h-3.5 text-sky-400" />
-                    <span>URL Paylaş</span>
-                  </button>
-                </div>
-                </>
-                )}
-
-                {/* Suggest Channel */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    onOpenSuggestChannel();
-                    setIsMoreOpen(false);
-                  }}
-                  className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg bg-orange-600/15 hover:bg-orange-600/25 text-orange-300 border border-orange-500/35 text-xs font-semibold transition-colors"
-                >
-                  <span className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-orange-400" />
-                    <span>Kadroya Kanal Öner</span>
-                  </span>
-                </button>
-
-                {/* Community Discord */}
-                <a
-                  href={siteConfig.discordUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-between px-2.5 py-2 rounded-lg bg-[#5865F2]/10 hover:bg-[#5865F2]/20 text-[#7289da] border border-[#5865F2]/30 text-xs font-semibold transition-colors"
-                >
-                  <span className="flex items-center gap-2">
-                    <DiscordIcon className="w-4 h-4" />
-                    <span>Artline Discord</span>
-                  </span>
-                  <ExternalLink className="w-3.5 h-3.5 opacity-80" />
-                </a>
-
-                {/* Keyboard Shortcuts */}
-                {activeRoute === 'multiwatch' && (
-                <div className="p-2 rounded-lg bg-page border border-line/70 space-y-1">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Klavye Kısayolları
-                  </div>
-                  <div className="grid grid-cols-2 gap-x-2 gap-y-1 text-[11px] text-slate-300">
-                    <div className="flex items-center justify-between gap-1">
-                      <span>Kadro</span>
-                      <kbd className="px-1.5 py-0.5 rounded bg-raised border border-line text-[10px] text-slate-200">R</kbd>
-                    </div>
-                    <div className="flex items-center justify-between gap-1">
-                      <span>Sohbet</span>
-                      <kbd className="px-1.5 py-0.5 rounded bg-raised border border-line text-[10px] text-slate-200">C</kbd>
-                    </div>
-                    <div className="flex items-center justify-between gap-1">
-                      <span>Sessiz</span>
-                      <kbd className="px-1.5 py-0.5 rounded bg-raised border border-line text-[10px] text-slate-200">M</kbd>
-                    </div>
-                    <div className="flex items-center justify-between gap-1">
-                      <span>Odak</span>
-                      <kbd className="px-1.5 py-0.5 rounded bg-raised border border-line text-[10px] text-slate-200">1-9</kbd>
-                    </div>
-                  </div>
-                </div>
-                )}
-
-                {/* Streamer request & Creator credit */}
-                <div className="p-2.5 rounded-lg bg-page border border-line/70 space-y-2">
-                  <p className="text-[11px] leading-relaxed text-slate-300">
-                    {siteConfig.requestStreamerNotice}
-                  </p>
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <img
-                        src={siteConfig.creatorLogo}
-                        alt={siteConfig.creatorName}
-                        width={28}
-                        height={28}
-                        loading="lazy"
-                        decoding="async"
-                        className="w-7 h-7 rounded-lg bg-surface border border-orange-500/30 p-0.5 object-contain shrink-0"
-                        onError={(e) => {
-                          (e.target as HTMLElement).style.display = 'none';
-                        }}
-                      />
-                      <div className="min-w-0">
-                        <div className="text-[11px] font-bold text-slate-100 truncate">
-                          {siteConfig.creatorName}
-                        </div>
-                        <div className="text-[11px] font-mono text-orange-400 truncate">
-                          {siteConfig.creatorDiscord}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={handleCopyDiscord}
-                        className="flex items-center gap-1 px-2 py-1 rounded bg-raised hover:bg-line text-[11px] text-slate-200 transition-colors"
-                      >
-                        {copiedDiscord ? (
-                          <>
-                            <Check className="w-3 h-3 text-emerald-400" />
-                            <span className="text-emerald-400">Kopyalandı</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-3 h-3 text-slate-400" />
-                            <span>Kopyala</span>
-                          </>
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsMoreOpen(false);
-                          onNavigateRoute('admin');
-                        }}
-                        aria-label="Yönetici Paneli"
-                        title="Yönetici Paneli"
-                        className="p-1.5 rounded text-slate-600 hover:text-slate-300 hover:bg-raised transition-colors"
-                      >
-                        <Lock className="w-3 h-3" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
+          {/* Overflow Menu — secondary items consolidated in HeaderOverflowMenu */}
+          <HeaderOverflowMenu
+            isOpen={isMoreOpen}
+            onToggle={() => setIsMoreOpen(prev => !prev)}
+            onClose={() => setIsMoreOpen(false)}
+            activeRoute={activeRoute}
+            onNavigateRoute={onNavigateRoute}
+            onOpenSuggestChannel={onOpenSuggestChannel}
+          />
         </div>
       </div>
     </header>
