@@ -47,12 +47,12 @@ Redesign every surface of Artline Multiwatch from the ground up — a new visual
 
 ### 3.2 Multiwatch workspace
 
-Root layout: `[rail] [roster column] [main column: toolbar + grid] [chat column]`, full `100dvh`.
+Root layout (desktop): `[rail] [roster column] [main: side controls column + grid] [chat column]`, full `100dvh`; below md+ the rail becomes the top bar and the controls column becomes a horizontal strip above the grid.
 
-**Toolbar** (top of the main column, multiwatch route only): `h-12`, `bg-surface`, bottom border `line`.
+**Toolbar / workspace controls** (multiwatch route only): desktop (md+) is a vertical side column (`w-14`, `bg-surface`, right border) on the grid's left edge — icon-only buttons with the Turkish `title` tooltips, live-count and roster-count badges as corner overlays, the load-all dropdown opening to the right; below md+ it keeps the horizontal `h-12` strip above the grid (scroll net, labels). 2026-12-08 user request: the top bar dissolved into this side column; the stream-tile controls and the chat drawer were not touched by the move.
 
-- Left zone: village presets — Konoha / Suna / Tümü chips with live-count badges + "load all incl. offline" dropdown. Behavior 1:1 (live-first selection; Tümü includes offline via the dropdown).
-- Right zone, in order: layout switcher (Otomatik / 2x2 / Tiyatro), roster toggle, chat toggle, mute-all/unmute-all (single button, semantics per `isAllMuted`), share (Paylaş).
+- Village presets: Konoha / Suna / Tümü chips with live-count badges + "load all incl. offline" dropdown. Behavior 1:1 (live-first selection; Tümü includes offline via the dropdown).
+- Then, in order: layout switcher (Otomatik / 2x2 / Tiyatro), mute-all/unmute-all (single button, semantics per `isAllMuted`), roster toggle, chat toggle, share (Paylaş).
 - The toolbar does not render on the fanart or admin routes.
 
 **Roster column** (`RosterDrawer` restyled): search, custom-channel add form, 3-tab village switcher, live/active filters, bulk-load buttons, row quick controls (Solo/Sesli/Odak) — all 1:1. **`LiveQuickSwitch` moves here** (top of the panel, above search), behavior 1:1. Desktop: in-flow column via `DrawerShell` (`md:relative`); mobile: overlay, closed by default, mutually exclusive with chat.
@@ -217,7 +217,7 @@ Carried from the first effort — reuse these existing terms; do not coin new vo
 | --- | --- |
 | `NavRail.tsx` | NEW — rail: brand, routes, overflow trigger, mobile top-bar variant |
 | `RailOverflowMenu.tsx` | REPURPOSED from `HeaderOverflowMenu.tsx` (+ test rename) |
-| `Toolbar.tsx` | NEW — multiwatch toolbar: village presets left, controls right |
+| `Toolbar.tsx` | NEW — workspace controls: vertical side column at md+, horizontal strip below md+ |
 | `Header.tsx` + `Header.test.tsx` | DELETED (dismantled across tickets 1–2) |
 | `LiveQuickSwitch.tsx` | MOVED into roster panel top; restyled |
 | `StreamGrid.tsx`, `EmptyStateShowcase.tsx`, `StreamPlayer.tsx` | RESTYLED |

@@ -7,20 +7,24 @@ import type { StreamItem } from '../config/siteConfig';
 import type { LiveStatusInfo } from '../services/streamStatus';
 
 /**
- * Characterization of the multiwatch toolbar (spec:
+ * Characterization of the multiwatch workspace controls (spec:
  * docs/redesign-from-scratch.md §3.2, ticket 2 of the ground-up redesign).
  *
  * WHY these seams: ticket 2 moved the workspace controls 1:1 out of Header
  * (deleted with the ticket) — village presets with live-count badges + the
- * offline-inclusive dropdown on the left; layout switcher, roster/chat
- * toggles, mute-all and share on the right. LiveQuickSwitch left the bar
+ * offline-inclusive dropdown; layout switcher, roster/chat toggles, mute-all
+ * and share. 2026-12-08 the top bar dissolved into the side (user request):
+ * at md+ the same controls stack vertically as a slim column on the grid's
+ * left edge (icon-only, badges as corner overlays, dropdown opening right),
+ * below md+ the horizontal strip is unchanged. LiveQuickSwitch left the bar
  * for the roster panel top (pinned by RosterDrawer.test.tsx) and clear-all
  * stays in the roster header (never in the §3.2 toolbar list). What SSR can
  * pin: every control renders with its contract labels/classes, the state
- * flips (mute semantics, 2x2 gate, toggle actives, badge visibility), and
- * the no-remnant contract — the toolbar is the workspace bar, not the old
- * header (no LQS, no clear-all, no nav). The §4.3 color discipline over the
- * same controls is pinned by color-discipline.sweep.test.tsx.
+ * flips (mute semantics, 2x2 gate, toggle actives, badge visibility), the
+ * dual-orientation classes, and the no-remnant contract — the toolbar is the
+ * workspace bar, not the old header (no LQS, no clear-all, no nav). The §4.3
+ * color discipline over the same controls is pinned by
+ * color-discipline.sweep.test.tsx.
  */
 
 type ToolbarTestProps = ComponentProps<typeof Toolbar>;
@@ -165,11 +169,30 @@ describe('Toolbar (multiwatch workspace bar)', () => {
   it('keeps controls reachable at narrow widths', () => {
     const html = renderToolbar();
 
-    // The toolbar's min-content exceeds a 360–414px viewport and the App
-    // column clips overflow, so the row must scroll instead — zones stay
+    // The mobile strip's min-content exceeds a 360–414px viewport and the
+    // App column clips overflow, so the row must scroll instead — zones stay
     // shrink-0 (no min-w-0 collapse) and the preset dropdown escapes the
     // scroller by anchoring to the positioned toolbar root.
     expect(html).toContain('overflow-x-auto');
     expect(html).not.toContain('min-w-0');
+  });
+
+  it('stacks the same controls as a vertical side column at md+', () => {
+    const html = renderToolbar();
+
+    // Desktop: slim column on the grid's left edge; the row and both control
+    // groups turn vertical so the horizontal top bar dissolves.
+    expect(html).toContain('md:w-14');
+    expect(html).toContain('md:flex-col md:items-center md:justify-start');
+    expect(html).toContain('md:flex-col md:gap-1.5'); // right zone
+    // Icon-only desktop: village labels and the Kadro label hide at md+;
+    // the xl/lg-only label spans are gone entirely (dead in both
+    // orientations after the move).
+    expect(html).toContain('md:hidden');
+    expect(html).not.toContain('hidden xl:inline');
+    expect(html).not.toContain('hidden lg:inline');
+    // The load-all dropdown's right-escape anchor (md:left-full) is
+    // state-gated (isPresetMenuOpen) and therefore SSR-unobservable —
+    // same gap the dropdown test above documents; verified in the browser.
   });
 });

@@ -189,10 +189,11 @@ export const App: React.FC = () => {
                 onOpenSuggestChannel={() => setIsSuggestModalOpen(true)}
               />
 
-              <main className="flex-1 min-h-0 flex flex-col min-w-0 overflow-hidden bg-page">
-                {/* Multiwatch toolbar — spec §3.2: top of the main column,
-                    multiwatch route only (this <main> never renders on
-                    fanart/admin). */}
+              <main className="flex-1 min-h-0 flex flex-col md:flex-row min-w-0 overflow-hidden bg-page">
+                {/* Multiwatch workspace controls — spec §3.2: vertical side
+                    column on the grid's left edge at md+, horizontal strip
+                    above the grid below md+; multiwatch route only (this
+                    <main> never renders on fanart/admin). */}
                 <Toolbar
                   activeVillage={activeVillage}
                   streams={streams}
