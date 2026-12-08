@@ -116,6 +116,10 @@ describe('RosterDrawer on DrawerShell', () => {
     expect(tag).toContain('border-r border-line/80');
     // The md+ width rides the className prop, exactly as the legacy drawer had it.
     expect(tag).toContain('md:w-[360px] lg:w-[400px]');
+    // The md+ width collapse that keeps the tile grid in step (2026-12-09):
+    // the panel transitions its own width with the house easing; the inline
+    // width-0 gate is client-side and SSR-unobservable.
+    expect(tag).toContain('md:transition-[width] md:duration-300');
   });
 
   it('renders nothing when closed — the mount/unmount lifecycle belongs to DrawerShell', () => {

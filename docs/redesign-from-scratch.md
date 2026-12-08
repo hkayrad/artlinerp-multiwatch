@@ -100,7 +100,7 @@ The rail renders on the admin route (global nav). Admin keeps: its top bar (rest
 
 ### 4.4 Motion
 
-- Keep the keyframe family: fade-in 150ms, slide-in/out 180ms, toast-in 180ms, easing `cubic-bezier(0.16, 1, 0.3, 1)`; keep the `prefers-reduced-motion` kill switch; `DrawerShell` enter/exit kept.
+- Keep the keyframe family: fade-in 150ms, slide-in/out 180ms, toast-in 180ms, easing `cubic-bezier(0.16, 1, 0.3, 1)`; keep the `prefers-reduced-motion` kill switch; `DrawerShell` enter/exit kept. At md+ the drawers additionally collapse/expand their in-flow width over 300ms with the house easing so the tile grid resizes smoothly in step with the drawer (2026-12-09); below md the overlay slide lifecycle is unchanged.
 - New: rail/toolbar active-state color transitions at 150ms.
 
 ### 4.5 Density

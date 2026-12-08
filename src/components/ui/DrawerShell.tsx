@@ -18,8 +18,18 @@ interface DrawerShellProps {
  *
  * Owns the enter/exit lifecycle: when `isOpen` flips to false the panel stays
  * mounted and plays its slide-out animation (180ms, see tailwind.config.js),
- * then unmounts on `animationend`. Consumers never need to return null on
- * close — that is what made the legacy drawers snap.
+ * then unmounts. Consumers never need to return null on close — that is what
+ * made the legacy drawers snap.
+ *
+ * At md+ the panel is an in-flow flex child, so its width appearing or
+ * vanishing used to reflow the tile grid in a single jump. Since 2026-12-09
+ * the shell collapses/expands the panel's own width over 300ms with the house
+ * easing (double-rAF gate on enter, inline width 0 on exit), so the streams
+ * resize smoothly in step with the drawer; the md+ exit unmounts on the width
+ * `transitionend` instead of the slide's `animationend`. Below md the overlay
+ * lifecycle (slide keyframes, animationend unmount) is untouched. The global
+ * prefers-reduced-motion kill switch (index.css) zeroes transition-duration,
+ * so the collapse degrades to a snap there.
  */
 export const DrawerShell: React.FC<DrawerShellProps> = ({
   isOpen,
@@ -32,6 +42,39 @@ export const DrawerShell: React.FC<DrawerShellProps> = ({
   // Closing = prop says closed, but we are still mounted to play the exit animation.
   const isClosing = !isOpen && isMounted;
 
+  // md+ split detection; SSR-safe (no window under renderToStaticMarkup).
+  const [mdUp, setMdUp] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches
+  );
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(min-width: 768px)');
+    const onChange = () => setMdUp(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  // Width-expansion gate for the md+ collapse: false on the first frame (the
+  // panel renders at width 0), true after two painted frames so the computed
+  // width change runs as a transition; reset on close so the exit collapses
+  // back to 0.
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => {
+    if (!mdUp) return;
+    if (!isOpen) {
+      setExpanded(false);
+      return;
+    }
+    let inner = 0;
+    const outer = requestAnimationFrame(() => {
+      inner = requestAnimationFrame(() => setExpanded(true));
+    });
+    return () => {
+      cancelAnimationFrame(outer);
+      cancelAnimationFrame(inner);
+    };
+  }, [mdUp, isOpen]);
+
   useEffect(() => {
     if (isOpen) setIsMounted(true);
   }, [isOpen]);
@@ -41,6 +84,7 @@ export const DrawerShell: React.FC<DrawerShellProps> = ({
   const isLeft = side === 'left';
   const enterClass = isLeft ? 'animate-slide-in-left' : 'animate-slide-in-right';
   const exitClass = isLeft ? 'animate-slide-out-left' : 'animate-slide-out-right';
+  const collapsed = mdUp && !expanded;
 
   return (
     <aside
@@ -48,16 +92,32 @@ export const DrawerShell: React.FC<DrawerShellProps> = ({
       className={[
         'fixed inset-0 z-40 md:relative md:inset-auto md:z-auto w-full',
         'bg-surface flex flex-col shrink-0 select-none overflow-hidden',
+        'md:transition-[width] md:duration-300 md:ease-[cubic-bezier(0.16,1,0.3,1)]',
         isLeft ? 'border-r border-line/80' : 'border-l border-line/80',
         isClosing ? exitClass : enterClass,
         className,
       ]
         .filter(Boolean)
         .join(' ')}
+      style={
+        collapsed
+          ? isLeft
+            ? { width: 0, borderRightWidth: 0 }
+            : { width: 0, borderLeftWidth: 0 }
+          : undefined
+      }
       onAnimationEnd={(e) => {
         // Only this shell's own exit animation ends the lifecycle; ignore
-        // animations bubbling up from drawer content.
+        // animations bubbling up from drawer content. At md+ the width
+        // collapse owns the exit, so the slide keyframe must not cut it.
         if (!isClosing || e.target !== e.currentTarget) return;
+        if (mdUp) return;
+        setIsMounted(false);
+      }}
+      onTransitionEnd={(e) => {
+        // md+ exit: the width collapse ending is what unmounts the panel.
+        if (e.propertyName !== 'width' || !isClosing || !mdUp) return;
+        if (e.target !== e.currentTarget) return;
         setIsMounted(false);
       }}
     >
