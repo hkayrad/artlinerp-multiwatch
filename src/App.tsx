@@ -3,6 +3,7 @@ import { ALL_CONFIG_STREAMS, StreamItem } from './config/siteConfig';
 import { fetchStreamers } from './services/streamerService';
 import { useMultiwatch } from './hooks/useMultiwatch';
 import { useAppRoute } from './hooks/useAppRoute';
+import { useServerStatus } from './hooks/useServerStatus';
 import { NavRail } from './components/NavRail';
 import { Toolbar } from './components/Toolbar';
 import { RosterDrawer } from './components/RosterDrawer';
@@ -148,6 +149,10 @@ export const App: React.FC = () => {
     setToast,
   ]);
 
+  // Game-server status for the rail chips — fetch-once on mount, null until
+  // data arrives (see useServerStatus).
+  const serverStatuses = useServerStatus();
+
   return (
     <div className="flex flex-col md:flex-row h-[100dvh] w-screen overflow-hidden bg-page text-slate-100">
       {/* Nav rail — global navigation on every route (desktop rail, mobile
@@ -157,6 +162,7 @@ export const App: React.FC = () => {
         onNavigateRoute={navigate}
         onToggleRoster={() => setIsRosterOpen(prev => !prev)}
         onOpenSuggestChannel={() => setIsSuggestModalOpen(true)}
+        serverStatuses={serverStatuses}
       >
         {/* Multiwatch workspace controls ride in the rail (2026-12-08:
             merged with the main sidebar). They stay mounted through the

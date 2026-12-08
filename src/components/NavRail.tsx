@@ -4,12 +4,18 @@ import { siteConfig } from '../config/siteConfig';
 import { AppRoute } from '../hooks/useAppRoute';
 import { RailOverflowMenu } from './RailOverflowMenu';
 import { Tooltip } from './ui/Tooltip';
+import { VILLAGE_META } from '../utils/villageMeta';
+import { SERVER_IDS, ServerStatusMap } from '../services/serverStatus';
 
 interface NavRailProps {
   activeRoute: AppRoute;
   onNavigateRoute: (route: AppRoute) => void;
   onToggleRoster: () => void;
   onOpenSuggestChannel: () => void;
+  /** Live game-server status per village (ozet API via api/ozet.php). One
+   *  chip renders per server present; the whole block hides until data
+   *  arrives (null = loading or failed — no placeholder, no polling). */
+  serverStatuses?: ServerStatusMap | null;
   /** Workspace controls (the multiwatch Toolbar), rendered between the route
    *  buttons and the overflow trigger; App passes them on multiwatch and
    *  keeps them mounted through the fly-out window after leaving (2026-12-09). */
@@ -57,6 +63,7 @@ export const NavRail: React.FC<NavRailProps> = ({
   onNavigateRoute,
   onToggleRoster,
   onOpenSuggestChannel,
+  serverStatuses,
   children,
 }) => {
   const [isOverflowOpen, setIsOverflowOpen] = useState(false);
@@ -106,6 +113,40 @@ export const NavRail: React.FC<NavRailProps> = ({
           />
         </span>
       </button>
+
+      {/* Server status (feat/server-status): one chip per village with live
+          ozet data — village-tinted chip, green/red open-state dot, mono
+          player count; the Tooltip carries the full Turkish text. Hidden
+          entirely until the API responds (no placeholder; fetch-once on
+          load, no polling — refresh on reload). Stacks below the brand at
+          md+ and sits inline after it in the mobile top bar. */}
+      {serverStatuses && (
+        <span className="flex flex-col items-center gap-1 shrink-0">
+          {SERVER_IDS.map(id => {
+            const status = serverStatuses[id];
+            if (!status) return null;
+            const meta = VILLAGE_META[id];
+            const label = `${meta.label} — ${status.acik ? 'Açık' : 'Kapalı'} · ${status.oyuncu} oyuncu`;
+            return (
+              <Tooltip key={id} label={label}>
+                <span
+                  role="img"
+                  aria-label={label}
+                  className={`flex h-5 w-10 items-center justify-center gap-1 rounded-md border ${meta.chipClass ?? ''}`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${status.acik ? 'bg-emerald-400' : 'bg-red-400'}`}
+                  />
+                  <span className="font-mono text-[10px] font-bold leading-none text-slate-200">
+                    {status.oyuncu}
+                  </span>
+                </span>
+              </Tooltip>
+            );
+          })}
+        </span>
+      )}
 
       {/* Routes */}
       {ROUTES.map(({ route, label, Icon }) => {

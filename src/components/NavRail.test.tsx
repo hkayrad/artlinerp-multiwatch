@@ -145,4 +145,47 @@ describe('NavRail', () => {
     expect(spacers[1]).toContain('RAIL-SLOT');
     expect(spacers[2]).toContain('Diğer seçenekler ve kısayollar');
   });
+
+  it('hides the server-status chips until ozet data arrives', () => {
+    // No prop, or null (loading/failed): no chip markup at all — the rail
+    // shows no placeholder (user decision 2026-12-09: hide, don't guess).
+    const withoutProp = renderRail();
+    expect(withoutProp).not.toContain('oyuncu');
+
+    const withNull = renderRail({ serverStatuses: null });
+    expect(withNull).not.toContain('oyuncu');
+  });
+
+  it('renders one village chip per server with open dot, mono count, and full tooltip text', () => {
+    const html = renderRail({
+      serverStatuses: {
+        konoha: { acik: true, oyuncu: 12 },
+        suna: { acik: false, oyuncu: 0 },
+      },
+    });
+
+    // Full Turkish text rides the instant tooltip + the mirrored aria-label.
+    expect(html).toContain('Konoha — Açık · 12 oyuncu');
+    expect(html).toContain('Suna — Kapalı · 0 oyuncu');
+    // Open = green dot, closed = red dot; counts render as mono numerals.
+    expect(html.split('bg-emerald-400').length - 1).toBe(1);
+    expect(html.split('bg-red-400').length - 1).toBe(1);
+    expect(html).toContain('>12<');
+    expect(html).toContain('>0<');
+    // Placement: the chip block sits between the brand and the route
+    // buttons — below the brand lockup, above the routes.
+    const brandIdx = html.indexOf(siteConfig.serverName);
+    const chipIdx = html.indexOf('Konoha —');
+    const routesIdx = html.indexOf('aria-label="Yayınlar"');
+    expect(chipIdx).toBeGreaterThan(brandIdx);
+    expect(chipIdx).toBeLessThan(routesIdx);
+  });
+
+  it('renders a chip only for servers present in the map', () => {
+    const html = renderRail({ serverStatuses: { konoha: { acik: false, oyuncu: 3 } } });
+    expect(html).toContain('Konoha — Kapalı · 3 oyuncu');
+    expect(html).not.toContain('Suna —');
+    expect(html.split('bg-red-400').length - 1).toBe(1);
+    expect(html.split('bg-emerald-400').length - 1).toBe(0);
+  });
 });
