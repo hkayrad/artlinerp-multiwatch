@@ -44,17 +44,22 @@ function buttonTag(html: string, needle: string) {
 }
 
 describe('NavRail', () => {
-  it('renders the brand as a multiwatch-navigation button with the server logo', () => {
+  it('renders the brand as a multiwatch-navigation button with the vertical Artline × HKD lockup', () => {
     const html = renderRail();
 
-    // Brand = serverLogo button → multiwatch (spec §3.1); the title is the
-    // markup-observable half of the navigation contract. 32px logo inside a
-    // 40×40 hit area.
+    // Brand = vertical lockup button → multiwatch (spec §3.1, 2026-12-08):
+    // the server mark stacked over the creator mark inside the 40×40 hit
+    // area; the title is the markup-observable half of the navigation
+    // contract.
     expect(html).toContain(`title="${siteConfig.serverName} — Yayınlara dön"`);
     expect(html).toContain(`src="${siteConfig.serverLogo}"`);
     expect(html).toContain(`alt="${siteConfig.serverName}"`);
+    expect(html).toContain(`src="${siteConfig.creatorLogo}"`);
+    expect(html).toContain(`alt="${siteConfig.creatorName}"`);
     const brand = buttonTag(html, siteConfig.serverName);
     expect(brand).toContain('h-10 w-10');
+    // Vertical stack — not the horizontal hero lockup.
+    expect(brand).toContain('flex-col');
   });
 
   it('renders both route buttons with Turkish tooltips', () => {

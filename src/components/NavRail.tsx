@@ -53,7 +53,9 @@ export const NavRail: React.FC<NavRailProps> = ({
       aria-label="Site gezinmesi"
       className="h-12 md:h-full w-full md:w-14 shrink-0 bg-surface border-b md:border-b-0 md:border-r border-line flex flex-row md:flex-col items-center gap-1 px-2 md:px-0 md:py-2 select-none"
     >
-      {/* Brand — server logo, navigates to multiwatch */}
+      {/* Brand — vertical Artline × HKD lockup (2026-12-08): the server mark
+          stacked over the creator mark, navigates to multiwatch. The stack
+          replaces the single-logo mark the spec originally pinned (§3.1). */}
       <button
         type="button"
         onClick={() => onNavigateRoute('multiwatch')}
@@ -61,17 +63,30 @@ export const NavRail: React.FC<NavRailProps> = ({
         aria-label={siteConfig.serverName}
         className="h-10 w-10 shrink-0 flex items-center justify-center rounded-lg hover:bg-raised transition-colors duration-150"
       >
-        <img
-          src={siteConfig.serverLogo}
-          alt={siteConfig.serverName}
-          width={32}
-          height={32}
-          decoding="async"
-          className="w-8 h-8 object-contain rounded-lg"
-          onError={(e) => {
-            (e.target as HTMLElement).style.display = 'none';
-          }}
-        />
+        <span className="flex flex-col items-center gap-0.5">
+          <img
+            src={siteConfig.serverLogo}
+            alt={siteConfig.serverName}
+            width={20}
+            height={20}
+            decoding="async"
+            className="w-5 h-5 object-contain rounded-md"
+            onError={(e) => {
+              (e.target as HTMLElement).style.display = 'none';
+            }}
+          />
+          <img
+            src={siteConfig.creatorLogo}
+            alt={siteConfig.creatorName}
+            width={16}
+            height={16}
+            decoding="async"
+            className="w-4 h-4 object-contain"
+            onError={(e) => {
+              (e.target as HTMLElement).style.display = 'none';
+            }}
+          />
+        </span>
       </button>
 
       {/* Routes */}
