@@ -10,14 +10,14 @@ import type { LiveStatusInfo } from '../services/streamStatus';
  * docs/ui-redesign.md §6.2, ticket #8).
  *
  * WHY these pins: the tile's five secondary actions (move prev/next, focus,
- * reload, fullscreen, remove) move into a top-anchored hover overlay,
- * because hover state cannot survive the pointer crossing the raw
- * cross-origin embed — the overlay must hug the bar, not float over the
- * video. The persistent bar keeps identity + mute/solo (never swallowed by
- * iframes) plus the §1 feature-parity items (slot badge, viewers, roleTag,
- * bar title). The overlay stays mounted-but-invisible (group-hover) so
- * hidden controls never sit in the tab order, and it must not interfere
- * with drag reordering.
+ * reload, fullscreen, remove) live in a floating hover-overlay card group
+ * anchored directly above the bottom scrim bar, because hover state cannot
+ * survive the pointer crossing the raw cross-origin embed — the overlay
+ * must hug the bar, not float mid-video. The persistent bar keeps identity +
+ * mute/solo (never swallowed by iframes) plus the §1 feature-parity items
+ * (slot badge, viewers, roleTag, bar title). The overlay stays
+ * mounted-but-invisible (group-hover) so hidden controls never sit in the
+ * tab order, and it must not interfere with drag reordering.
  */
 
 type PlayerProps = ComponentProps<typeof StreamPlayer>;
@@ -84,6 +84,10 @@ describe('StreamPlayer slim bar (persistent controls)', () => {
     expect(liveDot).toContain('Canlı yayında');
     const barTag = html.match(/<div[^>]*h-8[^>]*>/)?.[0];
     expect(barTag).toContain('title="Jonin Chuunin Exam"');
+    // Ticket 4: the bar is the bottom scrim — absolutely positioned at the
+    // tile bottom, gradient over the full-bleed video (§3.2).
+    expect(barTag).toContain('absolute bottom-0');
+    expect(barTag).toContain('bg-gradient-to-t');
 
     // Mute tooltip carries the Kick reload limitation verbatim (muted state).
     const mutedHtml = renderPlayer({ liveStatus, isMuted: true });
@@ -134,7 +138,7 @@ describe('StreamPlayer slim bar (persistent controls)', () => {
 });
 
 describe('StreamPlayer hover overlay (secondary actions)', () => {
-  it('mounts the overlay top-anchored and invisible by default, on a group root', () => {
+  it('mounts the overlay bottom-anchored above the scrim bar, invisible by default, on a group root', () => {
     const html = renderPlayer();
 
     // Tile root carries the group marker for group-hover.
@@ -142,13 +146,14 @@ describe('StreamPlayer hover overlay (secondary actions)', () => {
     expect(rootTag).toContain('stream-tile');
     expect(rootTag).toContain('group');
 
-    // Overlay hugs the top of the video region, hidden until hover (invisible
-    // also removes the buttons from the tab order while hidden).
+    // Overlay hugs the bottom scrim bar (ticket 4 moved the bar to the tile
+    // bottom), hidden until hover (invisible also removes the buttons from
+    // the tab order while hidden).
     const tag = overlayTag(html);
     expect(tag).toBeTruthy();
     expect(tag).toContain('invisible');
     expect(tag).toContain('group-hover:visible');
-    expect(tag).toContain('top-0');
+    expect(tag).toContain('bottom-10');
     expect(tag).toContain('inset-x-0');
   });
 

@@ -194,7 +194,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
           const sourceId = e.dataTransfer.getData('text/plain');
           onDropTile?.(stream.id, sourceId);
         }}
-        className={`flex flex-col w-full h-full min-h-0 bg-page overflow-hidden transition-all duration-150 ${
+        className={`relative flex flex-col w-full h-full min-h-0 bg-page overflow-hidden transition-all duration-150 ${
           isSingleStream
             ? 'border-0 rounded-none shadow-none'
             : `border rounded-xl shadow-lg ${
@@ -208,7 +208,12 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
               }`
         } ${isDraggingSelf ? 'opacity-60 scale-[0.99]' : ''}`}
       >
-        {/* Always-visible Slim Control Bar (never swallowed by cross-origin iframes) */}
+        {/* Persistent Slim Bottom Bar — gradient scrim (spec §3.2, ticket 4):
+            32px identity + live dot + platform chip + mute/solo floating over
+            the video bottom. Absolute + z-20 keeps it above the cross-origin
+            embed — never swallowed by it; DOM-first order keeps the bar's
+            markup ahead of the video region for the pin separation logic.
+            Drag handle + click-to-focus live here. */}
         <div
           draggable={canDrag}
           onDragStart={(e) => {
@@ -220,7 +225,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
           onDragEnd={() => onDragEndTile?.()}
           onClick={() => canFocus && onFocus?.(stream.id)}
           title={liveStatus?.title || stream.name || stream.channel}
-          className={`h-8 px-2 bg-surface border-b border-line/80 flex items-center justify-between gap-2 shrink-0 select-none ${
+          className={`absolute bottom-0 inset-x-0 z-20 h-8 px-2 bg-gradient-to-t from-black/70 via-black/30 to-transparent flex items-center justify-between gap-2 select-none ${
             canDrag
               ? 'cursor-grab active:cursor-grabbing'
               : canFocus
@@ -316,7 +321,8 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
           </div>
         </div>
 
-        {/* Full-bleed Video Embed (fits exact remaining cell height so bottom player controls are never clipped) */}
+        {/* Full-bleed Video Embed — the scrim bar is out of flow, so this
+            fills the whole tile and the video runs under the bottom gradient. */}
         <div
           className={`relative flex-1 w-full min-h-0 bg-page overflow-hidden ${
             isAnyDragging && !isDraggingSelf ? 'pointer-events-none' : ''
@@ -347,13 +353,15 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
             </div>
           )}
 
-          {/* Hover overlay: secondary actions (move/focus/reload/fullscreen/remove).
-              Top-anchored next to the bar because hover state does not survive the
-              pointer crossing the raw cross-origin iframe; invisible (not
-              unmounted) keeps hidden buttons out of the tab order, and it is
-              suppressed while any drag is active so reorder stays undisturbed. */}
+          {/* Hover overlay: secondary actions (move/focus/reload/fullscreen/remove)
+              as a floating card group anchored directly above the bottom scrim
+              bar (ticket 4) because hover state does not survive the pointer
+              crossing the raw cross-origin iframe — hugging the bar keeps the
+              pointer path off the embed. Invisible (not unmounted) keeps hidden
+              buttons out of the tab order, and it is suppressed while any drag
+              is active so reorder stays undisturbed. */}
           <div
-            className={`absolute top-0 inset-x-0 z-10 flex flex-wrap items-center justify-end gap-1 px-2 py-1 bg-surface/95 border-b border-line/80 ${
+            className={`absolute inset-x-0 bottom-10 z-10 flex flex-wrap items-center justify-center gap-1.5 px-2 ${
               isAnyDragging ? 'invisible' : 'invisible group-hover:visible'
             }`}
           >
