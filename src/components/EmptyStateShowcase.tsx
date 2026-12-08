@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Play, Radio, Sparkles, Users, Plus } from 'lucide-react';
 import { Platform, StreamItem, siteConfig } from '../config/siteConfig';
 import { LiveStatusInfo } from '../services/streamStatus';
 import { VillagePresetMode } from '../hooks/useMultiwatch';
-import { parseChannelInput, sortStreamsLiveFirst } from '../utils/streamUtils';
+import { sortStreamsLiveFirst } from '../utils/streamUtils';
 import { VILLAGE_META } from '../utils/villageMeta';
 import { OptimizedImage } from './OptimizedImage';
 import { KonohaEmblem, SunaEmblem, VillageEmblem } from './VillageEmblems';
@@ -12,6 +12,11 @@ interface EmptyStateShowcaseProps {
   rosterStreams: StreamItem[];
   statuses: Record<string, LiveStatusInfo>;
   isStatusLoading: boolean;
+  quickInput: string;
+  onQuickInputChange: (value: string) => void;
+  quickPlatform: Platform;
+  onToggleQuickPlatform: () => void;
+  onQuickAdd: (e: React.FormEvent) => void;
   onAddStream: (stream: Omit<StreamItem, 'id'>) => void;
   onAddMultipleStreams: (streams: StreamItem[]) => void;
   onLoadVillage: (villageId: 'konoha' | 'suna' | 'all', mode?: VillagePresetMode) => void;
@@ -23,20 +28,26 @@ interface EmptyStateShowcaseProps {
  * "Şu Anda Canlı Yayında" empty-state showcase: live roster grid,
  * quick custom-channel add bar, and village preset actions.
  * Rendered by StreamGrid when no streams are active.
+ *
+ * The quick-add form is fully controlled by StreamGrid so the input text and
+ * platform selection persist across empty→grid→empty transitions (StreamGrid
+ * stays mounted while App renders it unconditionally).
  */
 export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
   rosterStreams,
   statuses,
   isStatusLoading,
+  quickInput,
+  onQuickInputChange,
+  quickPlatform,
+  onToggleQuickPlatform,
+  onQuickAdd,
   onAddStream,
   onAddMultipleStreams,
   onLoadVillage,
   onOpenSuggestChannel,
   onOpenRoster,
 }) => {
-  const [quickInput, setQuickInput] = useState('');
-  const [quickPlatform, setQuickPlatform] = useState<Platform>('kick');
-
   const konohaStreams = rosterStreams.filter(s => s.village === 'konoha');
   const sunaStreams = rosterStreams.filter(s => s.village === 'suna');
   const onlineStreams = sortStreamsLiveFirst(
@@ -45,20 +56,6 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
   );
   const konohaLiveCount = konohaStreams.filter(s => statuses[s.id]?.isLive).length;
   const sunaLiveCount = sunaStreams.filter(s => statuses[s.id]?.isLive).length;
-
-  const handleQuickAdd = (e: React.FormEvent) => {
-    e.preventDefault();
-    const parsed = parseChannelInput(quickInput, quickPlatform);
-    if (!parsed.channel) return;
-    onAddStream({
-      name: parsed.channel,
-      channel: parsed.channel,
-      platform: parsed.platform,
-      village: 'diger',
-      roleTag: 'Özel Kanal',
-    });
-    setQuickInput('');
-  };
 
   return (
     <div className="flex-1 h-full overflow-y-auto p-4 sm:p-6 lg:p-8 select-none">
@@ -255,12 +252,12 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
         {/* Quick Custom Channel Bar + Village Actions */}
         <div className="space-y-4 pt-4 border-t border-line/70">
           <form
-            onSubmit={handleQuickAdd}
+            onSubmit={onQuickAdd}
             className="flex flex-wrap sm:flex-nowrap items-center gap-2 p-2.5 rounded-xl bg-surface border border-line/80"
           >
             <button
               type="button"
-              onClick={() => setQuickPlatform(prev => (prev === 'kick' ? 'twitch' : 'kick'))}
+              onClick={onToggleQuickPlatform}
               className={`px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold uppercase shrink-0 transition-colors ${
                 quickPlatform === 'kick'
                   ? 'bg-kick text-black'
@@ -273,7 +270,7 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
             <input
               type="text"
               value={quickInput}
-              onChange={e => setQuickInput(e.target.value)}
+              onChange={e => onQuickInputChange(e.target.value)}
               placeholder="Özel kanal ekle: kick.com/kanal, twitch.tv/kanal veya @kullanici"
               className="flex-1 min-w-[180px] px-3 py-1.5 rounded-lg bg-page border border-line/80 focus:border-orange-500 text-xs text-slate-100 placeholder-slate-500 outline-none transition-colors"
             />

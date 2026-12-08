@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { StreamItem } from '../config/siteConfig';
+import { Platform, StreamItem } from '../config/siteConfig';
 import { LiveStatusInfo } from '../services/streamStatus';
 import { VillagePresetMode } from '../hooks/useMultiwatch';
-import { getTheatreLayoutConfig } from '../utils/streamUtils';
+import { getTheatreLayoutConfig, parseChannelInput } from '../utils/streamUtils';
 import { StreamPlayer } from './StreamPlayer';
 import { EmptyStateShowcase } from './EmptyStateShowcase';
 
@@ -53,6 +53,8 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
 }) => {
   const [draggingStreamId, setDraggingStreamId] = useState<string | null>(null);
   const [dragOverStreamId, setDragOverStreamId] = useState<string | null>(null);
+  const [quickInput, setQuickInput] = useState('');
+  const [quickPlatform, setQuickPlatform] = useState<Platform>('kick');
   const gridWrapperRef = useRef<HTMLDivElement>(null);
   const [containerSize, setContainerSize] = useState<{ width: number; height: number }>(() => ({
     width: typeof window !== 'undefined' ? window.innerWidth : 1280,
@@ -82,6 +84,20 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
     return () => observer.disconnect();
   }, [hasStreams]);
 
+  const handleQuickAdd = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsed = parseChannelInput(quickInput, quickPlatform);
+    if (!parsed.channel) return;
+    onAddStream({
+      name: parsed.channel,
+      channel: parsed.channel,
+      platform: parsed.platform,
+      village: 'diger',
+      roleTag: 'Özel Kanal',
+    });
+    setQuickInput('');
+  };
+
   // Empty State: Live Showcase & Smart Presets
   if (streams.length === 0) {
     return (
@@ -94,6 +110,11 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
         onLoadVillage={onLoadVillage}
         onOpenSuggestChannel={onOpenSuggestChannel}
         onOpenRoster={onOpenRoster}
+        quickInput={quickInput}
+        onQuickInputChange={setQuickInput}
+        quickPlatform={quickPlatform}
+        onToggleQuickPlatform={() => setQuickPlatform(prev => (prev === 'kick' ? 'twitch' : 'kick'))}
+        onQuickAdd={handleQuickAdd}
       />
     );
   }
