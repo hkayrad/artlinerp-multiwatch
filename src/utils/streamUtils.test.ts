@@ -192,7 +192,7 @@ describe('streamUtils', () => {
     it('stacks vertically on narrow widths', () => {
       const cfg = getTheatreLayoutConfig(9, 480);
       expect(cfg.mode).toBe('stack');
-      expect(cfg.gridTemplateColumns).toBe('minmax(0, 1fr)');
+      expect(cfg.colsClass).toBe('grid-cols-1');
     });
 
     it('uses 1 right column with sticky split on medium widths even for 9 streams', () => {
@@ -208,7 +208,7 @@ describe('streamUtils', () => {
       expect(cfg.mode).toBe('split');
       expect(cfg.secCols).toBe(2);
       expect(cfg.secRows).toBe(4);
-      expect(cfg.gridTemplateColumns).toBe('minmax(0, 2.8fr) minmax(0, 1fr) minmax(0, 1fr)');
+      expect(cfg.colsClass).toBe('grid-cols-[minmax(0,2.8fr)_minmax(0,1fr)_minmax(0,1fr)]');
       expect(cfg.gridTemplateRows).toBe('repeat(4, minmax(175px, 1fr))');
     });
 

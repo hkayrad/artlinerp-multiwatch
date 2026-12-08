@@ -201,12 +201,18 @@ export interface TheatreLayoutConfig {
   mode: 'stack' | 'split';
   secCols: 1 | 2;
   secRows: number;
-  gridTemplateColumns: string;
+  /**
+   * Column tracks are a fixed variant set, so they are static Tailwind
+   * classes (spec §6.2: computed classes where possible). Row tracks
+   * (`repeat(secRows, …)`) depend on the stream count — genuinely dynamic —
+   * so they stay in `gridTemplateRows` for inline consumption.
+   */
+  colsClass: string;
   gridTemplateRows?: string;
 }
 
 /**
- * Computes responsive CSS Grid tracks for Theatre mode from stream count and measured canvas width.
+ * Computes the responsive Theatre mode layout from stream count and measured canvas width.
  */
 export function getTheatreLayoutConfig(
   count: number,
@@ -219,7 +225,7 @@ export function getTheatreLayoutConfig(
       mode: 'stack',
       secCols: 1,
       secRows: secCount,
-      gridTemplateColumns: 'minmax(0, 1fr)',
+      colsClass: 'grid-cols-1',
     };
   }
 
@@ -230,10 +236,10 @@ export function getTheatreLayoutConfig(
     mode: 'split',
     secCols,
     secRows,
-    gridTemplateColumns:
+    colsClass:
       secCols === 2
-        ? 'minmax(0, 2.8fr) minmax(0, 1fr) minmax(0, 1fr)'
-        : 'minmax(0, 2fr) minmax(0, 1fr)',
+        ? 'grid-cols-[minmax(0,2.8fr)_minmax(0,1fr)_minmax(0,1fr)]'
+        : 'grid-cols-[minmax(0,2fr)_minmax(0,1fr)]',
     gridTemplateRows: `repeat(${secRows}, minmax(175px, 1fr))`,
   };
 }
