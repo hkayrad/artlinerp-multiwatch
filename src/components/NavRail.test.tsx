@@ -1,0 +1,105 @@
+import { describe, it, expect } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import type { ComponentProps } from 'react';
+import { NavRail } from './NavRail';
+import { siteConfig } from '../config/siteConfig';
+
+/**
+ * Characterization of the nav rail (spec: docs/redesign-from-scratch.md
+ * §3.1, ticket 1 of the ground-up redesign).
+ *
+ * WHY these seams: the rail replaces the old top bar's navigation on every
+ * route — brand → multiwatch, the two route buttons with their active
+ * state, and the overflow trigger — and adapts to a slim horizontal top bar
+ * below md. Server-rendered markup is the only observable surface without
+ * jsdom, so these pins cover what it can show: the brand's navigation
+ * target, the route buttons' tooltips and orange-family active tint, the
+ * overflow trigger contract on every route (including admin, where no
+ * route button is active), and the mobile top-bar structural classes. The
+ * popover's contents are pinned by RailOverflowMenu.test.tsx.
+ */
+
+type RailProps = ComponentProps<typeof NavRail>;
+
+const noop = () => {};
+
+function renderRail(overrides: Partial<RailProps> = {}) {
+  const props: RailProps = {
+    activeRoute: 'multiwatch',
+    onNavigateRoute: noop,
+    onOpenSuggestChannel: noop,
+    ...overrides,
+  };
+  return renderToStaticMarkup(<NavRail {...props} />);
+}
+
+/** The first button element (tag + content) whose markup contains `needle`. */
+function buttonTag(html: string, needle: string) {
+  const tags = html.match(/<button[^>]*>[\s\S]*?<\/button>/g) ?? [];
+  return tags.find(t => t.includes(needle)) ?? '';
+}
+
+describe('NavRail', () => {
+  it('renders the brand as a multiwatch-navigation button with the server logo', () => {
+    const html = renderRail();
+
+    // Brand = serverLogo button → multiwatch (spec §3.1); the title is the
+    // markup-observable half of the navigation contract. 32px logo inside a
+    // 40×40 hit area.
+    expect(html).toContain(`title="${siteConfig.serverName} — Yayınlara dön"`);
+    expect(html).toContain(`src="${siteConfig.serverLogo}"`);
+    expect(html).toContain(`alt="${siteConfig.serverName}"`);
+    const brand = buttonTag(html, siteConfig.serverName);
+    expect(brand).toContain('h-10 w-10');
+  });
+
+  it('renders both route buttons with Turkish tooltips', () => {
+    const html = renderRail();
+
+    expect(html).toContain('title="Yayınlar"');
+    expect(html).toContain('title="Fanart"');
+    // 40×40 hit area, icon buttons.
+    const yayinlar = buttonTag(html, 'title="Yayınlar"');
+    expect(yayinlar).toContain('h-10 w-10');
+  });
+
+  it('tints the active route orange-family and leaves the other muted', () => {
+    const multiwatch = renderRail({ activeRoute: 'multiwatch' });
+    const activeYayinlar = buttonTag(multiwatch, 'title="Yayınlar"');
+    expect(activeYayinlar).toContain('bg-orange-500/15 text-orange-400');
+    const inactiveFanart = buttonTag(multiwatch, 'title="Fanart"');
+    expect(inactiveFanart).not.toContain('bg-orange-500/15');
+
+    const fanart = renderRail({ activeRoute: 'fanart' });
+    expect(buttonTag(fanart, 'title="Fanart"')).toContain('bg-orange-500/15 text-orange-400');
+    expect(buttonTag(fanart, 'title="Yayınlar"')).not.toContain('bg-orange-500/15');
+  });
+
+  it('mounts the overflow trigger on every route — including admin, where no route button is active', () => {
+    for (const route of ['multiwatch', 'fanart', 'admin'] as const) {
+      const html = renderRail({ activeRoute: route });
+      expect(html).toContain('Diğer seçenekler ve kısayollar');
+      expect(html).toContain('aria-expanded="false"');
+    }
+
+    // Admin is a hidden route with no rail button: neither route renders the
+    // active tint there.
+    const admin = renderRail({ activeRoute: 'admin' });
+    expect(buttonTag(admin, 'title="Yayınlar"')).not.toContain('bg-orange-500/15');
+    expect(buttonTag(admin, 'title="Fanart"')).not.toContain('bg-orange-500/15');
+  });
+
+  it('keeps the mobile top-bar adaptation: 48px row that becomes a 56px column at md+', () => {
+    const html = renderRail();
+
+    // Mobile (<768px): slim horizontal top bar carrying the same contents.
+    expect(html).toContain('h-12');
+    expect(html).toContain('flex-row');
+    // Desktop: slim vertical rail on the left edge.
+    expect(html).toContain('md:w-14');
+    expect(html).toContain('md:flex-col');
+    // The popover panel is closed by default; its contents are pinned by
+    // RailOverflowMenu.test.tsx.
+    expect(html).not.toContain('Kadroya Kanal Öner');
+  });
+});

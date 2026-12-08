@@ -3,6 +3,7 @@ import { ALL_CONFIG_STREAMS, StreamItem } from './config/siteConfig';
 import { fetchStreamers } from './services/streamerService';
 import { useMultiwatch } from './hooks/useMultiwatch';
 import { useAppRoute } from './hooks/useAppRoute';
+import { NavRail } from './components/NavRail';
 import { Header } from './components/Header';
 import { RosterDrawer } from './components/RosterDrawer';
 import { StreamGrid } from './components/StreamGrid';
@@ -144,7 +145,15 @@ export const App: React.FC = () => {
   ]);
 
   return (
-    <div className="flex flex-col h-[100dvh] w-screen overflow-hidden bg-page text-slate-100">
+    <div className="flex flex-col md:flex-row h-[100dvh] w-screen overflow-hidden bg-page text-slate-100">
+      {/* Nav rail — global navigation on every route (desktop rail, mobile
+          top bar); replaces the old top bar's nav duties. */}
+      <NavRail
+        activeRoute={route}
+        onNavigateRoute={navigate}
+        onOpenSuggestChannel={() => setIsSuggestModalOpen(true)}
+      />
+
       {route === 'admin' ? (
         <AdminPage
           rosterStreams={rosterStreams}
@@ -153,34 +162,34 @@ export const App: React.FC = () => {
           onNotify={setToast}
         />
       ) : (
-        <>
-          {/* Slim Top Command Bar */}
-          <Header
-            activeRoute={route}
-            onNavigateRoute={navigate}
-            activeVillage={activeVillage}
-            streams={streams}
-            allConfigStreams={rosterStreams}
-            statuses={statuses}
-            isStatusLoading={isStatusLoading}
-            layoutMode={layoutMode}
-            isChatOpen={isChatOpen}
-            isRosterOpen={isRosterOpen}
-            isAllMuted={isAllMuted}
-            onRefreshStatuses={refreshStatuses}
-            onSelectVillage={selectVillage}
-            onAddStream={addStream}
-            onRemoveStream={removeStream}
-            onAddMultipleStreams={addMultipleStreams}
-            onChangeLayout={setLayoutMode}
-            onMuteAll={muteAll}
-            onUnmuteAll={unmuteAll}
-            onClearAll={clearAllStreams}
-            onToggleChat={() => setIsChatOpen(prev => !prev)}
-            onToggleRoster={() => setIsRosterOpen(prev => !prev)}
-            onShareLink={shareLink}
-            onOpenSuggestChannel={() => setIsSuggestModalOpen(true)}
-          />
+        <div className="flex-1 min-h-0 min-w-0 flex flex-col">
+          {/* Multiwatch workspace bar — transitional: ticket 2 moves these
+              controls to the Toolbar and deletes Header. */}
+          {route === 'multiwatch' && (
+            <Header
+              activeVillage={activeVillage}
+              streams={streams}
+              allConfigStreams={rosterStreams}
+              statuses={statuses}
+              isStatusLoading={isStatusLoading}
+              layoutMode={layoutMode}
+              isChatOpen={isChatOpen}
+              isRosterOpen={isRosterOpen}
+              isAllMuted={isAllMuted}
+              onRefreshStatuses={refreshStatuses}
+              onSelectVillage={selectVillage}
+              onAddStream={addStream}
+              onRemoveStream={removeStream}
+              onAddMultipleStreams={addMultipleStreams}
+              onChangeLayout={setLayoutMode}
+              onMuteAll={muteAll}
+              onUnmuteAll={unmuteAll}
+              onClearAll={clearAllStreams}
+              onToggleChat={() => setIsChatOpen(prev => !prev)}
+              onToggleRoster={() => setIsRosterOpen(prev => !prev)}
+              onShareLink={shareLink}
+            />
+          )}
 
           {/* Main Workspace */}
           {route === 'multiwatch' ? (
@@ -239,21 +248,22 @@ export const App: React.FC = () => {
           ) : (
             <FanartPage onNotify={setToast} />
           )}
-
-          <ChannelSuggestModal
-            isOpen={isSuggestModalOpen}
-            onClose={() => setIsSuggestModalOpen(false)}
-            onSubmitted={(suggestion) => {
-              setIsSuggestModalOpen(false);
-              setToast({
-                id: `suggest-${Date.now()}`,
-                type: 'success',
-                message: `"${suggestion.name}" (@${suggestion.channel}) öneriniz alındı! Yönetici onayından sonra kadroya eklenecektir.`,
-              });
-            }}
-          />
-        </>
+        </div>
       )}
+
+      {/* Channel suggest — reachable from the rail overflow on every route */}
+      <ChannelSuggestModal
+        isOpen={isSuggestModalOpen}
+        onClose={() => setIsSuggestModalOpen(false)}
+        onSubmitted={(suggestion) => {
+          setIsSuggestModalOpen(false);
+          setToast({
+            id: `suggest-${Date.now()}`,
+            type: 'success',
+            message: `"${suggestion.name}" (@${suggestion.channel}) öneriniz alındı! Yönetici onayından sonra kadroya eklenecektir.`,
+          });
+        }}
+      />
 
       {/* Notifications */}
       <Toast toast={toast} onClose={closeToast} />

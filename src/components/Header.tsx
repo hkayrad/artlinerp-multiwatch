@@ -9,22 +9,16 @@ import {
   VolumeX,
   Trash2,
   ChevronDown,
-  Tv,
-  Image as ImageIcon,
 } from 'lucide-react';
-import { StreamItem, siteConfig } from '../config/siteConfig';
+import { StreamItem } from '../config/siteConfig';
 import { LiveStatusInfo } from '../services/streamStatus';
 import { VillagePresetMode } from '../hooks/useMultiwatch';
-import { AppRoute } from '../hooks/useAppRoute';
 import { LayoutMode } from './StreamGrid';
 import { VILLAGE_META } from '../utils/villageMeta';
 import { KonohaEmblem, SunaEmblem, AllVillagesEmblem } from './VillageEmblems';
 import { LiveQuickSwitch } from './LiveQuickSwitch';
-import { HeaderOverflowMenu } from './HeaderOverflowMenu';
 
 interface HeaderProps {
-  activeRoute: AppRoute;
-  onNavigateRoute: (route: AppRoute) => void;
   activeVillage: 'konoha' | 'suna' | 'all' | 'custom';
   streams: StreamItem[];
   allConfigStreams: StreamItem[];
@@ -46,12 +40,16 @@ interface HeaderProps {
   onToggleChat: () => void;
   onToggleRoster: () => void;
   onShareLink: () => void;
-  onOpenSuggestChannel: () => void;
 }
 
+/**
+ * Multiwatch workspace bar — transitional state of the old top bar
+ * (spec: docs/redesign-from-scratch.md §3.1/§3.2). Ticket 1 moved the
+ * navigation duties (brand, route switcher, overflow menu) to NavRail;
+ * App renders this bar on the multiwatch route only. Ticket 2 moves the
+ * remaining workspace controls to the Toolbar and deletes this file.
+ */
 export const Header: React.FC<HeaderProps> = ({
-  activeRoute,
-  onNavigateRoute,
   activeVillage,
   streams,
   allConfigStreams,
@@ -73,16 +71,10 @@ export const Header: React.FC<HeaderProps> = ({
   onToggleChat,
   onToggleRoster,
   onShareLink,
-  onOpenSuggestChannel,
 }) => {
   const [isPresetMenuOpen, setIsPresetMenuOpen] = useState(false);
-  const [isMoreOpen, setIsMoreOpen] = useState(false);
 
   const presetMenuRef = useRef<HTMLDivElement>(null);
-
-  // Zone gating: everything except the brand/route-switcher left zone and the
-  // route-agnostic overflow trigger belongs to the multiwatch workspace.
-  const isMultiwatch = activeRoute === 'multiwatch';
 
   const streamCount = streams.length;
   const is2x2Disabled = streamCount > 4;
@@ -123,116 +115,22 @@ export const Header: React.FC<HeaderProps> = ({
           positioned, outside the scroller): overflow-x-auto would clip any
           panel whose containing block sits inside the row. */}
       <div className="h-full max-w-[1920px] mx-auto px-2.5 sm:px-3.5 flex items-center justify-between gap-2 overflow-x-auto">
-        {/* Left: Brand, Route Switcher & Live Quick-Switch */}
+        {/* Left: Live Quick-Switch */}
         <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => {
-              if (!isMultiwatch) {
-                onNavigateRoute('multiwatch');
-              } else if (streamCount > 0) {
-                onClearAll();
-              }
-            }}
-            title={
-              !isMultiwatch
-                ? `${siteConfig.serverName} × ${siteConfig.creatorName} — Yayınlara dön`
-                : streamCount > 0
-                ? `${siteConfig.serverName} × ${siteConfig.creatorName} — Ana ekrana dön`
-                : `${siteConfig.serverName} × ${siteConfig.creatorName}`
-            }
-            className={`flex items-center gap-1.5 sm:gap-2 shrink-0 rounded-lg transition-opacity ${
-              !isMultiwatch || streamCount > 0
-                ? 'hover:opacity-80 cursor-pointer'
-                : 'cursor-default'
-            }`}
-          >
-            <div className="flex items-center gap-1 shrink-0">
-              <img
-                src={siteConfig.serverLogo}
-                alt={siteConfig.serverName}
-                width={28}
-                height={28}
-                decoding="async"
-                className="w-7 h-7 object-contain rounded-lg bg-page border border-orange-500/40 p-0.5"
-                onError={(e) => {
-                  (e.target as HTMLElement).style.display = 'none';
-                }}
-              />
-              <span className="text-[10px] font-bold text-slate-500" aria-hidden="true">
-                ×
-              </span>
-              <img
-                src={siteConfig.creatorLogo}
-                alt={siteConfig.creatorName}
-                width={28}
-                height={28}
-                decoding="async"
-                className="w-7 h-7 object-contain rounded-lg bg-page border border-orange-500/40 p-0.5"
-                onError={(e) => {
-                  (e.target as HTMLElement).style.display = 'none';
-                }}
-              />
-            </div>
-            <span className="hidden sm:inline font-bold text-sm text-slate-100 naruto-title tracking-wide">
-              Artline
-              <span className="hidden xl:inline text-orange-400">
-                {' '}× {siteConfig.creatorName}
-              </span>
-            </span>
-          </button>
-
-          <nav
-            aria-label="Sayfa seçimi"
-            className="flex items-center gap-0.5 bg-page p-0.5 rounded-lg border border-line/80 shrink-0"
-          >
-            <button
-              type="button"
-              onClick={() => onNavigateRoute('multiwatch')}
-              className={`flex items-center gap-1.5 h-7 px-2 rounded-md text-xs font-semibold transition-colors ${
-                isMultiwatch
-                  ? 'bg-orange-600 text-white'
-                  : 'text-slate-300 hover:text-white hover:bg-raised'
-              }`}
-            >
-              <Tv className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden md:inline">Yayınlar</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigateRoute('fanart')}
-              className={`flex items-center gap-1.5 h-7 px-2 rounded-md text-xs font-semibold transition-colors ${
-                activeRoute === 'fanart'
-                  ? 'bg-orange-600 text-white'
-                  : 'text-slate-300 hover:text-white hover:bg-raised'
-              }`}
-            >
-              <ImageIcon className="w-3.5 h-3.5 shrink-0" />
-              <span>Fanart</span>
-            </button>
-          </nav>
-
-          {isMultiwatch && (
-            <>
-              <div className="h-4 w-px bg-line/70 hidden sm:block" />
-
-              <LiveQuickSwitch
-                allConfigStreams={allConfigStreams}
-                activeStreams={streams}
-                statuses={statuses}
-                isLoading={isStatusLoading}
-                onRefresh={onRefreshStatuses}
-                onAddStream={onAddStream}
-                onRemoveStream={onRemoveStream}
-                onAddMultipleStreams={onAddMultipleStreams}
-                onOpenRoster={onToggleRoster}
-              />
-            </>
-          )}
+          <LiveQuickSwitch
+            allConfigStreams={allConfigStreams}
+            activeStreams={streams}
+            statuses={statuses}
+            isLoading={isStatusLoading}
+            onRefresh={onRefreshStatuses}
+            onAddStream={onAddStream}
+            onRemoveStream={onRemoveStream}
+            onAddMultipleStreams={onAddMultipleStreams}
+            onOpenRoster={onToggleRoster}
+          />
         </div>
 
-        {/* Center: Smart Village Presets (Multiwatch only) */}
-        {isMultiwatch && (
+        {/* Center: Smart Village Presets */}
         <div ref={presetMenuRef} className="flex items-center shrink-0">
           <div className="flex items-center gap-0.5 bg-page p-0.5 rounded-lg border border-line/80">
             <button
@@ -378,12 +276,9 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
           )}
         </div>
-        )}
 
         {/* Right: Unified Controls */}
         <div className="flex items-center gap-1.5 shrink-0">
-          {isMultiwatch && (
-          <>
           {/* Unified 3-way Layout Switcher — single source, rendered at all
               widths; the mobile-menu duplicate is gone. */}
           <div className="flex items-center bg-page p-0.5 rounded-lg border border-line/80">
@@ -510,18 +405,6 @@ export const Header: React.FC<HeaderProps> = ({
             <Share2 className="w-3.5 h-3.5 text-slate-400" />
             <span className="hidden lg:inline">Paylaş</span>
           </button>
-          </>
-          )}
-
-          {/* Overflow Menu — secondary items consolidated in HeaderOverflowMenu */}
-          <HeaderOverflowMenu
-            isOpen={isMoreOpen}
-            onToggle={() => setIsMoreOpen(prev => !prev)}
-            onClose={() => setIsMoreOpen(false)}
-            activeRoute={activeRoute}
-            onNavigateRoute={onNavigateRoute}
-            onOpenSuggestChannel={onOpenSuggestChannel}
-          />
         </div>
       </div>
     </header>

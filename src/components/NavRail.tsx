@@ -1,0 +1,105 @@
+import React, { useState } from 'react';
+import { Tv, Image as ImageIcon } from 'lucide-react';
+import { siteConfig } from '../config/siteConfig';
+import { AppRoute } from '../hooks/useAppRoute';
+import { RailOverflowMenu } from './RailOverflowMenu';
+
+interface NavRailProps {
+  activeRoute: AppRoute;
+  onNavigateRoute: (route: AppRoute) => void;
+  onOpenSuggestChannel: () => void;
+}
+
+/**
+ * The route definitions rendered as rail icons, in order. Admin is a hidden
+ * route reached through the overflow popover's lock entry — it has no rail
+ * button, so on the admin route neither route button shows as active.
+ */
+const ROUTES: { route: AppRoute; label: string; Icon: React.FC<{ className?: string }> }[] = [
+  { route: 'multiwatch', label: 'Yayınlar', Icon: Tv },
+  { route: 'fanart', label: 'Fanart', Icon: ImageIcon },
+];
+
+/**
+ * Nav rail — the app's global navigation (spec: docs/redesign-from-scratch.md
+ * §3.1), replacing the old top bar on every route including admin:
+ *
+ * - Desktop (md+): slim vertical rail on the left edge — `w-14`, full height,
+ *   brand on top, route buttons below, overflow trigger at the bottom.
+ * - Mobile (<768px): the same contents in a slim horizontal top bar (`h-12`)
+ *   — brand, route icons, overflow trigger at the far right.
+ *
+ * Brand click navigates to multiwatch; route buttons carry Turkish title
+ * tooltips with an orange-family active tint and a 150ms color transition.
+ * The overflow cluster is `RailOverflowMenu` (repurposed from the old header
+ * menu); its open state lives here.
+ */
+export const NavRail: React.FC<NavRailProps> = ({
+  activeRoute,
+  onNavigateRoute,
+  onOpenSuggestChannel,
+}) => {
+  const [isOverflowOpen, setIsOverflowOpen] = useState(false);
+
+  return (
+    <nav
+      aria-label="Site gezinmesi"
+      className="h-12 md:h-full w-full md:w-14 shrink-0 bg-surface border-b md:border-b-0 md:border-r border-line flex flex-row md:flex-col items-center gap-1 px-2 md:px-0 md:py-2 select-none"
+    >
+      {/* Brand — server logo, navigates to multiwatch */}
+      <button
+        type="button"
+        onClick={() => onNavigateRoute('multiwatch')}
+        title={`${siteConfig.serverName} — Yayınlara dön`}
+        aria-label={siteConfig.serverName}
+        className="h-10 w-10 shrink-0 flex items-center justify-center rounded-lg hover:bg-raised transition-colors duration-150"
+      >
+        <img
+          src={siteConfig.serverLogo}
+          alt={siteConfig.serverName}
+          width={32}
+          height={32}
+          decoding="async"
+          className="w-8 h-8 object-contain rounded-lg"
+          onError={(e) => {
+            (e.target as HTMLElement).style.display = 'none';
+          }}
+        />
+      </button>
+
+      {/* Routes */}
+      {ROUTES.map(({ route, label, Icon }) => {
+        const isActive = activeRoute === route;
+        return (
+          <button
+            key={route}
+            type="button"
+            onClick={() => onNavigateRoute(route)}
+            title={label}
+            aria-label={label}
+            className={`h-10 w-10 shrink-0 flex items-center justify-center rounded-lg transition-colors duration-150 ${
+              isActive
+                ? 'bg-orange-500/15 text-orange-400'
+                : 'text-slate-500 hover:text-slate-200 hover:bg-raised'
+            }`}
+          >
+            <Icon className="w-5 h-5" />
+          </button>
+        );
+      })}
+
+      {/* Spacer — pushes the overflow trigger to the bottom of the desktop
+          rail and the far right of the mobile top bar. */}
+      <div className="flex-1" />
+
+      <RailOverflowMenu
+        isOpen={isOverflowOpen}
+        onToggle={() => setIsOverflowOpen(prev => !prev)}
+        onClose={() => setIsOverflowOpen(false)}
+        activeRoute={activeRoute}
+        onNavigateRoute={onNavigateRoute}
+        onOpenSuggestChannel={onOpenSuggestChannel}
+      />
+    </nav>
+  );
+};

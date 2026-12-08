@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ComponentProps } from 'react';
-import { HeaderOverflowMenu } from './HeaderOverflowMenu';
+import { RailOverflowMenu } from './RailOverflowMenu';
 import { StreamPlayer } from './StreamPlayer';
 import { RosterDrawer } from './RosterDrawer';
 import { LiveQuickSwitch } from './LiveQuickSwitch';
@@ -33,7 +33,7 @@ import type { LiveStatusInfo } from '../services/streamStatus';
  * them.
  */
 
-type MenuProps = ComponentProps<typeof HeaderOverflowMenu>;
+type MenuProps = ComponentProps<typeof RailOverflowMenu>;
 type PlayerProps = ComponentProps<typeof StreamPlayer>;
 type RosterProps = ComponentProps<typeof RosterDrawer>;
 type QuickSwitchProps = ComponentProps<typeof LiveQuickSwitch>;
@@ -66,7 +66,7 @@ function renderMenu(overrides: Partial<MenuProps> = {}) {
     onOpenSuggestChannel: noop,
     ...overrides,
   };
-  return renderToStaticMarkup(<HeaderOverflowMenu {...props} />);
+  return renderToStaticMarkup(<RailOverflowMenu {...props} />);
 }
 
 function renderPlayer(overrides: Partial<PlayerProps> = {}) {

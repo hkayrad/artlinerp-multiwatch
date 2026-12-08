@@ -51,8 +51,6 @@ const oneStream: StreamItem = {
 
 function renderHeader(overrides: Partial<HeaderTestProps> = {}) {
   const props: HeaderTestProps = {
-    activeRoute: 'multiwatch',
-    onNavigateRoute: noop,
     activeVillage: 'all',
     streams: [oneStream],
     allConfigStreams: ALL_CONFIG_STREAMS,
@@ -74,7 +72,6 @@ function renderHeader(overrides: Partial<HeaderTestProps> = {}) {
     onToggleChat: noop,
     onToggleRoster: noop,
     onShareLink: noop,
-    onOpenSuggestChannel: noop,
     ...overrides,
   };
   return renderToStaticMarkup(<Header {...props} />);

@@ -7,18 +7,20 @@ import type { StreamItem } from '../config/siteConfig';
 import type { LiveStatusInfo } from '../services/streamStatus';
 
 /**
- * Characterization of the rezoned header (spec: docs/ui-redesign.md §6.1/§7).
+ * Characterization of the post-rail header (spec:
+ * docs/redesign-from-scratch.md §3.1/§3.2, ticket 1 of the ground-up
+ * redesign).
  *
- * WHY these seams: the rezone moves the multiwatch-only controls into gated
- * zones and repairs two silent visibility bugs — village labels wrapped in
- * `hidden xs:inline` (no `xs` screen exists in tailwind.config.js, so they
- * never rendered) and layout controls duplicated between the desktop bar
- * (`hidden lg:flex`) and the mobile menu (`lg:hidden`). Server-rendered
- * markup is the only observable surface without jsdom, so these tests pin
- * what it can show: route gating, the repaired labels, the single-sourced
- * controls, the narrow-width reachability net, the brand button's
- * dual-behavior titles, and the overflow trigger on every route. The
- * overflow panel's contents are pinned by HeaderOverflowMenu.test.tsx.
+ * WHY these seams: ticket 1 moved the navigation duties (brand, route
+ * switcher, overflow menu) to the NavRail and dropped their props from
+ * Header; App renders the bar on the multiwatch route only, so the route
+ * gating itself is not SSR-observable here. What the pins guard is the two
+ * halves of that contract: (a) no navigation remnants survive in the bar —
+ * the rail is the single navigation source — and (b) every multiwatch
+ * workspace control still renders exactly once until ticket 2 moves them
+ * to the Toolbar and deletes this file. The overflow popover's contents are
+ * pinned by RailOverflowMenu.test.tsx; the rail's own structure by
+ * NavRail.test.tsx.
  */
 
 type HeaderTestProps = ComponentProps<typeof Header>;
@@ -43,8 +45,6 @@ const LAYOUT_LABELS = {
 
 function renderHeader(overrides: Partial<HeaderTestProps> = {}) {
   const props: HeaderTestProps = {
-    activeRoute: 'multiwatch',
-    onNavigateRoute: noop,
     activeVillage: 'all',
     streams: [oneStream],
     allConfigStreams: ALL_CONFIG_STREAMS,
@@ -66,7 +66,6 @@ function renderHeader(overrides: Partial<HeaderTestProps> = {}) {
     onToggleChat: noop,
     onToggleRoster: noop,
     onShareLink: noop,
-    onOpenSuggestChannel: noop,
     ...overrides,
   };
   return renderToStaticMarkup(<Header {...props} />);
@@ -76,30 +75,22 @@ function liveStatuses(ids: string[]): Record<string, LiveStatusInfo> {
   return Object.fromEntries(ids.map(id => [id, { channel: id, isLive: true }]));
 }
 
-describe('Header', () => {
-  it('keeps the fanart route slim: brand + route switcher + overflow trigger only', () => {
-    const fanart = renderHeader({ activeRoute: 'fanart' });
+describe('Header (post-rail workspace bar)', () => {
+  it('keeps no navigation remnants — the rail is the single navigation source', () => {
+    const html = renderHeader();
 
-    // The slim header keeps its identity and navigation.
-    expect(fanart).toContain('Artline');
-    expect(fanart).toContain('Yayınlar');
-    expect(fanart).toContain('Fanart');
-    expect(fanart).toContain('Diğer seçenekler ve kısayollar');
-
-    // Spec §3: multiwatch-only controls render on the multiwatch route only —
-    // fanart must not show village presets, layout, audio, share or quick switch.
-    expect(fanart).not.toContain('Konoha');
-    expect(fanart).not.toContain(`aria-label="${LAYOUT_LABELS.auto}"`);
-    // Precise roster marker: bare 'Kadro' also occurs inside the overflow
-    // menu's 'Kadroya Kanal Öner' item, so it can't pin this control alone.
-    expect(fanart).not.toContain('Yayıncı kadrosunu aç / kapat');
-    expect(fanart).not.toContain('Sohbeti');
-    expect(fanart).not.toContain('Yayın düzeni URL bağlantısını');
-    expect(fanart).not.toContain('Tüm yayınları sustur');
-    expect(fanart).not.toContain('Canlı yayıncıları hızlıca');
+    // Brand lockup, route switcher and overflow trigger all moved to the
+    // NavRail (spec §3.1). None of their markers may survive in the bar.
+    expect(html).not.toContain('Artline');
+    expect(html).not.toContain('Sayfa seçimi');
+    expect(html).not.toContain('>Yayınlar<');
+    expect(html).not.toContain('>Fanart<');
+    expect(html).not.toContain('Diğer seçenekler ve kısayollar');
+    // The creator lockup (logo alt + name) lived in the brand/overflow too.
+    expect(html).not.toContain('HKD');
   });
 
-  it('renders every multiwatch control on the multiwatch route', () => {
+  it('renders every multiwatch workspace control', () => {
     const multiwatch = renderHeader();
 
     expect(multiwatch).toContain('Konohagakure canlı POV yayınlarını aç'); // village presets
@@ -158,40 +149,14 @@ describe('Header', () => {
     expect(html).not.toContain('hidden sm:inline-flex');
 
     // Narrow-width contract (spec §2 "nothing broken at mobile widths"): the
-    // single-sourced bar's min-content (~800px+ at 360–414px) exceeds the
-    // viewport and body/App clip overflow, so the row must scroll instead —
-    // `overflow-x-auto` is the width-agnostic safety net. Zones must not
-    // collapse into it: `min-w-0` on the left zone shrank it to 0 while its
-    // shrink-0 children overlapped the other zones, making controls
-    // unreachable. (The dropdown panels escape the scroller by anchoring to
-    // <header>; see the comments in Header.tsx / LiveQuickSwitch.tsx /
-    // HeaderOverflowMenu.tsx.)
+    // bar's min-content exceeds a 360–414px viewport and body/App clip
+    // overflow, so the row must scroll instead — `overflow-x-auto` is the
+    // width-agnostic safety net. Zones must not collapse into it: `min-w-0`
+    // on a zone would shrink it to 0 while its shrink-0 children overlapped
+    // the other zones, making controls unreachable. (The dropdown panels
+    // escape the scroller by anchoring to <header>; see the comments in
+    // Header.tsx / LiveQuickSwitch.tsx.)
     expect(html).toContain('overflow-x-auto');
     expect(html).not.toContain('min-w-0');
-  });
-
-  it('mounts the overflow menu trigger on every route', () => {
-    for (const route of ['multiwatch', 'fanart'] as const) {
-      const html = renderHeader({ activeRoute: route });
-      // The trigger is the header-side half of the HeaderOverflowMenu
-      // integration; the open panel's five items are pinned by its own tests.
-      expect(html).toContain('Diğer seçenekler ve kısayollar');
-      expect(html).toContain('aria-expanded="false"');
-    }
-  });
-
-  it('keeps the brand button dual behavior: clear-all on multiwatch, route-return elsewhere', () => {
-    // Load-bearing (spec §7): the brand click navigates home from another
-    // route, or clears the screen when streams are already loaded. The title
-    // is the markup-observable half of that contract.
-    const loaded = renderHeader({ streams: [oneStream] });
-    expect(loaded).toContain('Ana ekrana dön');
-
-    const onFanart = renderHeader({ activeRoute: 'fanart' });
-    expect(onFanart).toContain('Yayınlara dön');
-
-    const empty = renderHeader({ streams: [] });
-    expect(empty).not.toContain('Ana ekrana dön');
-    expect(empty).not.toContain('Yayınlara dön');
   });
 });

@@ -12,8 +12,8 @@ import { siteConfig } from '../config/siteConfig';
 import { AppRoute } from '../hooks/useAppRoute';
 import { useDiscordCopy } from '../hooks/useDiscordCopy';
 
-interface HeaderOverflowMenuProps {
-  /** Whether the dropdown panel is visible — the open state belongs to the caller */
+interface RailOverflowMenuProps {
+  /** Whether the popover panel is visible — the open state belongs to the caller */
   isOpen: boolean;
   /** Trigger button click — toggles the panel */
   onToggle: () => void;
@@ -26,16 +26,19 @@ interface HeaderOverflowMenuProps {
 }
 
 /**
- * Header overflow menu: the consolidated secondary items that used to live
- * inline in Header's "more" menu — channel suggest, community Discord link,
- * keyboard-shortcut reference (multiwatch only), creator credit, and the
- * hidden admin entry. Open state is owned by the caller so the header rezone
- * can place the menu with its existing `isMoreOpen` state; items close the
- * menu on click, and outside-mousedown + Escape close it too (same lifecycle
- * as the header menus). Discord copy goes through the shared `useDiscordCopy`
- * hook.
+ * Nav-rail overflow popover: the consolidated secondary items that used to
+ * live inline in Header's "more" menu — channel suggest, community Discord
+ * link, keyboard-shortcut reference (multiwatch only), creator credit, and
+ * the hidden admin entry. Repurposed 1:1 from `HeaderOverflowMenu` when the
+ * rail replaced the top bar (spec: docs/redesign-from-scratch.md §3.1):
+ * the trigger sits at the bottom of the desktop rail (far right of the
+ * mobile top bar) and the popover anchors to the right of the rail on
+ * desktop, below the trigger on mobile. Open state is owned by the caller
+ * (NavRail); items close the popover on click, and outside-mousedown +
+ * Escape close it too (same lifecycle as the old header menus). Discord
+ * copy goes through the shared `useDiscordCopy` hook.
  */
-export const HeaderOverflowMenu: React.FC<HeaderOverflowMenuProps> = ({
+export const RailOverflowMenu: React.FC<RailOverflowMenuProps> = ({
   isOpen,
   onToggle,
   onClose,
@@ -66,28 +69,29 @@ export const HeaderOverflowMenu: React.FC<HeaderOverflowMenuProps> = ({
     };
   }, [isOpen, onClose]);
 
-  // Static wrapper (no `relative`): the header row is a scroll container at
-  // narrow widths; without `relative` the panel's containing block is the
-  // sticky <header>, outside that scroller, so the panel is never clipped.
+  // Positioned wrapper: the rail is a plain flex column/row (no scroll
+  // container), so the panel anchors to the trigger itself — right of the
+  // rail on desktop (`md:left-full`), below the trigger on the mobile top
+  // bar (`right-0 top-full`).
   return (
-    <div ref={menuRef}>
+    <div ref={menuRef} className="relative shrink-0">
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={isOpen}
         aria-label="Diğer seçenekler ve kısayollar"
         title="Diğer seçenekler ve kısayollar"
-        className={`flex items-center justify-center h-8 w-8 rounded-lg border transition-colors ${
+        className={`flex items-center justify-center h-10 w-10 rounded-lg transition-colors duration-150 ${
           isOpen
-            ? 'bg-raised border-line-soft text-white'
-            : 'bg-page border-line/80 text-slate-400 hover:text-white hover:bg-raised'
+            ? 'bg-raised text-slate-100'
+            : 'text-slate-500 hover:text-slate-200 hover:bg-raised'
         }`}
       >
-        <MoreHorizontal className="w-4 h-4" />
+        <MoreHorizontal className="w-5 h-5" />
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 top-full mt-1.5 w-72 bg-surface border border-line rounded-xl shadow-2xl p-2 z-50 animate-fade-in space-y-2">
+        <div className="absolute z-50 right-0 top-full mt-1.5 md:left-full md:right-auto md:top-0 md:mt-0 md:ml-1.5 w-72 bg-surface border border-line rounded-xl shadow-2xl p-2 animate-fade-in space-y-2">
           {/* Suggest Channel */}
           <button
             type="button"

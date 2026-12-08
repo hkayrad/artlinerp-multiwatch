@@ -642,22 +642,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => onNavigate('multiwatch')}
-            className="h-8 px-2.5 rounded-lg bg-page hover:bg-raised border border-line text-xs font-semibold text-slate-300 hover:text-white inline-flex items-center gap-1.5 transition-colors"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Yayınlar</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('fanart')}
-            className="h-8 px-2.5 rounded-lg bg-page hover:bg-raised border border-line text-xs font-semibold text-slate-300 hover:text-white inline-flex items-center gap-1.5 transition-colors"
-          >
-            <ImageIcon className="w-3.5 h-3.5 text-orange-400" />
-            <span className="hidden sm:inline">Fanart</span>
-          </button>
+          {/* Route links removed: the nav rail owns navigation on the admin
+              route too (spec: docs/redesign-from-scratch.md §3.4). */}
           <button
             type="button"
             onClick={refreshAll}

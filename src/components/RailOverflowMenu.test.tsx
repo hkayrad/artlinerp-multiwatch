@@ -1,20 +1,23 @@
 import { describe, it, expect } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ComponentProps } from 'react';
-import { HeaderOverflowMenu } from './HeaderOverflowMenu';
+import { RailOverflowMenu } from './RailOverflowMenu';
 
 /**
- * Characterization of the header overflow menu (spec: docs/ui-redesign.md §6.1).
+ * Characterization of the rail overflow popover (spec:
+ * docs/redesign-from-scratch.md §3.1; repurposed from HeaderOverflowMenu).
  *
- * WHY: the menu's five secondary items (channel suggest, Discord link,
- * keyboard-shortcut reference, creator credit, hidden admin entry) are ported
- * 1:1 out of Header's inline "more" menu into this standalone component so the
- * header rezone can place it. These tests pin what the port must not change:
- * the trigger's aria-expanded contract, all five items rendering in the open
- * panel, and the keyboard-shortcuts reference staying multiwatch-only.
+ * WHY: the popover's five secondary items (channel suggest, Discord link,
+ * keyboard-shortcut reference, creator credit, hidden admin entry) moved
+ * 1:1 from the old header menu into the nav rail's overflow cluster. These
+ * tests pin what the move must not change: the trigger's aria-expanded
+ * contract, all five items rendering in the open panel, and the
+ * keyboard-shortcuts reference staying multiwatch-only. The anchor geometry
+ * (right of the rail on desktop, below the trigger on mobile) is a class
+ * contract pinned by NavRail.test.tsx's rail structure pins.
  */
 
-type MenuProps = ComponentProps<typeof HeaderOverflowMenu>;
+type MenuProps = ComponentProps<typeof RailOverflowMenu>;
 
 const noop = () => {};
 
@@ -28,10 +31,10 @@ function renderMenu(overrides: Partial<MenuProps> = {}) {
     onOpenSuggestChannel: noop,
     ...overrides,
   };
-  return renderToStaticMarkup(<HeaderOverflowMenu {...props} />);
+  return renderToStaticMarkup(<RailOverflowMenu {...props} />);
 }
 
-describe('HeaderOverflowMenu', () => {
+describe('RailOverflowMenu', () => {
   it('renders the trigger with its aria-expanded contract and no panel items while closed', () => {
     const closed = renderMenu({ isOpen: false });
 
