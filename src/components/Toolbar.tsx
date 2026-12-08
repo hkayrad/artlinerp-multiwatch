@@ -85,7 +85,11 @@ interface ToolbarProps {
  * zone = layout switcher, roster/chat toggles, mute-all/unmute-all,
  * share. LiveQuickSwitch moved to the roster panel top; clear-all also
  * has a rail-cluster entry now (2026-12-08 user request) while staying in
- * the roster header — same handler, same gate.
+ * the roster header — same handler, same gate. The cluster staggers in on
+ * mount (first load / route entry onto multiwatch): the preset box pops
+ * first, then the stack's units one-by-one from the left — index.css
+ * rail-control choreography, user direction 2026-12-09; the exit stays the
+ * plain unmount.
  */
 export const Toolbar: React.FC<ToolbarProps> = ({
   activeVillage,
@@ -148,8 +152,8 @@ export const Toolbar: React.FC<ToolbarProps> = ({
        positioned unit wrapper, never to a scroller. */
     <div className="contents">
       {/* Smart Village Presets */}
-      <div ref={presetMenuRef} className="flex items-center shrink-0 relative">
-        <div className="flex items-center gap-0.5 bg-page p-0.5 rounded-lg border border-line/80 md:flex-col">
+      <div ref={presetMenuRef} className="rail-controls-presets flex items-center shrink-0 relative">
+        <div className="rail-control flex items-center gap-0.5 bg-page p-0.5 rounded-lg border border-line/80 md:flex-col">
           <Tooltip label="Konohagakure canlı POV yayınlarını aç">
             <button
               type="button"
@@ -290,7 +294,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
       </div>
 
       {/* Right: Unified Controls (vertical stack inside the rail at md+) */}
-      <div className="flex items-center gap-1.5 shrink-0 md:flex-col md:gap-1.5">
+      <div className="rail-controls-stack flex items-center gap-1.5 shrink-0 md:flex-col md:gap-1.5">
         {/* Unified 3-way Layout Switcher — single source, rendered at all
             widths; the mobile-menu duplicate is gone. */}
         <div className="flex items-center bg-page p-0.5 rounded-lg border border-line/80 md:flex-col">

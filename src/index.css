@@ -151,11 +151,45 @@ body.chat-resize-drag iframe {
   transition: none;
 }
 
-/* The global reduced-motion kill switch above zeroes transition durations;
-   the stagger delays must go too, or the units would still surface
-   one-by-one. */
+/* Rail-control stagger (docs/redesign-from-scratch.md §3.2): the multiwatch
+   workspace controls pop in one-by-one when the cluster mounts (first load /
+   route entry onto multiwatch) — village presets first, then the stack —
+   each sliding in from the left on the tile overlay's theatrical bundle
+   (-12px slide + scale 0.9->1 + fade, 200ms on the fade-in family curve,
+   56ms step; user direction 2026-12-09: the sidebar stagger goes left to
+   right). Mount-time choreography, so keyframes rather than the tiles'
+   hover transitions: `backwards` holds each unit at the from-frame through
+   its delay, and the base style (no opacity/transform) is the settled rest.
+   The stack wrapper's direct children are all units, so the delays count
+   nth-child from its start — the conditional mute/remove-all keep the chain
+   intact by compressing it; the preset wrapper animates only its
+   .rail-control box, because the load-all dropdown mounts later on click
+   and keeps its own fade-in. Exit is the plain unmount: the cluster is
+   route-gated chrome, not a hover surface. */
+@keyframes rail-control-in {
+  from { opacity: 0; transform: translateX(-12px) scale(0.9); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+.rail-controls-presets > .rail-control,
+.rail-controls-stack > * {
+  animation: rail-control-in 200ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.rail-controls-stack > :nth-child(1) { animation-delay: 56ms; }
+.rail-controls-stack > :nth-child(2) { animation-delay: 112ms; }
+.rail-controls-stack > :nth-child(3) { animation-delay: 168ms; }
+.rail-controls-stack > :nth-child(4) { animation-delay: 224ms; }
+.rail-controls-stack > :nth-child(5) { animation-delay: 280ms; }
+.rail-controls-stack > :nth-child(6) { animation-delay: 336ms; }
+
+/* The global reduced-motion kill switch above zeroes transition and
+   animation durations; both stagger delay families must go too, or the
+   units would still surface one-by-one. */
 @media (prefers-reduced-motion: reduce) {
   .tile-control { transition-delay: 0s !important; }
+  .rail-controls-presets > .rail-control,
+  .rail-controls-stack > * { animation-delay: 0s !important; }
 }
 
 .fanart-card-cv {

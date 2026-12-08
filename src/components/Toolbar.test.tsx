@@ -25,7 +25,10 @@ import type { LiveStatusInfo } from '../services/streamStatus';
  * pin: every control renders with its contract labels/classes, the state
  * flips (mute semantics, 2x2 gate, toggle actives, badge visibility), the
  * dual-orientation classes, and the no-remnant contract — the toolbar is the
- * workspace bar, not the old header (no LQS, no clear-all, no nav). The §4.3
+ * workspace bar, not the old header (no LQS, no clear-all, no nav). The
+ * mount-time stagger markers (2026-12-09) are pinned too — the index.css
+ * choreography hangs off them, so a refactor that drops a marker would
+ * silently kill the pop. The §4.3
  * color discipline over the same controls is pinned by
  * color-discipline.sweep.test.tsx.
  */
@@ -234,5 +237,17 @@ describe('Toolbar (multiwatch workspace bar)', () => {
     // right of the rail at md+; state-gated (isPresetMenuOpen) and
     // therefore SSR-unobservable — same gap the dropdown test above
     // documents; verified in the browser.
+  });
+
+  it('carries the rail-stagger markers the mount choreography hangs off', () => {
+    const html = renderToolbar({ streams: [oneStream] });
+
+    // index.css keys the left-to-right mount pop off these markers (user
+    // direction 2026-12-09: presets first, then the stack). The pop is
+    // CSS-only, so SSR cannot see the animation — but a refactor that drops
+    // a marker would silently kill it, so the hooks themselves are pinned.
+    expect(html).toContain('rail-controls-presets flex items-center');
+    expect(html).toContain('rail-control flex items-center gap-0.5');
+    expect(html).toContain('rail-controls-stack flex items-center gap-1.5');
   });
 });
