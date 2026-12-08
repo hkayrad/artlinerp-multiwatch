@@ -7,6 +7,7 @@ import { RailOverflowMenu } from './RailOverflowMenu';
 interface NavRailProps {
   activeRoute: AppRoute;
   onNavigateRoute: (route: AppRoute) => void;
+  onOpenRoster: () => void;
   onOpenSuggestChannel: () => void;
 }
 
@@ -31,12 +32,17 @@ const ROUTES: { route: AppRoute; label: string; Icon: React.FC<{ className?: str
  *
  * Brand click navigates to multiwatch; route buttons carry Turkish title
  * tooltips with an orange-family active tint and a 150ms color transition.
+ * The multiwatch (TV) button doubles as the roster entry point while its
+ * route is already active: clicking it there opens the kadro sidebar instead
+ * of re-navigating (2026-12-08 user request); from other routes it navigates
+ * as usual.
  * The overflow cluster is `RailOverflowMenu` (repurposed from the old header
  * menu); its open state lives here.
  */
 export const NavRail: React.FC<NavRailProps> = ({
   activeRoute,
   onNavigateRoute,
+  onOpenRoster,
   onOpenSuggestChannel,
 }) => {
   const [isOverflowOpen, setIsOverflowOpen] = useState(false);
@@ -74,7 +80,15 @@ export const NavRail: React.FC<NavRailProps> = ({
           <button
             key={route}
             type="button"
-            onClick={() => onNavigateRoute(route)}
+            onClick={() => {
+              // Active multiwatch button = roster entry point, not a no-op
+              // re-navigation (see docstring). Other routes navigate plainly.
+              if (isActive && route === 'multiwatch') {
+                onOpenRoster();
+                return;
+              }
+              onNavigateRoute(route);
+            }}
             title={label}
             aria-label={label}
             className={`h-10 w-10 shrink-0 flex items-center justify-center rounded-lg transition-colors duration-150 ${

@@ -151,6 +151,7 @@ export const App: React.FC = () => {
       <NavRail
         activeRoute={route}
         onNavigateRoute={navigate}
+        onOpenRoster={() => setIsRosterOpen(true)}
         onOpenSuggestChannel={() => setIsSuggestModalOpen(true)}
       />
 

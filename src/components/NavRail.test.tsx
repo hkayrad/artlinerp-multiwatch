@@ -16,7 +16,10 @@ import { siteConfig } from '../config/siteConfig';
  * target, the route buttons' tooltips and orange-family active tint, the
  * overflow trigger contract on every route (including admin, where no
  * route button is active), and the mobile top-bar structural classes. The
- * popover's contents are pinned by RailOverflowMenu.test.tsx.
+ * popover's contents are pinned by RailOverflowMenu.test.tsx. The TV icon's
+ * active-route secondary action (open the kadro sidebar instead of
+ * re-navigating) is a runtime click contract — no DOM test env exists in
+ * this repo, so it is verified in the browser, not pinned here.
  */
 
 type RailProps = ComponentProps<typeof NavRail>;
@@ -27,6 +30,7 @@ function renderRail(overrides: Partial<RailProps> = {}) {
   const props: RailProps = {
     activeRoute: 'multiwatch',
     onNavigateRoute: noop,
+    onOpenRoster: noop,
     onOpenSuggestChannel: noop,
     ...overrides,
   };
