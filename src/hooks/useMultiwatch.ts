@@ -24,6 +24,9 @@ interface SavedUiPrefs {
   layoutMode?: LayoutMode;
   isRosterOpen?: boolean;
   isChatOpen?: boolean;
+  /** User-resized chat drawer geometry (md+); null = responsive default. */
+  chatWidth?: number | null;
+  chatHeight?: number | null;
 }
 
 const UI_PREFS_STORAGE_KEY = 'artline_multiwatch_prefs';
@@ -112,9 +115,28 @@ export function useMultiwatch(rosterStreams: StreamItem[] = ALL_CONFIG_STREAMS) 
   });
   const [focusedStreamId, setFocusedStreamId] = useState<string | null>(null);
 
+  // Chat drawer resize geometry (2026-12-09): md+ width push + docked height,
+  // persisted with the other UI prefs. null = responsive/stretch default.
+  const [chatWidth, setChatWidthState] = useState<number | null>(() => {
+    const saved = loadUiPrefs().chatWidth;
+    return typeof saved === 'number' && Number.isFinite(saved) ? saved : null;
+  });
+  const [chatHeight, setChatHeightState] = useState<number | null>(() => {
+    const saved = loadUiPrefs().chatHeight;
+    return typeof saved === 'number' && Number.isFinite(saved) ? saved : null;
+  });
+
   useEffect(() => {
-    saveUiPrefs({ layoutMode, isRosterOpen, isChatOpen });
-  }, [layoutMode, isRosterOpen, isChatOpen]);
+    saveUiPrefs({ layoutMode, isRosterOpen, isChatOpen, chatWidth, chatHeight });
+  }, [layoutMode, isRosterOpen, isChatOpen, chatWidth, chatHeight]);
+
+  const setChatWidth = useCallback((value: number) => {
+    setChatWidthState(value);
+  }, []);
+
+  const setChatHeight = useCallback((value: number) => {
+    setChatHeightState(value);
+  }, []);
 
   // Prevent mobile full-screen drawers from stacking over each other
   const setIsRosterOpen = useCallback((value: React.SetStateAction<boolean>) => {
@@ -551,6 +573,10 @@ export function useMultiwatch(rosterStreams: StreamItem[] = ALL_CONFIG_STREAMS) 
     toast,
     existingStreamChannels,
     isAllMuted,
+    chatWidth,
+    chatHeight,
+    setChatWidth,
+    setChatHeight,
     setLayoutMode,
     setIsChatOpen,
     setIsRosterOpen,

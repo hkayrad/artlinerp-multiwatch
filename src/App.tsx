@@ -44,6 +44,10 @@ export const App: React.FC = () => {
     focusedStreamId,
     toast,
     isAllMuted,
+    chatWidth,
+    chatHeight,
+    setChatWidth,
+    setChatHeight,
     setLayoutMode,
     setIsChatOpen,
     setIsRosterOpen,
@@ -238,6 +242,10 @@ export const App: React.FC = () => {
                 isOpen={isChatOpen}
                 streams={streams}
                 onClose={() => setIsChatOpen(false)}
+                chatWidth={chatWidth}
+                chatHeight={chatHeight}
+                onChatWidthChange={setChatWidth}
+                onChatHeightChange={setChatHeight}
               />
             </div>
           ) : (

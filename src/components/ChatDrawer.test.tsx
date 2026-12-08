@@ -234,3 +234,40 @@ describe('ChatDrawer restyle discipline', () => {
     expect(html).toContain('font-mono text-[11px] px-1.5 py-0.5');
   });
 });
+
+describe('ChatDrawer edge resize (2026-12-09)', () => {
+  it('renders md+ edge separators for the width push and the docked height', () => {
+    const html = renderChat();
+    const separators = html.match(/<div[^>]*role="separator"[^>]*>/g) ?? [];
+    // Width handle (left edge) + height handle (bottom edge), in that order.
+    expect(separators).toHaveLength(2);
+    expect(separators[0]).toContain('aria-label="Sohbet genişliği"');
+    expect(separators[1]).toContain('aria-label="Sohbet yüksekliği"');
+    // Separator semantics + keyboard reach: the bar orientation, not the
+    // resize direction (width drags horizontally on a vertical bar).
+    expect(separators[0]).toContain('aria-orientation="vertical"');
+    expect(separators[1]).toContain('aria-orientation="horizontal"');
+    expect(separators[0]).toContain('tabindex="0"');
+    expect(separators[0]).toContain('cursor-col-resize');
+    expect(separators[1]).toContain('cursor-row-resize');
+    // md+ only: below md the overlay keeps its full-screen geometry.
+    expect(separators[0]).toContain('hidden md:block');
+    expect(separators[1]).toContain('hidden md:block');
+  });
+
+  it('flows the persisted geometry to the handles as aria values', () => {
+    const html = renderChat({ chatWidth: 420, chatHeight: 500 });
+    // The px values ride the DrawerShell props as inline width/height —
+    // md+-gated and client-only, so SSR-unobservable. The aria-valuenow pair
+    // is the server-visible proof that the persisted geometry reaches the
+    // resize surface (and what a screen reader announces mid-drag).
+    expect(html).toContain('aria-valuenow="420"');
+    expect(html).toContain('aria-valuenow="500"');
+  });
+
+  it('omits aria-valuenow until a size is set — the responsive default', () => {
+    // null geometry = the md:w-80 xl:w-96 default; no value to announce.
+    const html = renderChat();
+    expect(html).not.toContain('aria-valuenow');
+  });
+});

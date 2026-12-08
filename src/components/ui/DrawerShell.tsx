@@ -7,6 +7,15 @@ interface DrawerShellProps {
   ariaLabel?: string;
   /** Extra panel classes, e.g. md+ width: "md:w-[360px] lg:w-[400px]" */
   className?: string;
+  /** md+ in-flow width override in px (consumer-driven resize, 2026-12-09);
+   * null/undefined keeps the className width. */
+  customWidth?: number | null;
+  /** md+ docked height in px (top-anchored panel, gap below); null/undefined
+   * keeps the full-height stretch. Ignored below md (overlay stays full-screen). */
+  customHeight?: number | null;
+  /** Suppress the width transition while a resize drag is in flight, so the
+   * panel tracks the pointer 1:1 instead of lagging on the open/close curve. */
+  suppressWidthTransition?: boolean;
   children: React.ReactNode;
 }
 
@@ -45,12 +54,22 @@ interface DrawerShellProps {
  * an inner wrapper that carries the same responsive width classes and is
  * absolutely positioned, so the content stays laid out at its final width
  * from the first frame while the panel clips around it (2026-12-09).
+ *
+ * Consumer-driven geometry (2026-12-09, chat resize): `customWidth`/
+ * `customHeight` let a consumer resize the md+ panel (ChatDrawer's edge
+ * separators); the shell still owns the collapse lifecycle and applies the
+ * values inline at md+ only — the mobile overlay geometry is untouched.
+ * `suppressWidthTransition` drops the width transition during a drag so the
+ * panel tracks the pointer 1:1.
  */
 export const DrawerShell: React.FC<DrawerShellProps> = ({
   isOpen,
   side,
   ariaLabel,
   className = '',
+  customWidth = null,
+  customHeight = null,
+  suppressWidthTransition = false,
   children,
 }) => {
   const [isMounted, setIsMounted] = useState(isOpen);
@@ -115,6 +134,26 @@ export const DrawerShell: React.FC<DrawerShellProps> = ({
   // back to the enter class and restarts its animation from a cold keyframe.
   const slideClass = isOpen ? enterClass : exitClass;
   const collapsed = mdUp && !expanded;
+  // Consumer-driven geometry (2026-12-09): the shell keeps ownership of the
+  // collapse lifecycle, the consumer owns the values. Inline widths only at
+  // md+ — below md the panel is the full-screen overlay and the mobile
+  // geometry is untouched.
+  const hasCustomWidth = mdUp && customWidth != null;
+  const hasCustomHeight = mdUp && customHeight != null;
+
+  const panelStyle: React.CSSProperties = {};
+  if (collapsed) {
+    panelStyle.width = 0;
+    if (isLeft) panelStyle.borderRightWidth = 0;
+    else panelStyle.borderLeftWidth = 0;
+  } else if (hasCustomWidth) {
+    panelStyle.width = customWidth;
+  }
+  if (hasCustomHeight) {
+    // min() backstops viewport shrinks: the stored height never overflows the
+    // workspace row.
+    panelStyle.height = `min(${customHeight}px, 100%)`;
+  }
 
   return (
     <aside
@@ -122,21 +161,21 @@ export const DrawerShell: React.FC<DrawerShellProps> = ({
       className={[
         'fixed inset-0 z-40 md:relative md:inset-auto md:z-auto w-full',
         'bg-surface flex flex-col shrink-0 select-none overflow-hidden',
-        'md:transition-[width] md:duration-300 md:ease-in-out',
+        // During a resize drag the width tracks the pointer 1:1, not the
+        // 300ms open/close curve.
+        suppressWidthTransition
+          ? ''
+          : 'md:transition-[width] md:duration-300 md:ease-in-out',
         isLeft ? 'border-r border-line/80' : 'border-l border-line/80',
         slideClass,
         isHidden ? 'invisible' : '',
+        // Docked height: top-anchored panel, gap below (default is stretch).
+        hasCustomHeight ? 'md:self-start' : '',
         className,
       ]
         .filter(Boolean)
         .join(' ')}
-      style={
-        collapsed
-          ? isLeft
-            ? { width: 0, borderRightWidth: 0 }
-            : { width: 0, borderLeftWidth: 0 }
-          : undefined
-      }
+      style={Object.keys(panelStyle).length > 0 ? panelStyle : undefined}
       onAnimationEnd={(e) => {
         // Only this shell's own exit animation ends the exit; ignore
         // animations bubbling up from drawer content. At md+ the width
@@ -154,10 +193,12 @@ export const DrawerShell: React.FC<DrawerShellProps> = ({
         setIsHidden(true);
       }}
     >
-      {/* Inner layout wrapper (2026-12-09): same responsive width classes as
-          the panel (which owns the in-flow space), absolutely positioned so
-          the content is laid out at its final width from the first frame and
-          the collapsing panel clips around it instead of squishing rows.
+      {/* Inner layout wrapper (2026-12-09): same responsive width as the
+          panel (which owns the in-flow space), absolutely positioned so the
+          content is laid out at its final width from the first frame and the
+          collapsing panel clips around it instead of squishing rows. A
+          consumer-driven width overrides the classes inline (md+ only), so
+          the content still lays out at the user's width mid-collapse.
           Full-width overlay below md, where the width classes are md-scoped. */}
       <div
         className={[
@@ -166,6 +207,7 @@ export const DrawerShell: React.FC<DrawerShellProps> = ({
         ]
           .filter(Boolean)
           .join(' ')}
+        style={hasCustomWidth ? { width: customWidth } : undefined}
       >
         {children}
       </div>

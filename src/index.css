@@ -59,6 +59,16 @@
   }
 }
 
+/* While a chat edge-resize drag is in flight, cross-origin embeds (Kick/Twitch
+   video and chat iframes) would swallow the pointer: events over an iframe
+   never reach the parent document, so the captured resize handle stops
+   receiving moves the moment the pointer crosses an embed. pointer-events:none
+   makes hit-testing fall through to the parent document for the drag's
+   duration (toggled on <body> by ChatDrawer). */
+body.chat-resize-drag iframe {
+  pointer-events: none;
+}
+
 /* Container-aware stream tile header controls so streamer name stays legible in tight tiles */
 .stream-tile {
   container-type: inline-size;
