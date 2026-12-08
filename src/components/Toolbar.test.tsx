@@ -67,6 +67,7 @@ function renderToolbar(overrides: Partial<ToolbarTestProps> = {}) {
     onToggleChat: noop,
     onToggleRoster: noop,
     onShareLink: noop,
+    onClearAll: noop,
     ...overrides,
   };
   return renderToStaticMarkup(<Toolbar {...props} />);
@@ -156,6 +157,12 @@ describe('Toolbar (multiwatch workspace bar)', () => {
     );
     expect(renderToolbar({ streams: [] })).not.toContain('Tüm yayınları sustur');
     expect(open).toContain('Yayın düzeni URL bağlantısını kopyala');
+
+    // Remove-all (2026-12-08): the rail cluster's entry to the roster
+    // header's clear-all — same label contract, gated on a non-empty
+    // screen exactly like the roster trash.
+    expect(open).toContain('Ekrandaki tüm yayınları temizle');
+    expect(renderToolbar({ streams: [] })).not.toContain('Ekrandaki tüm yayınları temizle');
   });
 
   it('carries no old-header remnants — LQS and clear-all live elsewhere now', () => {
@@ -203,11 +210,11 @@ describe('Toolbar (multiwatch workspace bar)', () => {
     expect(html).toContain('md:hidden');
     expect(html).not.toContain('hidden xl:inline');
     expect(html).not.toContain('hidden lg:inline');
-    // Instant tooltips (2026-12-08): all 11 controls ride a ui/Tooltip
+    // Instant tooltips (2026-12-08): all 12 controls ride a ui/Tooltip
     // wrapper (village x3, chevron, layout x3, mute-all, kadro, sohbet,
-    // share) — CSS-hover display, delay-free — and no native `title` is
-    // left behind to stack an OS-delayed duplicate on top of it.
-    expect(html.split('<span class="relative inline-flex group">').length - 1).toBe(11);
+    // share, remove-all) — CSS-hover display, delay-free — and no native
+    // `title` is left behind to stack an OS-delayed duplicate on top of it.
+    expect(html.split('<span class="relative inline-flex group">').length - 1).toBe(12);
     expect(html).toContain('group-hover:block');
     expect(html).not.toContain('title="');
     // The load-all dropdown anchors below its trigger on mobile and to the

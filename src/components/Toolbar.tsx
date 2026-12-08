@@ -8,6 +8,7 @@ import {
   Volume2,
   VolumeX,
   ChevronDown,
+  Trash2,
 } from 'lucide-react';
 import { StreamItem } from '../config/siteConfig';
 import { LiveStatusInfo } from '../services/streamStatus';
@@ -33,6 +34,7 @@ interface ToolbarProps {
   onToggleChat: () => void;
   onToggleRoster: () => void;
   onShareLink: () => void;
+  onClearAll: () => void;
 }
 
 /**
@@ -54,8 +56,9 @@ interface ToolbarProps {
  * this ticket): left zone = village presets (live-first chips with
  * live-count badges + the offline-inclusive load-all dropdown), right
  * zone = layout switcher, roster/chat toggles, mute-all/unmute-all,
- * share. LiveQuickSwitch moved to the roster panel top; clear-all stays
- * in the roster header (it was never in the §3.2 toolbar list).
+ * share. LiveQuickSwitch moved to the roster panel top; clear-all also
+ * has a rail-cluster entry now (2026-12-08 user request) while staying in
+ * the roster header — same handler, same gate.
  */
 export const Toolbar: React.FC<ToolbarProps> = ({
   activeVillage,
@@ -73,6 +76,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   onToggleChat,
   onToggleRoster,
   onShareLink,
+  onClearAll,
 }) => {
   const [isPresetMenuOpen, setIsPresetMenuOpen] = useState(false);
 
@@ -389,6 +393,22 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             <Share2 className="w-3.5 h-3.5 text-slate-400" />
           </button>
         </Tooltip>
+
+        {/* Remove-all (2026-12-08 user request): the rail cluster's entry to
+            the same clear-all the roster header trash fires — same handler,
+            same gate (non-empty screen), immediate + info toast. */}
+        {streamCount > 0 && (
+          <Tooltip label="Ekrandaki tüm yayınları temizle">
+            <button
+              type="button"
+              onClick={onClearAll}
+              aria-label="Ekrandaki tüm yayınları temizle"
+              className="inline-flex items-center justify-center h-8 w-8 rounded-lg border bg-page border-line/80 text-slate-400 hover:text-rose-400 hover:border-rose-500/40 transition-colors md:h-8 md:w-8"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          </Tooltip>
+        )}
       </div>
     </div>
   );

@@ -69,6 +69,7 @@ function renderToolbar(overrides: Partial<ToolbarTestProps> = {}) {
     onToggleChat: noop,
     onToggleRoster: noop,
     onShareLink: noop,
+    onClearAll: noop,
     ...overrides,
   };
   return renderToStaticMarkup(<Toolbar {...props} />);

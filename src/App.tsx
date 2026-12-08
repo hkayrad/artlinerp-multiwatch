@@ -173,6 +173,7 @@ export const App: React.FC = () => {
             onToggleChat={() => setIsChatOpen(prev => !prev)}
             onToggleRoster={() => setIsRosterOpen(prev => !prev)}
             onShareLink={shareLink}
+            onClearAll={clearAllStreams}
           />
         )}
       </NavRail>
