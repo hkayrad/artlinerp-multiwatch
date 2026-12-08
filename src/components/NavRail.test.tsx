@@ -44,22 +44,26 @@ function buttonTag(html: string, needle: string) {
 }
 
 describe('NavRail', () => {
-  it('renders the brand as a multiwatch-navigation button with the vertical Artline × HKD lockup', () => {
+  it('renders the brand as a multiwatch-navigation button with two equal square marks and an × between', () => {
     const html = renderRail();
 
-    // Brand = vertical lockup button → multiwatch (spec §3.1, 2026-12-08):
-    // the server mark stacked over the creator mark inside the 40×40 hit
-    // area; the title is the markup-observable half of the navigation
-    // contract.
+    // Brand = lockup button → multiwatch (spec §3.1, 2026-12-08): two equal
+    // square marks at the rail's normal button scale with an × between —
+    // not one shrunken stack; the title is the markup-observable half of
+    // the navigation contract.
     expect(html).toContain(`title="${siteConfig.serverName} — Yayınlara dön"`);
     expect(html).toContain(`src="${siteConfig.serverLogo}"`);
     expect(html).toContain(`alt="${siteConfig.serverName}"`);
     expect(html).toContain(`src="${siteConfig.creatorLogo}"`);
     expect(html).toContain(`alt="${siteConfig.creatorName}"`);
     const brand = buttonTag(html, siteConfig.serverName);
-    expect(brand).toContain('h-10 w-10');
-    // Vertical stack — not the horizontal hero lockup.
-    expect(brand).toContain('flex-col');
+    // Two equal squares: identical 40px contain boxes.
+    expect(brand.split('h-10 w-10 object-contain').length - 1).toBe(2);
+    // The × sits between the marks; column at md+, row below md+.
+    const xIdx = brand.indexOf('>×<');
+    expect(xIdx).toBeGreaterThan(brand.indexOf(siteConfig.serverLogo));
+    expect(xIdx).toBeLessThan(brand.indexOf(siteConfig.creatorLogo));
+    expect(brand).toContain('flex-row md:flex-col');
   });
 
   it('renders both route buttons with Turkish tooltips', () => {
