@@ -20,7 +20,9 @@ export interface VillageMeta {
   chipHoverClass?: string;
   /** Fanart badge chip style */
   badgeClass?: string;
-  /** Idle count-chip tint for preset buttons (CountChip in Toolbar) */
+  /** Idle count-chip colors for preset buttons (CountChip in Toolbar):
+   * solid village color + dark numerals so the chip reads at 10px on the
+   * dark idle button (2026-12-09 readability follow-up) */
   countClass?: string;
   /** Solid active state for filter pills, tabs and presets */
   activeClass?: string;
@@ -40,7 +42,7 @@ export const VILLAGE_META: Record<VillageId, VillageMeta> = {
     chipClass: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400',
     chipHoverClass: 'hover:bg-emerald-500/20',
     badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40',
-    countClass: 'bg-emerald-500/20 text-emerald-300',
+    countClass: 'bg-emerald-500 text-slate-950',
     activeClass: 'bg-emerald-500 text-slate-950 font-bold border-emerald-400',
     hoverTextClass: 'hover:text-emerald-400',
     accentTextClass: 'text-emerald-400',
@@ -51,7 +53,7 @@ export const VILLAGE_META: Record<VillageId, VillageMeta> = {
     chipClass: 'bg-amber-500/10 border-amber-500/30 text-amber-400',
     chipHoverClass: 'hover:bg-amber-500/20',
     badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/40',
-    countClass: 'bg-amber-500/20 text-amber-300',
+    countClass: 'bg-amber-500 text-slate-950',
     activeClass: 'bg-amber-500 text-slate-950 font-bold border-amber-400',
     hoverTextClass: 'hover:text-amber-400',
     accentTextClass: 'text-amber-400',
@@ -69,6 +71,6 @@ export const VILLAGE_META: Record<VillageId, VillageMeta> = {
     label: 'Tümü',
     activeClass: orangeActiveClass,
     hoverTextClass: 'hover:text-orange-400',
-    countClass: 'bg-orange-500/20 text-orange-300',
+    countClass: 'bg-orange-500 text-slate-950',
   },
 };

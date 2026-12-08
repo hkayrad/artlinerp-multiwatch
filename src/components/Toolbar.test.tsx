@@ -98,12 +98,13 @@ describe('Toolbar (multiwatch workspace bar)', () => {
     expect(html).toContain('>2<'); // Suna live count
     expect(html).toContain('>5<'); // Tümü live count
 
-    // Tone language (2026-12-08 refinement): idle presets wear their
-    // village tint, the selected preset (Tümü by default here) flips to
-    // white-on-black, and the roster chip stays white on every state.
-    // Badges still render only when the count is > 0.
-    expect(html).toContain('rounded-full bg-emerald-500/20');
-    expect(html).toContain('rounded-full bg-amber-500/20');
+    // Tone language (2026-12-08/09 refinements): idle presets wear a
+    // solid village color with dark numerals (readable at 10px), the
+    // selected preset (Tümü by default here) flips to white-on-black,
+    // and the roster chip stays white on every state. Badges still
+    // render only when the count is > 0.
+    expect(html).toContain('rounded-full bg-emerald-500 text-slate-950');
+    expect(html).toContain('rounded-full bg-amber-500 text-slate-950');
     expect(html).toContain('rounded-full bg-black text-white');
     expect(html.split('rounded-full bg-white').length - 1).toBe(1);
     const empty = renderToolbar({ streams: [] });

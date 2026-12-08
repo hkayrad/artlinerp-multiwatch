@@ -21,8 +21,9 @@ import { Tooltip } from './ui/Tooltip';
 /**
  * The cluster's single count-chip language (2026-12-08): an 18px round
  * chip with mono numerals, corner overlay at md+ / inline below md+.
- * Tone per state (same-day refinement): village chips wear their
- * village tint while the preset is idle and flip to white-on-black
+ * Tone per state (2026-12-08/09 refinements): village chips wear a
+ * solid village color with dark numerals while the preset is idle
+ * (readable at 10px on the dark button) and flip to white-on-black
  * once selected; the roster chip stays white on every state.
  */
 function CountChip({
