@@ -28,6 +28,9 @@ export interface VillageMeta {
   accentTextClass?: string;
 }
 
+/** Active state shared by villages without a dedicated color (orange accent). */
+const orangeActiveClass = 'bg-orange-500 text-white font-bold border-orange-400';
+
 export const VILLAGE_META: Record<VillageId, VillageMeta> = {
   konoha: {
     label: 'Konoha',
@@ -51,15 +54,16 @@ export const VILLAGE_META: Record<VillageId, VillageMeta> = {
   },
   diger: {
     label: 'Diğer',
-    activeClass: 'bg-orange-500 text-white font-bold border-orange-400',
+    activeClass: orangeActiveClass,
   },
   genel: {
     label: 'Genel',
     badgeClass: 'bg-orange-500/15 text-orange-300 border-orange-500/40',
-    activeClass: 'bg-orange-500 text-white font-bold border-orange-400',
+    activeClass: orangeActiveClass,
   },
   all: {
     label: 'Tümü',
-    activeClass: 'bg-orange-500 text-white font-bold border-orange-400',
+    activeClass: orangeActiveClass,
+    hoverTextClass: 'hover:text-orange-400',
   },
 };
