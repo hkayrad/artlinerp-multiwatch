@@ -155,7 +155,7 @@ body.chat-resize-drag iframe {
    workspace controls pop in one-by-one on route entry onto multiwatch —
    village presets first, then the stack — each sliding in from the left on
    the tile overlay's theatrical bundle (-12px slide + scale 0.9->1 + fade,
-   125ms on the fade-in family curve — cut from the tile bundle's 200ms the
+   75ms on the fade-in family curve — cut from the tile bundle's 200ms the
    same day, 56ms step; user direction 2026-12-09: the sidebar stagger goes
    left to right). Leaving multiwatch, the fly-out
    runs LIFO — the last stack unit first, the preset box last (2026-12-09
@@ -184,7 +184,7 @@ body.chat-resize-drag iframe {
 
 .rail-controls-enter .rail-controls-presets > .rail-control,
 .rail-controls-enter .rail-controls-stack > * {
-  animation: rail-control-in 125ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation: rail-control-in 75ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .rail-controls-enter .rail-controls-stack > :nth-child(1) { animation-delay: 56ms; }
@@ -201,7 +201,7 @@ body.chat-resize-drag iframe {
 .rail-controls-exit { pointer-events: none; }
 .rail-controls-exit .rail-controls-presets > .rail-control,
 .rail-controls-exit .rail-controls-stack > * {
-  animation: rail-control-out 125ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: rail-control-out 75ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .rail-controls-exit .rail-controls-stack > :nth-last-child(2) { animation-delay: 56ms; }
