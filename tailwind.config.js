@@ -8,13 +8,14 @@ export default {
   theme: {
     extend: {
       colors: {
-        ninja: {
-          950: '#06080d',
-          900: '#0b0f17',
-          800: '#121824',
-          700: '#1e293b',
-          600: '#334155',
-        },
+        // Semantic surface tokens — CSS variables defined in src/index.css.
+        // Channel form (r g b) keeps Tailwind opacity modifiers working.
+        // Note: `page`, not `base` — `text-base` is a built-in font-size utility.
+        page: 'rgb(var(--color-page) / <alpha-value>)',
+        surface: 'rgb(var(--color-surface) / <alpha-value>)',
+        raised: 'rgb(var(--color-raised) / <alpha-value>)',
+        line: 'rgb(var(--color-line) / <alpha-value>)',
+        'line-soft': 'rgb(var(--color-line-soft) / <alpha-value>)',
         konoha: {
           DEFAULT: '#10b981',
           dark: '#059669',

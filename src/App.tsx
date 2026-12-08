@@ -139,7 +139,7 @@ export const App: React.FC = () => {
   ]);
 
   return (
-    <div className="flex flex-col h-[100dvh] w-screen overflow-hidden bg-ninja-950 text-slate-100">
+    <div className="flex flex-col h-[100dvh] w-screen overflow-hidden bg-page text-slate-100">
       {route === 'admin' ? (
         <AdminPage
           rosterStreams={rosterStreams}
@@ -201,7 +201,7 @@ export const App: React.FC = () => {
                 onOpenSuggestChannel={() => setIsSuggestModalOpen(true)}
               />
 
-              <main className="flex-1 min-h-0 flex flex-col min-w-0 overflow-hidden bg-ninja-950">
+              <main className="flex-1 min-h-0 flex flex-col min-w-0 overflow-hidden bg-page">
                 <StreamGrid
                   streams={streams}
                   rosterStreams={rosterStreams}

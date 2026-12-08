@@ -194,7 +194,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
           const sourceId = e.dataTransfer.getData('text/plain');
           onDropTile?.(stream.id, sourceId);
         }}
-        className={`flex flex-col w-full h-full min-h-0 bg-ninja-950 overflow-hidden transition-all duration-150 ${
+        className={`flex flex-col w-full h-full min-h-0 bg-page overflow-hidden transition-all duration-150 ${
           isSingleStream
             ? 'border-0 rounded-none shadow-none'
             : `border rounded-xl shadow-lg ${
@@ -204,7 +204,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
                   ? 'ring-2 ring-orange-500 border-orange-500/60'
                   : isSolo
                   ? 'ring-2 ring-emerald-500 border-emerald-500/60'
-                  : 'border-ninja-700/80 hover:border-ninja-600'
+                  : 'border-line/80 hover:border-line-soft'
               }`
         } ${isDraggingSelf ? 'opacity-60 scale-[0.99]' : ''}`}
       >
@@ -220,7 +220,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
           onDragEnd={() => onDragEndTile?.()}
           onClick={() => canFocus && onFocus?.(stream.id)}
           title={liveStatus?.title || stream.name || stream.channel}
-          className={`h-8 px-2 bg-ninja-900 border-b border-ninja-700/80 flex items-center justify-between gap-2 shrink-0 select-none ${
+          className={`h-8 px-2 bg-surface border-b border-line/80 flex items-center justify-between gap-2 shrink-0 select-none ${
             canDrag
               ? 'cursor-grab active:cursor-grabbing'
               : canFocus
@@ -235,7 +235,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
             )}
             {typeof slotNumber === 'number' && (
               <span
-                className="hidden sm:inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded bg-ninja-800 text-[10px] font-bold text-slate-400 border border-ninja-700/80 shrink-0"
+                className="hidden sm:inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded bg-raised text-[10px] font-bold text-slate-400 border border-line/80 shrink-0"
                 title={`Klavye kısayolu: ${slotNumber} (Odakla) · Shift+${slotNumber} (Solo)`}
               >
                 {slotNumber}
@@ -258,13 +258,13 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
               {stream.name || stream.channel}
             </span>
             {liveStatus?.isLive && typeof liveStatus.viewers === 'number' && (
-              <span className="tile-meta items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded bg-ninja-800 text-slate-300 border border-ninja-700 shrink-0">
+              <span className="tile-meta items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded bg-raised text-slate-300 border border-line shrink-0">
                 <Users className="w-2.5 h-2.5 text-slate-400" />
                 {liveStatus.viewers.toLocaleString('tr-TR')}
               </span>
             )}
             {stream.roleTag && (
-              <span className="tile-meta text-[10px] px-1.5 py-0.5 rounded bg-ninja-800 text-slate-400 border border-ninja-700 truncate">
+              <span className="tile-meta text-[10px] px-1.5 py-0.5 rounded bg-raised text-slate-400 border border-line truncate">
                 {stream.roleTag}
               </span>
             )}
@@ -273,7 +273,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
           {/* Right: Stream Controls */}
           <div className="flex items-center gap-1 shrink-0" onClick={e => e.stopPropagation()}>
             {onMove && (canMovePrev || canMoveNext) && (
-              <div className="hidden xl:flex items-center bg-ninja-950 rounded-md border border-ninja-700/80">
+              <div className="hidden xl:flex items-center bg-page rounded-md border border-line/80">
                 <button
                   type="button"
                   disabled={!canMovePrev}
@@ -310,7 +310,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
                 className={`px-1.5 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 border transition-colors ${
                   isFocused
                     ? 'bg-orange-600 text-white border-orange-500'
-                    : 'bg-ninja-950 text-slate-300 hover:text-orange-400 hover:bg-orange-500/10 border-ninja-700/80'
+                    : 'bg-page text-slate-300 hover:text-orange-400 hover:bg-orange-500/10 border-line/80'
                 }`}
               >
                 {isFocused ? (
@@ -341,7 +341,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
               className={`px-1.5 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 border transition-colors ${
                 isSolo
                   ? 'bg-emerald-500 text-slate-950 border-emerald-400 font-bold'
-                  : 'bg-ninja-950 text-slate-300 hover:text-white hover:bg-ninja-800 border-ninja-700/80'
+                  : 'bg-page text-slate-300 hover:text-white hover:bg-raised border-line/80'
               }`}
             >
               <Headphones className="w-3.5 h-3.5" />
@@ -363,7 +363,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
               className={`p-1 rounded-md border transition-colors ${
                 isMuted
                   ? 'bg-rose-500/15 text-rose-300 border-rose-500/40 hover:bg-rose-500/25'
-                  : 'bg-ninja-950 text-emerald-400 border-ninja-700/80 hover:bg-ninja-800'
+                  : 'bg-page text-emerald-400 border-line/80 hover:bg-raised'
               }`}
             >
               {isMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
@@ -374,7 +374,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
               onClick={handleReload}
               title="Yayını yenile"
               aria-label="Yayını yenile"
-              className="p-1 rounded-md bg-ninja-950 hover:bg-ninja-800 text-slate-300 hover:text-white border border-ninja-700/80 transition-colors"
+              className="p-1 rounded-md bg-page hover:bg-raised text-slate-300 hover:text-white border border-line/80 transition-colors"
             >
               <RotateCw className="w-3.5 h-3.5" />
             </button>
@@ -384,7 +384,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
               onClick={handleFullscreen}
               title="Tam ekran"
               aria-label="Tam ekran"
-              className="p-1 rounded-md bg-ninja-950 hover:bg-ninja-800 text-slate-300 hover:text-white border border-ninja-700/80 transition-colors"
+              className="p-1 rounded-md bg-page hover:bg-raised text-slate-300 hover:text-white border border-line/80 transition-colors"
             >
               <Maximize2 className="w-3.5 h-3.5" />
             </button>
@@ -394,7 +394,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
               onClick={() => onRemove(stream.id)}
               title="Yayını kaldır"
               aria-label="Yayını kaldır"
-              className="p-1 rounded-md bg-ninja-950 hover:bg-rose-600 text-slate-300 hover:text-white border border-ninja-700/80 transition-colors"
+              className="p-1 rounded-md bg-page hover:bg-rose-600 text-slate-300 hover:text-white border border-line/80 transition-colors"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -403,7 +403,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
 
         {/* Full-bleed Video Embed (fits exact remaining cell height so bottom player controls are never clipped) */}
         <div
-          className={`relative flex-1 w-full min-h-0 bg-ninja-950 overflow-hidden ${
+          className={`relative flex-1 w-full min-h-0 bg-page overflow-hidden ${
             isAnyDragging && !isDraggingSelf ? 'pointer-events-none' : ''
           }`}
         >
@@ -426,7 +426,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
 
           {isDropTarget && (
             <div className="absolute inset-0 bg-sky-500/15 backdrop-blur-[1px] flex items-center justify-center pointer-events-none">
-              <span className="px-3 py-1.5 rounded-full bg-ninja-950/90 border border-sky-400/70 text-sky-300 text-xs font-bold shadow-lg">
+              <span className="px-3 py-1.5 rounded-full bg-page/90 border border-sky-400/70 text-sky-300 text-xs font-bold shadow-lg">
                 Yer değiştirmek için bırakın
               </span>
             </div>

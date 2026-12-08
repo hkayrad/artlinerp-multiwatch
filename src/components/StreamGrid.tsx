@@ -4,6 +4,7 @@ import { Platform, StreamItem, siteConfig } from '../config/siteConfig';
 import { LiveStatusInfo } from '../services/streamStatus';
 import { VillagePresetMode } from '../hooks/useMultiwatch';
 import { getTheatreLayoutConfig, parseChannelInput, sortStreamsLiveFirst } from '../utils/streamUtils';
+import { VILLAGE_META } from '../utils/villageMeta';
 import { StreamPlayer } from './StreamPlayer';
 import { OptimizedImage } from './OptimizedImage';
 import { KonohaEmblem, SunaEmblem, VillageEmblem } from './VillageEmblems';
@@ -117,7 +118,7 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
           {onlineStreams.length > 0 ? (
             <section className="space-y-4">
               {/* Section Header */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-ninja-700/70">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-line/70">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <span className="relative flex h-2.5 w-2.5">
@@ -127,7 +128,7 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
                     <h1 className="text-lg sm:text-2xl font-bold text-slate-100 naruto-title">
                       Şu Anda Canlı Yayında
                     </h1>
-                    <span className="font-mono text-xs px-2 py-0.5 rounded bg-ninja-800 text-slate-300 border border-ninja-700">
+                    <span className="font-mono text-xs px-2 py-0.5 rounded bg-raised text-slate-300 border border-line">
                       {onlineStreams.length} POV
                     </span>
                   </div>
@@ -167,9 +168,9 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
                           roleTag: stream.roleTag,
                         })
                       }
-                      className="group text-left bg-ninja-900 border border-ninja-700/80 hover:border-orange-500/70 rounded-xl overflow-hidden flex flex-col transition-colors focus-visible:ring-2 focus-visible:ring-orange-500"
+                      className="group text-left bg-surface border border-line/80 hover:border-orange-500/70 rounded-xl overflow-hidden flex flex-col transition-colors focus-visible:ring-2 focus-visible:ring-orange-500"
                     >
-                      <div className="relative aspect-video w-full bg-ninja-950 overflow-hidden">
+                      <div className="relative aspect-video w-full bg-page overflow-hidden">
                         {status?.thumbnail ? (
                           <OptimizedImage
                             src={status.thumbnail}
@@ -180,13 +181,13 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
                             fetchPriority={index < 3 ? 'high' : 'auto'}
                             className="w-full h-full object-cover"
                             fallbackNode={
-                              <div className="w-full h-full flex items-center justify-center bg-ninja-950">
+                              <div className="w-full h-full flex items-center justify-center bg-page">
                                 <Radio className="w-7 h-7 text-rose-500/60" />
                               </div>
                             }
                           />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center bg-ninja-950">
+                          <div className="w-full h-full flex items-center justify-center bg-page">
                             <Radio className="w-7 h-7 text-rose-500/60" />
                           </div>
                         )}
@@ -227,14 +228,20 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
                       <div className="p-3.5 flex-1 w-full flex flex-col justify-between gap-3">
                         <div className="space-y-1">
                           <div className="flex items-center gap-1.5">
-                            <span className={isKonoha ? 'text-emerald-400' : 'text-amber-400'}>
+                            <span
+                              className={
+                                isKonoha
+                                  ? VILLAGE_META.konoha.accentTextClass
+                                  : VILLAGE_META.suna.accentTextClass
+                              }
+                            >
                               <VillageEmblem village={stream.village} className="w-3.5 h-3.5" />
                             </span>
                             <span className="font-bold text-sm text-slate-100 truncate">
                               {stream.name}
                             </span>
                             {stream.roleTag && (
-                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-ninja-800 text-slate-400 border border-ninja-700 font-medium truncate">
+                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-raised text-slate-400 border border-line font-medium truncate">
                                 {stream.roleTag}
                               </span>
                             )}
@@ -247,7 +254,7 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
                           )}
                         </div>
 
-                        <div className="w-full py-2 px-3 rounded-lg bg-ninja-800 group-hover:bg-orange-600 text-slate-100 group-hover:text-white border border-ninja-700 group-hover:border-orange-500 font-semibold text-xs flex items-center justify-center gap-2 transition-colors">
+                        <div className="w-full py-2 px-3 rounded-lg bg-raised group-hover:bg-orange-600 text-slate-100 group-hover:text-white border border-line group-hover:border-orange-500 font-semibold text-xs flex items-center justify-center gap-2 transition-colors">
                           <Play className="w-3.5 h-3.5 fill-current" />
                           <span>İzlemeye Başla</span>
                         </div>
@@ -258,7 +265,7 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
               </div>
             </section>
           ) : (
-            <section className="py-10 px-4 rounded-2xl bg-ninja-900 border border-ninja-700/80 flex flex-col items-center text-center">
+            <section className="py-10 px-4 rounded-2xl bg-surface border border-line/80 flex flex-col items-center text-center">
               <div className="flex items-center gap-2.5 mb-4">
                 <img
                   src={siteConfig.serverLogo}
@@ -266,7 +273,7 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
                   width={44}
                   height={44}
                   decoding="async"
-                  className="w-11 h-11 rounded-xl bg-ninja-950 border border-orange-500/40 p-1 object-contain"
+                  className="w-11 h-11 rounded-xl bg-page border border-orange-500/40 p-1 object-contain"
                   onError={(e) => {
                     (e.target as HTMLElement).style.display = 'none';
                   }}
@@ -280,7 +287,7 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
                   width={44}
                   height={44}
                   decoding="async"
-                  className="w-11 h-11 rounded-xl bg-ninja-950 border border-orange-500/40 p-1 object-contain"
+                  className="w-11 h-11 rounded-xl bg-page border border-orange-500/40 p-1 object-contain"
                   onError={(e) => {
                     (e.target as HTMLElement).style.display = 'none';
                   }}
@@ -298,10 +305,10 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
           )}
 
           {/* Quick Custom Channel Bar + Village Actions */}
-          <div className="space-y-4 pt-4 border-t border-ninja-700/70">
+          <div className="space-y-4 pt-4 border-t border-line/70">
             <form
               onSubmit={handleQuickAdd}
-              className="flex flex-wrap sm:flex-nowrap items-center gap-2 p-2.5 rounded-xl bg-ninja-900 border border-ninja-700/80"
+              className="flex flex-wrap sm:flex-nowrap items-center gap-2 p-2.5 rounded-xl bg-surface border border-line/80"
             >
               <button
                 type="button"
@@ -320,7 +327,7 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
                 value={quickInput}
                 onChange={e => setQuickInput(e.target.value)}
                 placeholder="Özel kanal ekle: kick.com/kanal, twitch.tv/kanal veya @kullanici"
-                className="flex-1 min-w-[180px] px-3 py-1.5 rounded-lg bg-ninja-950 border border-ninja-700/80 focus:border-orange-500 text-xs text-slate-100 placeholder-slate-500 outline-none transition-colors"
+                className="flex-1 min-w-[180px] px-3 py-1.5 rounded-lg bg-page border border-line/80 focus:border-orange-500 text-xs text-slate-100 placeholder-slate-500 outline-none transition-colors"
               />
               <button
                 type="submit"
@@ -337,26 +344,26 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
                 <button
                   type="button"
                   onClick={() => onLoadVillage('konoha', konohaLiveCount > 0 ? 'live' : 'all')}
-                  className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 font-semibold text-xs transition-colors"
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg border font-semibold text-xs transition-colors ${VILLAGE_META.konoha.chipClass} ${VILLAGE_META.konoha.chipHoverClass}`}
                 >
                   <KonohaEmblem className="w-3.5 h-3.5" />
                   <span>
                     {konohaLiveCount > 0
-                      ? `Konoha Canlı (${konohaLiveCount})`
-                      : `Konoha Tümü (${konohaStreams.length})`}
+                      ? `${VILLAGE_META.konoha.label} Canlı (${konohaLiveCount})`
+                      : `${VILLAGE_META.konoha.label} ${VILLAGE_META.all.label} (${konohaStreams.length})`}
                   </span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => onLoadVillage('suna', sunaLiveCount > 0 ? 'live' : 'all')}
-                  className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-400 font-semibold text-xs transition-colors"
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg border font-semibold text-xs transition-colors ${VILLAGE_META.suna.chipClass} ${VILLAGE_META.suna.chipHoverClass}`}
                 >
                   <SunaEmblem className="w-3.5 h-3.5" />
                   <span>
                     {sunaLiveCount > 0
-                      ? `Suna Canlı (${sunaLiveCount})`
-                      : `Suna Tümü (${sunaStreams.length})`}
+                      ? `${VILLAGE_META.suna.label} Canlı (${sunaLiveCount})`
+                      : `${VILLAGE_META.suna.label} ${VILLAGE_META.all.label} (${sunaStreams.length})`}
                   </span>
                 </button>
               </div>
@@ -374,7 +381,7 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
                 <button
                   type="button"
                   onClick={onOpenRoster}
-                  className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-ninja-800 hover:bg-ninja-700 border border-ninja-700 text-slate-200 font-semibold text-xs transition-colors"
+                  className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-raised hover:bg-line border border-line text-slate-200 font-semibold text-xs transition-colors"
                 >
                   <Users className="w-3.5 h-3.5 text-orange-400" />
                   <span>Tüm Yayıncı Kadrosunu Aç</span>

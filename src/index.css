@@ -6,6 +6,14 @@
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-feature-settings: "liga" 0;
   color-scheme: dark;
+
+  /* Neutral surface tokens (r g b channels; consumed by Tailwind in tailwind.config.js).
+     page #06080d · surface #0b0f17 · raised #121824 · line #1e293b · line-soft #334155 */
+  --color-page: 6 8 13;
+  --color-surface: 11 15 23;
+  --color-raised: 18 24 36;
+  --color-line: 30 41 59;
+  --color-line-soft: 51 65 85;
 }
 
 /* Custom scrollbars */
@@ -15,16 +23,16 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #0b0f17;
+  background: rgb(var(--color-surface));
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1e293b;
+  background: rgb(var(--color-line));
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: rgb(var(--color-line-soft));
 }
 
 .naruto-title {

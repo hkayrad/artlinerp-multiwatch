@@ -9,6 +9,7 @@ import {
   updateStreamer,
 } from '../services/streamerService';
 import { ToastMessage } from './Toast';
+import { VILLAGE_META } from '../utils/villageMeta';
 import { VillageEmblem } from './VillageEmblems';
 
 interface StreamerAdminPanelProps {
@@ -18,9 +19,9 @@ interface StreamerAdminPanelProps {
 }
 
 const VILLAGE_OPTIONS: { value: StreamerVillage; label: string }[] = [
-  { value: 'konoha', label: 'Konohagakure' },
-  { value: 'suna', label: 'Sunagakure' },
-  { value: 'diger', label: 'Diğer' },
+  { value: 'konoha', label: VILLAGE_META.konoha.fullName! },
+  { value: 'suna', label: VILLAGE_META.suna.fullName! },
+  { value: 'diger', label: VILLAGE_META.diger.label },
 ];
 
 export const StreamerAdminPanel: React.FC<StreamerAdminPanelProps> = ({
@@ -148,7 +149,7 @@ export const StreamerAdminPanel: React.FC<StreamerAdminPanelProps> = ({
       {/* Add Streamer Form */}
       <form
         onSubmit={handleAdd}
-        className="p-3.5 rounded-xl bg-ninja-950/80 border border-ninja-700/80 space-y-3"
+        className="p-3.5 rounded-xl bg-page/80 border border-line/80 space-y-3"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -171,7 +172,7 @@ export const StreamerAdminPanel: React.FC<StreamerAdminPanelProps> = ({
             onChange={(e) => setName(e.target.value)}
             placeholder="Karakter / İsim (örn: Akio Akasaki)"
             aria-label="Karakter veya görünen ad"
-            className="lg:col-span-2 h-9 px-3 rounded-lg bg-ninja-900 border border-ninja-700 text-xs text-slate-100 placeholder:text-slate-500"
+            className="lg:col-span-2 h-9 px-3 rounded-lg bg-surface border border-line text-xs text-slate-100 placeholder:text-slate-500"
           />
 
           <input
@@ -182,14 +183,14 @@ export const StreamerAdminPanel: React.FC<StreamerAdminPanelProps> = ({
             onChange={(e) => handleChannelChange(e.target.value)}
             placeholder="Kanal adı veya link (örn: zade)"
             aria-label="Kanal adı veya yayın linki"
-            className="lg:col-span-1 h-9 px-3 rounded-lg bg-ninja-900 border border-ninja-700 text-xs text-slate-100 placeholder:text-slate-500 font-mono"
+            className="lg:col-span-1 h-9 px-3 rounded-lg bg-surface border border-line text-xs text-slate-100 placeholder:text-slate-500 font-mono"
           />
 
           <select
             value={platform}
             onChange={(e) => setPlatform(e.target.value as Platform)}
             aria-label="Platform"
-            className="h-9 px-2.5 rounded-lg bg-ninja-900 border border-ninja-700 text-xs text-slate-100"
+            className="h-9 px-2.5 rounded-lg bg-surface border border-line text-xs text-slate-100"
           >
             <option value="kick">Kick</option>
             <option value="twitch">Twitch</option>
@@ -199,7 +200,7 @@ export const StreamerAdminPanel: React.FC<StreamerAdminPanelProps> = ({
             value={village}
             onChange={(e) => setVillage(e.target.value as StreamerVillage)}
             aria-label="Köy"
-            className="h-9 px-2.5 rounded-lg bg-ninja-900 border border-ninja-700 text-xs text-slate-100"
+            className="h-9 px-2.5 rounded-lg bg-surface border border-line text-xs text-slate-100"
           >
             {VILLAGE_OPTIONS.map(opt => (
               <option key={opt.value} value={opt.value}>
@@ -215,7 +216,7 @@ export const StreamerAdminPanel: React.FC<StreamerAdminPanelProps> = ({
             onChange={(e) => setRoleTag(e.target.value)}
             placeholder="Rol (örn: Jonin)"
             aria-label="Rol etiketi"
-            className="h-9 px-3 rounded-lg bg-ninja-900 border border-ninja-700 text-xs text-slate-100 placeholder:text-slate-500"
+            className="h-9 px-3 rounded-lg bg-surface border border-line text-xs text-slate-100 placeholder:text-slate-500"
           />
         </div>
 
@@ -225,7 +226,7 @@ export const StreamerAdminPanel: React.FC<StreamerAdminPanelProps> = ({
               type="checkbox"
               checked={isDefaultActive}
               onChange={(e) => setIsDefaultActive(e.target.checked)}
-              className="rounded border-ninja-600 bg-ninja-900 text-orange-500 focus:ring-orange-500"
+              className="rounded border-line-soft bg-surface text-orange-500 focus:ring-orange-500"
             />
             <span>Sayfa açılışında varsayılan olarak açık gelsin</span>
           </label>
@@ -249,14 +250,7 @@ export const StreamerAdminPanel: React.FC<StreamerAdminPanelProps> = ({
               v === 'all'
                 ? rosterStreams.length
                 : rosterStreams.filter(s => s.village === v).length;
-            const label =
-              v === 'all'
-                ? 'Tümü'
-                : v === 'konoha'
-                ? 'Konoha'
-                : v === 'suna'
-                ? 'Suna'
-                : 'Diğer';
+            const label = VILLAGE_META[v].label;
             return (
               <button
                 key={v}
@@ -265,7 +259,7 @@ export const StreamerAdminPanel: React.FC<StreamerAdminPanelProps> = ({
                 className={`h-8 px-2.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
                   villageFilter === v
                     ? 'bg-orange-500 text-white border-orange-400'
-                    : 'bg-ninja-950 border-ninja-700 text-slate-300 hover:bg-ninja-800'
+                    : 'bg-page border-line text-slate-300 hover:bg-raised'
                 }`}
               >
                 <span>{label}</span>
@@ -282,14 +276,14 @@ export const StreamerAdminPanel: React.FC<StreamerAdminPanelProps> = ({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="İsim, kanal veya rol ara..."
-            className="w-full h-8 pl-8 pr-3 rounded-lg bg-ninja-950 border border-ninja-700 text-xs text-slate-100 placeholder:text-slate-500"
+            className="w-full h-8 pl-8 pr-3 rounded-lg bg-page border border-line text-xs text-slate-100 placeholder:text-slate-500"
           />
         </div>
       </div>
 
       {/* Streamers List */}
       {filteredStreams.length === 0 ? (
-        <div className="py-8 text-center text-xs text-slate-400 border border-dashed border-ninja-700 rounded-xl">
+        <div className="py-8 text-center text-xs text-slate-400 border border-dashed border-line rounded-xl">
           Eşleşen yayıncı bulunamadı.
         </div>
       ) : (
@@ -303,16 +297,16 @@ export const StreamerAdminPanel: React.FC<StreamerAdminPanelProps> = ({
             return (
               <div
                 key={item.id}
-                className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-ninja-950 border border-ninja-700/80"
+                className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-page border border-line/80"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span
                     className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
                       isKonoha
-                        ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                        ? VILLAGE_META.konoha.chipClass
                         : isSuna
-                        ? 'bg-amber-500/10 border-amber-500/30 text-amber-400'
-                        : 'bg-ninja-800 border-ninja-700 text-slate-300'
+                        ? VILLAGE_META.suna.chipClass
+                        : 'bg-raised border-line text-slate-300'
                     }`}
                   >
                     <VillageEmblem
@@ -367,7 +361,7 @@ export const StreamerAdminPanel: React.FC<StreamerAdminPanelProps> = ({
                         disabled={isBusy}
                         onClick={() => setConfirmDeleteId(null)}
                         aria-label="Silmeyi iptal et"
-                        className="h-7 w-7 rounded-md bg-ninja-800 hover:bg-ninja-700 text-slate-300 inline-flex items-center justify-center"
+                        className="h-7 w-7 rounded-md bg-raised hover:bg-line text-slate-300 inline-flex items-center justify-center"
                       >
                         <X className="w-3 h-3" />
                       </button>
@@ -380,7 +374,7 @@ export const StreamerAdminPanel: React.FC<StreamerAdminPanelProps> = ({
                         onClick={() => setEditing({ ...item })}
                         title="Yayıncıyı düzenle"
                         aria-label={`${item.name} düzenle`}
-                        className="h-7 w-7 rounded-lg bg-ninja-900 hover:bg-ninja-800 border border-ninja-700 text-slate-300 hover:text-white inline-flex items-center justify-center"
+                        className="h-7 w-7 rounded-lg bg-surface hover:bg-raised border border-line text-slate-300 hover:text-white inline-flex items-center justify-center"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
@@ -390,7 +384,7 @@ export const StreamerAdminPanel: React.FC<StreamerAdminPanelProps> = ({
                         onClick={() => setConfirmDeleteId(item.id)}
                         title="Yayıncıyı sil"
                         aria-label={`${item.name} sil`}
-                        className="h-7 w-7 rounded-lg bg-ninja-900 hover:bg-rose-500/20 border border-ninja-700 hover:border-rose-500/40 text-rose-300 inline-flex items-center justify-center"
+                        className="h-7 w-7 rounded-lg bg-surface hover:bg-rose-500/20 border border-line hover:border-rose-500/40 text-rose-300 inline-flex items-center justify-center"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -413,8 +407,8 @@ export const StreamerAdminPanel: React.FC<StreamerAdminPanelProps> = ({
             if (e.target === e.currentTarget) setEditing(null);
           }}
         >
-          <div className="w-full max-w-md bg-ninja-900 border border-ninja-700 rounded-2xl shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-4 py-3 border-b border-ninja-700/80 bg-ninja-950/60">
+          <div className="w-full max-w-md bg-surface border border-line rounded-2xl shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-line/80 bg-page/60">
               <div className="flex items-center gap-2">
                 <Pencil className="w-4 h-4 text-orange-400" />
                 <h3 className="text-sm font-bold text-slate-100 naruto-title">
@@ -425,7 +419,7 @@ export const StreamerAdminPanel: React.FC<StreamerAdminPanelProps> = ({
                 type="button"
                 onClick={() => setEditing(null)}
                 aria-label="Kapat"
-                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-ninja-800"
+                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-raised"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -442,7 +436,7 @@ export const StreamerAdminPanel: React.FC<StreamerAdminPanelProps> = ({
                   maxLength={60}
                   value={editing.name}
                   onChange={(e) => setEditing({ ...editing, name: e.target.value })}
-                  className="w-full h-9 px-3 rounded-lg bg-ninja-950 border border-ninja-700 text-xs text-slate-100"
+                  className="w-full h-9 px-3 rounded-lg bg-page border border-line text-xs text-slate-100"
                 />
               </div>
 
@@ -457,7 +451,7 @@ export const StreamerAdminPanel: React.FC<StreamerAdminPanelProps> = ({
                     maxLength={120}
                     value={editing.channel}
                     onChange={(e) => setEditing({ ...editing, channel: e.target.value })}
-                    className="w-full h-9 px-3 rounded-lg bg-ninja-950 border border-ninja-700 text-xs text-slate-100 font-mono"
+                    className="w-full h-9 px-3 rounded-lg bg-page border border-line text-xs text-slate-100 font-mono"
                   />
                 </div>
                 <div>
@@ -469,7 +463,7 @@ export const StreamerAdminPanel: React.FC<StreamerAdminPanelProps> = ({
                     onChange={(e) =>
                       setEditing({ ...editing, platform: e.target.value as Platform })
                     }
-                    className="w-full h-9 px-2.5 rounded-lg bg-ninja-950 border border-ninja-700 text-xs text-slate-100"
+                    className="w-full h-9 px-2.5 rounded-lg bg-page border border-line text-xs text-slate-100"
                   >
                     <option value="kick">Kick</option>
                     <option value="twitch">Twitch</option>
@@ -487,7 +481,7 @@ export const StreamerAdminPanel: React.FC<StreamerAdminPanelProps> = ({
                     onChange={(e) =>
                       setEditing({ ...editing, village: e.target.value as StreamerVillage })
                     }
-                    className="w-full h-9 px-2.5 rounded-lg bg-ninja-950 border border-ninja-700 text-xs text-slate-100"
+                    className="w-full h-9 px-2.5 rounded-lg bg-page border border-line text-xs text-slate-100"
                   >
                     {VILLAGE_OPTIONS.map(opt => (
                       <option key={opt.value} value={opt.value}>
@@ -505,7 +499,7 @@ export const StreamerAdminPanel: React.FC<StreamerAdminPanelProps> = ({
                     maxLength={40}
                     value={editing.roleTag ?? ''}
                     onChange={(e) => setEditing({ ...editing, roleTag: e.target.value })}
-                    className="w-full h-9 px-3 rounded-lg bg-ninja-950 border border-ninja-700 text-xs text-slate-100"
+                    className="w-full h-9 px-3 rounded-lg bg-page border border-line text-xs text-slate-100"
                   />
                 </div>
               </div>
@@ -517,7 +511,7 @@ export const StreamerAdminPanel: React.FC<StreamerAdminPanelProps> = ({
                   onChange={(e) =>
                     setEditing({ ...editing, isDefaultActive: e.target.checked })
                   }
-                  className="rounded border-ninja-600 bg-ninja-950 text-orange-500 focus:ring-orange-500"
+                  className="rounded border-line-soft bg-page text-orange-500 focus:ring-orange-500"
                 />
                 <span>Sayfa açılışında varsayılan olarak açık gelsin</span>
               </label>
@@ -526,7 +520,7 @@ export const StreamerAdminPanel: React.FC<StreamerAdminPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => setEditing(null)}
-                  className="h-9 px-3.5 rounded-lg bg-ninja-950 border border-ninja-700 text-xs font-semibold text-slate-300"
+                  className="h-9 px-3.5 rounded-lg bg-page border border-line text-xs font-semibold text-slate-300"
                 >
                   İptal
                 </button>

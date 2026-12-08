@@ -60,7 +60,7 @@ export const AdminAuthForm: React.FC<AdminAuthFormProps> = ({
           required
           value={username}
           onChange={(e) => setUsername(e.target.value)}
-          className="w-full h-9 px-3 rounded-lg bg-ninja-950 border border-ninja-700 text-xs text-slate-100"
+          className="w-full h-9 px-3 rounded-lg bg-page border border-line text-xs text-slate-100"
         />
       </div>
 
@@ -75,7 +75,7 @@ export const AdminAuthForm: React.FC<AdminAuthFormProps> = ({
           required
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="w-full h-9 px-3 rounded-lg bg-ninja-950 border border-ninja-700 text-xs text-slate-100"
+          className="w-full h-9 px-3 rounded-lg bg-page border border-line text-xs text-slate-100"
         />
       </div>
 
@@ -90,7 +90,7 @@ export const AdminAuthForm: React.FC<AdminAuthFormProps> = ({
           <button
             type="button"
             onClick={onCancel}
-            className="h-9 px-3.5 rounded-lg bg-ninja-950 hover:bg-ninja-800 border border-ninja-700 text-xs font-semibold text-slate-300 transition-colors"
+            className="h-9 px-3.5 rounded-lg bg-page hover:bg-raised border border-line text-xs font-semibold text-slate-300 transition-colors"
           >
             İptal
           </button>
@@ -142,8 +142,8 @@ export const AdminAuthModal: React.FC<AdminAuthModalProps> = ({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-sm bg-ninja-900 border border-ninja-700 rounded-2xl shadow-2xl overflow-hidden">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-ninja-700/80 bg-ninja-950/60">
+      <div className="w-full max-w-sm bg-surface border border-line rounded-2xl shadow-2xl overflow-hidden">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-line/80 bg-page/60">
           <div className="flex items-center gap-2">
             <Shield className="w-4 h-4 text-orange-400" />
             <h2 id="admin-auth-title" className="text-sm font-bold text-slate-100 naruto-title">
@@ -154,7 +154,7 @@ export const AdminAuthModal: React.FC<AdminAuthModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Kapat"
-            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-ninja-800 transition-colors"
+            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-raised transition-colors"
           >
             <X className="w-4 h-4" />
           </button>

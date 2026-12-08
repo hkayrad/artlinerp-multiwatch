@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X, ChevronLeft, ChevronRight, ExternalLink, Loader2, Trash2 } from 'lucide-react';
 import { FanartItem } from '../types/fanart';
-import { FANART_VILLAGE_META, formatFanartDate } from '../utils/fanartMeta';
+import { formatFanartDate } from '../utils/fanartMeta';
+import { VILLAGE_META } from '../utils/villageMeta';
 import { VillageEmblem } from './VillageEmblems';
 
 interface FanartLightboxProps {
@@ -76,7 +77,7 @@ export const FanartLightbox: React.FC<FanartLightboxProps> = ({
 
   if (!item) return null;
 
-  const villageMeta = FANART_VILLAGE_META[item.village] ?? FANART_VILLAGE_META.genel;
+  const villageMeta = VILLAGE_META[item.village] ?? VILLAGE_META.genel;
   const hasThumbPreview = Boolean(item.thumbUrl && item.thumbUrl !== item.url);
 
   return (
@@ -90,7 +91,7 @@ export const FanartLightbox: React.FC<FanartLightboxProps> = ({
       }}
     >
       {/* Top Bar */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-ninja-800/80 bg-ninja-950/70">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-raised/80 bg-page/70">
         <div className="flex items-center gap-2.5 min-w-0">
           <span
             className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-semibold shrink-0 ${villageMeta.badgeClass}`}
@@ -109,7 +110,7 @@ export const FanartLightbox: React.FC<FanartLightboxProps> = ({
             target="_blank"
             rel="noopener noreferrer"
             title="Orijinal boyutta aç"
-            className="h-8 px-2.5 rounded-lg bg-ninja-900 hover:bg-ninja-800 border border-ninja-700 text-xs text-slate-200 inline-flex items-center gap-1.5 transition-colors"
+            className="h-8 px-2.5 rounded-lg bg-surface hover:bg-raised border border-line text-xs text-slate-200 inline-flex items-center gap-1.5 transition-colors"
           >
             <ExternalLink className="w-3.5 h-3.5 text-sky-400" />
             <span className="hidden sm:inline">Orijinal</span>
@@ -131,7 +132,7 @@ export const FanartLightbox: React.FC<FanartLightboxProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Kapat"
-            className="h-8 w-8 rounded-lg bg-ninja-900 hover:bg-ninja-800 border border-ninja-700 text-slate-300 hover:text-white inline-flex items-center justify-center transition-colors"
+            className="h-8 w-8 rounded-lg bg-surface hover:bg-raised border border-line text-slate-300 hover:text-white inline-flex items-center justify-center transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -150,7 +151,7 @@ export const FanartLightbox: React.FC<FanartLightboxProps> = ({
             type="button"
             onClick={onPrev}
             aria-label="Önceki eser"
-            className="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 z-10 h-10 w-10 rounded-full bg-ninja-900/90 hover:bg-ninja-800 border border-ninja-700 text-slate-100 flex items-center justify-center shadow-xl transition-colors"
+            className="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 z-10 h-10 w-10 rounded-full bg-surface/90 hover:bg-raised border border-line text-slate-100 flex items-center justify-center shadow-xl transition-colors"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
@@ -162,7 +163,7 @@ export const FanartLightbox: React.FC<FanartLightboxProps> = ({
               src={item.thumbUrl ?? undefined}
               alt={item.title}
               decoding="async"
-              className={`max-h-full max-w-full object-contain rounded-xl border border-ninja-800 shadow-2xl select-none ${
+              className={`max-h-full max-w-full object-contain rounded-xl border border-raised shadow-2xl select-none ${
                 fullError ? '' : 'blur-[2px] opacity-90'
               }`}
             />
@@ -182,7 +183,7 @@ export const FanartLightbox: React.FC<FanartLightboxProps> = ({
                 setFullError(true);
                 setFullLoaded(true);
               }}
-              className={`max-h-full max-w-full object-contain rounded-xl border border-ninja-800 shadow-2xl select-none transition-opacity duration-200 ${
+              className={`max-h-full max-w-full object-contain rounded-xl border border-raised shadow-2xl select-none transition-opacity duration-200 ${
                 fullLoaded
                   ? 'opacity-100'
                   : hasThumbPreview
@@ -193,7 +194,7 @@ export const FanartLightbox: React.FC<FanartLightboxProps> = ({
           )}
 
           {!fullLoaded && (
-            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-ninja-950/90 border border-ninja-700/80 text-[11px] text-slate-300 shadow-lg pointer-events-none">
+            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-page/90 border border-line/80 text-[11px] text-slate-300 shadow-lg pointer-events-none">
               <Loader2 className="w-3.5 h-3.5 text-orange-400 animate-spin" />
               <span>Yükleniyor...</span>
             </div>
@@ -205,7 +206,7 @@ export const FanartLightbox: React.FC<FanartLightboxProps> = ({
             type="button"
             onClick={onNext}
             aria-label="Sonraki eser"
-            className="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-10 h-10 w-10 rounded-full bg-ninja-900/90 hover:bg-ninja-800 border border-ninja-700 text-slate-100 flex items-center justify-center shadow-xl transition-colors"
+            className="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-10 h-10 w-10 rounded-full bg-surface/90 hover:bg-raised border border-line text-slate-100 flex items-center justify-center shadow-xl transition-colors"
           >
             <ChevronRight className="w-5 h-5" />
           </button>
@@ -213,7 +214,7 @@ export const FanartLightbox: React.FC<FanartLightboxProps> = ({
       </div>
 
       {/* Footer Info */}
-      <div className="px-4 py-3 border-t border-ninja-800/80 bg-ninja-950/80">
+      <div className="px-4 py-3 border-t border-raised/80 bg-page/80">
         <div className="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="space-y-0.5 min-w-0">
             <div className="text-slate-200 font-semibold">

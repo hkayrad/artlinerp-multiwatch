@@ -3,6 +3,7 @@ import { AlertCircle, Clock, Send, Sparkles, X } from 'lucide-react';
 import { Platform } from '../config/siteConfig';
 import { StreamerVillage } from '../services/streamerService';
 import { ChannelSuggestion, submitChannelSuggestion } from '../services/suggestionService';
+import { VILLAGE_META } from '../utils/villageMeta';
 import { VillageEmblem } from './VillageEmblems';
 
 interface ChannelSuggestModalProps {
@@ -11,23 +12,13 @@ interface ChannelSuggestModalProps {
   onSubmitted: (suggestion: ChannelSuggestion) => void;
 }
 
-const VILLAGE_CHOICES: { value: StreamerVillage; label: string; activeClass: string }[] = [
-  {
-    value: 'konoha',
-    label: 'Konoha',
-    activeClass: 'bg-emerald-500 text-slate-950 border-emerald-400 font-bold',
-  },
-  {
-    value: 'suna',
-    label: 'Suna',
-    activeClass: 'bg-amber-500 text-slate-950 border-amber-400 font-bold',
-  },
-  {
-    value: 'diger',
-    label: 'Diğer',
-    activeClass: 'bg-orange-500 text-white border-orange-400 font-bold',
-  },
-];
+const VILLAGE_CHOICES: { value: StreamerVillage; label: string; activeClass: string }[] = (
+  ['konoha', 'suna', 'diger'] as const
+).map((value) => ({
+  value,
+  label: VILLAGE_META[value].label,
+  activeClass: VILLAGE_META[value].activeClass!,
+}));
 
 export const ChannelSuggestModal: React.FC<ChannelSuggestModalProps> = ({
   isOpen,
@@ -108,8 +99,8 @@ export const ChannelSuggestModal: React.FC<ChannelSuggestModalProps> = ({
         if (e.target === e.currentTarget && !isSubmitting) onClose();
       }}
     >
-      <div className="w-full max-w-lg bg-ninja-900 border border-ninja-700 rounded-2xl shadow-2xl overflow-hidden max-h-[92dvh] flex flex-col">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-ninja-700/80 bg-ninja-950/60">
+      <div className="w-full max-w-lg bg-surface border border-line rounded-2xl shadow-2xl overflow-hidden max-h-[92dvh] flex flex-col">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-line/80 bg-page/60">
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-orange-400" />
             <h2 id="channel-suggest-title" className="text-sm font-bold text-slate-100 naruto-title">
@@ -121,7 +112,7 @@ export const ChannelSuggestModal: React.FC<ChannelSuggestModalProps> = ({
             onClick={onClose}
             disabled={isSubmitting}
             aria-label="Kapat"
-            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-ninja-800 transition-colors disabled:opacity-40"
+            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-raised transition-colors disabled:opacity-40"
           >
             <X className="w-4 h-4" />
           </button>
@@ -146,7 +137,7 @@ export const ChannelSuggestModal: React.FC<ChannelSuggestModalProps> = ({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Örn: Kakashi Hatake"
-                className="w-full h-9 px-3 rounded-lg bg-ninja-950 border border-ninja-700 text-xs text-slate-100 placeholder:text-slate-500"
+                className="w-full h-9 px-3 rounded-lg bg-page border border-line text-xs text-slate-100 placeholder:text-slate-500"
               />
             </div>
 
@@ -161,7 +152,7 @@ export const ChannelSuggestModal: React.FC<ChannelSuggestModalProps> = ({
                 value={roleTag}
                 onChange={(e) => setRoleTag(e.target.value)}
                 placeholder="Örn: Jonin, ANBU"
-                className="w-full h-9 px-3 rounded-lg bg-ninja-950 border border-ninja-700 text-xs text-slate-100 placeholder:text-slate-500"
+                className="w-full h-9 px-3 rounded-lg bg-page border border-line text-xs text-slate-100 placeholder:text-slate-500"
               />
             </div>
           </div>
@@ -179,7 +170,7 @@ export const ChannelSuggestModal: React.FC<ChannelSuggestModalProps> = ({
                 value={channel}
                 onChange={(e) => handleChannelChange(e.target.value)}
                 placeholder="kick.com/kanal, twitch.tv/kanal veya @kullanici"
-                className="w-full h-9 px-3 rounded-lg bg-ninja-950 border border-ninja-700 text-xs text-slate-100 placeholder:text-slate-500 font-mono"
+                className="w-full h-9 px-3 rounded-lg bg-page border border-line text-xs text-slate-100 placeholder:text-slate-500 font-mono"
               />
             </div>
 
@@ -191,7 +182,7 @@ export const ChannelSuggestModal: React.FC<ChannelSuggestModalProps> = ({
                 id="suggest-platform"
                 value={platform}
                 onChange={(e) => setPlatform(e.target.value as Platform)}
-                className="w-full h-9 px-2.5 rounded-lg bg-ninja-950 border border-ninja-700 text-xs text-slate-100"
+                className="w-full h-9 px-2.5 rounded-lg bg-page border border-line text-xs text-slate-100"
               >
                 <option value="kick">Kick</option>
                 <option value="twitch">Twitch</option>
@@ -214,7 +205,7 @@ export const ChannelSuggestModal: React.FC<ChannelSuggestModalProps> = ({
                     className={`flex items-center justify-center gap-1.5 h-9 rounded-lg border text-xs transition-colors ${
                       isSelected
                         ? opt.activeClass
-                        : 'bg-ninja-950 border-ninja-700 text-slate-300 hover:bg-ninja-800'
+                        : 'bg-page border-line text-slate-300 hover:bg-raised'
                     }`}
                   >
                     <VillageEmblem
@@ -239,7 +230,7 @@ export const ChannelSuggestModal: React.FC<ChannelSuggestModalProps> = ({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Yayıncı hakkında kısa bilgi veya Discord adınız..."
-              className="w-full p-2.5 rounded-lg bg-ninja-950 border border-ninja-700 text-xs text-slate-100 placeholder:text-slate-500 resize-none"
+              className="w-full p-2.5 rounded-lg bg-page border border-line text-xs text-slate-100 placeholder:text-slate-500 resize-none"
             />
           </div>
 
@@ -268,7 +259,7 @@ export const ChannelSuggestModal: React.FC<ChannelSuggestModalProps> = ({
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="h-9 px-3.5 rounded-lg bg-ninja-950 hover:bg-ninja-800 border border-ninja-700 text-xs font-semibold text-slate-300 transition-colors disabled:opacity-40"
+              className="h-9 px-3.5 rounded-lg bg-page hover:bg-raised border border-line text-xs font-semibold text-slate-300 transition-colors disabled:opacity-40"
             >
               İptal
             </button>

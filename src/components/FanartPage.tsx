@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image as ImageIcon, RefreshCw, Search, Upload } from 'lucide-react';
 import { FanartItem, FanartUploadResult, FanartVillage } from '../types/fanart';
 import { fetchGallery, filterFanartItems } from '../services/fanartService';
-import { FANART_VILLAGES, FANART_VILLAGE_META, formatFanartDate } from '../utils/fanartMeta';
+import { FANART_VILLAGES, formatFanartDate } from '../utils/fanartMeta';
+import { VILLAGE_META } from '../utils/villageMeta';
 import { ToastMessage } from './Toast';
 import { VillageEmblem } from './VillageEmblems';
 import { FanartUploadModal } from './FanartUploadModal';
@@ -94,7 +95,7 @@ export const FanartPage: React.FC<FanartPageProps> = ({ onNotify }) => {
     <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6">
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Top Action & Filter Bar */}
-        <section className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-ninja-700/70">
+        <section className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-line/70">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <ImageIcon className="w-5 h-5 text-orange-400" />
@@ -112,7 +113,7 @@ export const FanartPage: React.FC<FanartPageProps> = ({ onNotify }) => {
               type="button"
               onClick={refreshGallery}
               title="Galeriyi yenile"
-              className="h-9 w-9 rounded-lg bg-ninja-900 hover:bg-ninja-800 border border-ninja-700 text-slate-300 hover:text-white inline-flex items-center justify-center transition-colors"
+              className="h-9 w-9 rounded-lg bg-surface hover:bg-raised border border-line text-slate-300 hover:text-white inline-flex items-center justify-center transition-colors"
             >
               <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
             </button>
@@ -136,16 +137,16 @@ export const FanartPage: React.FC<FanartPageProps> = ({ onNotify }) => {
               onClick={() => setSelectedVillage('all')}
               className={`h-8 px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
                 selectedVillage === 'all'
-                  ? 'bg-orange-500 text-white border-orange-400 font-bold'
-                  : 'bg-ninja-900 border-ninja-700 text-slate-300 hover:bg-ninja-800'
+                  ? VILLAGE_META.all.activeClass
+                  : 'bg-surface border-line text-slate-300 hover:bg-raised'
               }`}
             >
-              <span>Tümü</span>
+              <span>{VILLAGE_META.all.label}</span>
               <span className="font-mono text-[10px] opacity-80">{villageCounts.all}</span>
             </button>
 
             {FANART_VILLAGES.map((v) => {
-              const meta = FANART_VILLAGE_META[v];
+              const meta = VILLAGE_META[v];
               const active = selectedVillage === v;
               return (
                 <button
@@ -154,8 +155,8 @@ export const FanartPage: React.FC<FanartPageProps> = ({ onNotify }) => {
                   onClick={() => setSelectedVillage(v)}
                   className={`h-8 px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
                     active
-                      ? meta.activeButtonClass
-                      : 'bg-ninja-900 border-ninja-700 text-slate-300 hover:bg-ninja-800'
+                      ? meta.activeClass
+                      : 'bg-surface border-line text-slate-300 hover:bg-raised'
                   }`}
                 >
                   <VillageEmblem village={v === 'genel' ? 'all' : v} className="w-3.5 h-3.5" />
@@ -173,7 +174,7 @@ export const FanartPage: React.FC<FanartPageProps> = ({ onNotify }) => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Başlık veya çizer ara..."
-              className="w-full h-9 pl-8 pr-3 rounded-lg bg-ninja-900 border border-ninja-700 text-xs text-slate-100 placeholder:text-slate-500"
+              className="w-full h-9 pl-8 pr-3 rounded-lg bg-surface border border-line text-xs text-slate-100 placeholder:text-slate-500"
             />
           </div>
         </section>
@@ -191,12 +192,12 @@ export const FanartPage: React.FC<FanartPageProps> = ({ onNotify }) => {
             {Array.from({ length: 8 }).map((_, i) => (
               <div
                 key={i}
-                className="h-64 rounded-xl bg-ninja-900 border border-ninja-800 animate-pulse"
+                className="h-64 rounded-xl bg-surface border border-raised animate-pulse"
               />
             ))}
           </div>
         ) : filteredItems.length === 0 ? (
-          <div className="py-16 px-4 rounded-2xl bg-ninja-900/60 border border-dashed border-ninja-700 text-center space-y-3">
+          <div className="py-16 px-4 rounded-2xl bg-surface/60 border border-dashed border-line text-center space-y-3">
             <ImageIcon className="w-10 h-10 text-slate-500 mx-auto" />
             <div className="space-y-1">
               <h3 className="text-sm font-bold text-slate-200">
@@ -212,13 +213,13 @@ export const FanartPage: React.FC<FanartPageProps> = ({ onNotify }) => {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {filteredItems.map((item, index) => {
-              const villageMeta = FANART_VILLAGE_META[item.village] ?? FANART_VILLAGE_META.genel;
+              const villageMeta = VILLAGE_META[item.village] ?? VILLAGE_META.genel;
               return (
                 <article
                   key={item.id}
-                  className="group fanart-card-cv bg-ninja-900 border border-ninja-700/80 hover:border-orange-500/50 rounded-xl overflow-hidden flex flex-col transition-colors"
+                  className="group fanart-card-cv bg-surface border border-line/80 hover:border-orange-500/50 rounded-xl overflow-hidden flex flex-col transition-colors"
                 >
-                  <div className="relative aspect-[4/3] bg-ninja-950 overflow-hidden">
+                  <div className="relative aspect-[4/3] bg-page overflow-hidden">
                     <button
                       type="button"
                       onClick={() => setLightboxId(item.id)}
@@ -236,7 +237,7 @@ export const FanartPage: React.FC<FanartPageProps> = ({ onNotify }) => {
                           fetchPriority={index < 2 ? 'high' : 'auto'}
                           className="w-full h-full object-cover"
                           fallbackNode={
-                            <div className="w-full h-full flex items-center justify-center bg-ninja-950">
+                            <div className="w-full h-full flex items-center justify-center bg-page">
                               <ImageIcon className="w-7 h-7 text-slate-600" />
                             </div>
                           }

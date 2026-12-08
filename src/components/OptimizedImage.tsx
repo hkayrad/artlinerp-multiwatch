@@ -63,7 +63,7 @@ export const OptimizedImage: React.FC<OptimizedImageProps> = ({
       {status === 'loading' && (
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-ninja-900 animate-pulse pointer-events-none"
+          className="absolute inset-0 bg-surface animate-pulse pointer-events-none"
         />
       )}
       <img

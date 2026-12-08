@@ -3,6 +3,7 @@ import { ChevronDown, Play, Check, X, RefreshCw, Users, Radio } from 'lucide-rea
 import { StreamItem } from '../config/siteConfig';
 import { LiveStatusInfo } from '../services/streamStatus';
 import { sortStreamsLiveFirst } from '../utils/streamUtils';
+import { VILLAGE_META } from '../utils/villageMeta';
 import { VillageEmblem } from './VillageEmblems';
 
 interface LiveQuickSwitchProps {
@@ -68,10 +69,10 @@ export const LiveQuickSwitch: React.FC<LiveQuickSwitchProps> = ({
         aria-haspopup="true"
         className={`flex items-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs font-semibold transition-colors ${
           isOpen
-            ? 'bg-ninja-800 border-orange-500/60 text-slate-100'
+            ? 'bg-raised border-orange-500/60 text-slate-100'
             : liveStreams.length > 0
-            ? 'bg-ninja-800/80 hover:bg-ninja-800 border-ninja-700 text-slate-200'
-            : 'bg-ninja-900 hover:bg-ninja-800 border-ninja-700/80 text-slate-400'
+            ? 'bg-raised/80 hover:bg-raised border-line text-slate-200'
+            : 'bg-surface hover:bg-raised border-line/80 text-slate-400'
         }`}
         title="Canlı yayıncıları hızlıca aç veya değiştir"
       >
@@ -94,9 +95,9 @@ export const LiveQuickSwitch: React.FC<LiveQuickSwitchProps> = ({
       </button>
 
       {isOpen && (
-        <div className="fixed sm:absolute left-2 right-2 sm:left-0 sm:right-auto top-12 sm:top-full mt-1.5 sm:w-96 bg-ninja-900 border border-ninja-700 rounded-xl shadow-2xl z-50 overflow-hidden animate-fade-in">
+        <div className="fixed sm:absolute left-2 right-2 sm:left-0 sm:right-auto top-12 sm:top-full mt-1.5 sm:w-96 bg-surface border border-line rounded-xl shadow-2xl z-50 overflow-hidden animate-fade-in">
           {/* Popover Header */}
-          <div className="flex items-center justify-between px-3 py-2.5 border-b border-ninja-700/80 bg-ninja-950/60">
+          <div className="flex items-center justify-between px-3 py-2.5 border-b border-line/80 bg-page/60">
             <div className="flex items-center gap-2">
               <Radio className="w-3.5 h-3.5 text-rose-500" />
               <span className="text-xs font-bold text-slate-100">
@@ -122,7 +123,7 @@ export const LiveQuickSwitch: React.FC<LiveQuickSwitchProps> = ({
                 onClick={onRefresh}
                 disabled={isLoading}
                 title="Canlı durumları yenile"
-                className="p-1.5 rounded-md text-slate-400 hover:text-slate-100 hover:bg-ninja-800 transition-colors disabled:opacity-50"
+                className="p-1.5 rounded-md text-slate-400 hover:text-slate-100 hover:bg-raised transition-colors disabled:opacity-50"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
               </button>
@@ -144,7 +145,7 @@ export const LiveQuickSwitch: React.FC<LiveQuickSwitchProps> = ({
                     setIsOpen(false);
                     onOpenRoster();
                   }}
-                  className="px-3 py-1.5 rounded-lg bg-ninja-800 hover:bg-ninja-700 border border-ninja-700 text-xs font-semibold text-slate-200 transition-colors"
+                  className="px-3 py-1.5 rounded-lg bg-raised hover:bg-line border border-line text-xs font-semibold text-slate-200 transition-colors"
                 >
                   Tüm Yayın Listesini Aç
                 </button>
@@ -162,16 +163,16 @@ export const LiveQuickSwitch: React.FC<LiveQuickSwitchProps> = ({
                     key={stream.id}
                     className={`flex items-center justify-between gap-2.5 p-2 rounded-lg border transition-colors ${
                       isAdded
-                        ? 'bg-ninja-800/80 border-orange-500/40'
-                        : 'bg-ninja-950/50 border-transparent hover:border-ninja-700 hover:bg-ninja-800/50'
+                        ? 'bg-raised/80 border-orange-500/40'
+                        : 'bg-page/50 border-transparent hover:border-line hover:bg-raised/50'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span
                         className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border ${
                           isKonoha
-                            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
-                            : 'bg-amber-500/10 border-amber-500/30 text-amber-400'
+                            ? VILLAGE_META.konoha.chipClass
+                            : VILLAGE_META.suna.chipClass
                         }`}
                       >
                         <VillageEmblem village={stream.village} className="w-3.5 h-3.5" />
@@ -237,7 +238,7 @@ export const LiveQuickSwitch: React.FC<LiveQuickSwitchProps> = ({
           </div>
 
           {/* Popover Footer */}
-          <div className="px-3 py-2 border-t border-ninja-700/80 bg-ninja-950/60 flex items-center justify-between text-[11px] text-slate-400">
+          <div className="px-3 py-2 border-t border-line/80 bg-page/60 flex items-center justify-between text-[11px] text-slate-400">
             <span>{activeStreams.length} yayın aktif</span>
             <button
               type="button"

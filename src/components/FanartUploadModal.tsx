@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Upload, X, ShieldCheck, Clock, ImagePlus, AlertCircle } from 'lucide-react';
 import { FanartUploadResult, FanartVillage } from '../types/fanart';
 import { uploadFanart, validateFanartFile } from '../services/fanartService';
-import { FANART_VILLAGES, FANART_VILLAGE_META } from '../utils/fanartMeta';
+import { FANART_VILLAGES } from '../utils/fanartMeta';
+import { VILLAGE_META } from '../utils/villageMeta';
 import { VillageEmblem } from './VillageEmblems';
 
 interface FanartUploadModalProps {
@@ -122,8 +123,8 @@ export const FanartUploadModal: React.FC<FanartUploadModalProps> = ({
         if (e.target === e.currentTarget && !isSubmitting) onClose();
       }}
     >
-      <div className="w-full max-w-lg bg-ninja-900 border border-ninja-700 rounded-2xl shadow-2xl overflow-hidden max-h-[92dvh] flex flex-col">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-ninja-700/80 bg-ninja-950/60">
+      <div className="w-full max-w-lg bg-surface border border-line rounded-2xl shadow-2xl overflow-hidden max-h-[92dvh] flex flex-col">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-line/80 bg-page/60">
           <div className="flex items-center gap-2">
             <Upload className="w-4 h-4 text-orange-400" />
             <h2 id="fanart-upload-title" className="text-sm font-bold text-slate-100 naruto-title">
@@ -135,7 +136,7 @@ export const FanartUploadModal: React.FC<FanartUploadModalProps> = ({
             onClick={onClose}
             disabled={isSubmitting}
             aria-label="Kapat"
-            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-ninja-800 transition-colors disabled:opacity-40"
+            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-raised transition-colors disabled:opacity-40"
           >
             <X className="w-4 h-4" />
           </button>
@@ -178,7 +179,7 @@ export const FanartUploadModal: React.FC<FanartUploadModalProps> = ({
             className={`relative rounded-xl border-2 border-dashed p-4 text-center cursor-pointer transition-colors ${
               isDragging
                 ? 'border-orange-400 bg-orange-500/10'
-                : 'border-ninja-700 hover:border-orange-500/60 bg-ninja-950/70'
+                : 'border-line hover:border-orange-500/60 bg-page/70'
             }`}
           >
             <input
@@ -193,7 +194,7 @@ export const FanartUploadModal: React.FC<FanartUploadModalProps> = ({
                 <img
                   src={previewUrl}
                   alt="Seçilen eser önizlemesi"
-                  className="max-h-48 mx-auto rounded-lg object-contain border border-ninja-700"
+                  className="max-h-48 mx-auto rounded-lg object-contain border border-line"
                 />
                 <div className="text-[11px] text-slate-400">
                   {file?.name} · {file ? `${(file.size / (1024 * 1024)).toFixed(2)} MB` : ''} · Değiştirmek için tıklayın
@@ -225,7 +226,7 @@ export const FanartUploadModal: React.FC<FanartUploadModalProps> = ({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Örn: Hokage Toplantısı"
-                className="w-full h-9 px-3 rounded-lg bg-ninja-950 border border-ninja-700 text-xs text-slate-100 placeholder:text-slate-500"
+                className="w-full h-9 px-3 rounded-lg bg-page border border-line text-xs text-slate-100 placeholder:text-slate-500"
               />
             </div>
 
@@ -241,7 +242,7 @@ export const FanartUploadModal: React.FC<FanartUploadModalProps> = ({
                 value={artist}
                 onChange={(e) => setArtist(e.target.value)}
                 placeholder="Örn: @falconhk"
-                className="w-full h-9 px-3 rounded-lg bg-ninja-950 border border-ninja-700 text-xs text-slate-100 placeholder:text-slate-500"
+                className="w-full h-9 px-3 rounded-lg bg-page border border-line text-xs text-slate-100 placeholder:text-slate-500"
               />
             </div>
           </div>
@@ -252,7 +253,7 @@ export const FanartUploadModal: React.FC<FanartUploadModalProps> = ({
             </span>
             <div className="grid grid-cols-3 gap-1.5">
               {FANART_VILLAGES.map(v => {
-                const meta = FANART_VILLAGE_META[v];
+                const meta = VILLAGE_META[v];
                 const isSelected = village === v;
                 return (
                   <button
@@ -261,8 +262,8 @@ export const FanartUploadModal: React.FC<FanartUploadModalProps> = ({
                     onClick={() => setVillage(v)}
                     className={`flex items-center justify-center gap-1.5 h-9 rounded-lg border text-xs transition-colors ${
                       isSelected
-                        ? meta.activeButtonClass
-                        : 'bg-ninja-950 border-ninja-700 text-slate-300 hover:bg-ninja-800'
+                        ? meta.activeClass
+                        : 'bg-page border-line text-slate-300 hover:bg-raised'
                     }`}
                   >
                     <VillageEmblem village={v === 'genel' ? 'all' : v} className="w-3.5 h-3.5" />
@@ -284,7 +285,7 @@ export const FanartUploadModal: React.FC<FanartUploadModalProps> = ({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Karakterler, sahne veya kısa not..."
-              className="w-full p-2.5 rounded-lg bg-ninja-950 border border-ninja-700 text-xs text-slate-100 placeholder:text-slate-500 resize-none"
+              className="w-full p-2.5 rounded-lg bg-page border border-line text-xs text-slate-100 placeholder:text-slate-500 resize-none"
             />
           </div>
 
@@ -313,7 +314,7 @@ export const FanartUploadModal: React.FC<FanartUploadModalProps> = ({
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="h-9 px-3.5 rounded-lg bg-ninja-950 hover:bg-ninja-800 border border-ninja-700 text-xs font-semibold text-slate-300 transition-colors disabled:opacity-40"
+              className="h-9 px-3.5 rounded-lg bg-page hover:bg-raised border border-line text-xs font-semibold text-slate-300 transition-colors disabled:opacity-40"
             >
               İptal
             </button>
