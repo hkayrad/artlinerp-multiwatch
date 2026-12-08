@@ -219,8 +219,6 @@ export const App: React.FC = () => {
                   mutedStreams={mutedStreams}
                   soloStreamId={soloStreamId}
                   focusedStreamId={focusedStreamId}
-                  onToggleMute={toggleMute}
-                  onSoloAudio={soloAudio}
                   onRemoveStream={removeStream}
                   onFocusStream={focusStream}
                   onMoveStream={moveStream}

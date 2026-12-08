@@ -22,12 +22,15 @@ import type { LiveStatusInfo } from '../services/streamStatus';
  * FanartLightbox.test.tsx, StreamPlayer.drop-target.test.tsx), but four
  * standing sites survived the sweep: the header chat toggle's purple active
  * state, the sky share icon, and emerald used as a standing "sound on"
- * tint (header mute-all, tile mute, roster mute) plus emerald solo states
- * (tile button + tile ring, roster row quick control). Active states ride
- * the orange accent family — the roster toggle's `bg-orange-600
- * text-white border-orange-500` convention is the in-file precedent — and
- * the "sound on" icons fall back to neutral slate; the rose muted state is
- * the sanctioned danger/mute semantic and stays.
+ * tint (header mute-all, roster mute) plus emerald solo states (roster row
+ * quick control). The tile's own sound controls (mute button, solo button)
+ * were removed from the tile entirely (2026-12-08), so the tile sweep now
+ * pins what remains of its color discipline: the solo/focused ring on the
+ * orange accent family and the high-contrast orange hover-overlay controls.
+ * Active states ride the orange accent family — the roster toggle's
+ * `bg-orange-600 text-white border-orange-500` convention is the in-file
+ * precedent — and the "sound on" icons fall back to neutral slate; the rose
+ * muted state is the sanctioned danger/mute semantic and stays.
  *
  * Documented gap: the identical "Açık/Kaldır" pill in LiveQuickSwitch rides
  * the same neutral treatment as the RosterDrawer pill pinned below, but it
@@ -92,8 +95,6 @@ function renderPlayer(overrides: Partial<PlayerProps> = {}) {
     stream: kickStream,
     isMuted: false,
     isSolo: false,
-    onToggleMute: noop,
-    onSoloAudio: noop,
     onRemove: noop,
     ...overrides,
   };
@@ -170,28 +171,34 @@ describe('Toolbar §4.3 sweep', () => {
 });
 
 describe('StreamPlayer tile §4.3 sweep', () => {
-  it('moves the solo active state and the solo ring off emerald onto the orange accent family', () => {
-    const html = renderPlayer({ isSolo: true });
-
-    // Active state = orange; weight/contrast semantics kept (bold, dark text
-    // on the bright accent). The ring highlight rides the same family.
-    expect(html).toContain('bg-orange-500 text-slate-950 border-orange-400 font-bold');
-    expect(html).toContain('ring-2 ring-orange-500 border-orange-500/60');
+  it('keeps the solo and focused rings on the orange accent family', () => {
+    // The tile's sound controls are gone (2026-12-08); what remains of the
+    // tile's color discipline is the state ring, which rides orange.
+    expect(renderPlayer({ isSolo: true })).toContain('ring-2 ring-orange-500 border-orange-500/60');
+    expect(renderPlayer({ isFocused: true })).toContain('ring-2 ring-orange-500 border-orange-500/60');
 
     // No emerald may remain on the tile — emerald is village-badge-only.
-    expect(html).not.toContain('emerald-');
+    expect(renderPlayer({ isSolo: true })).not.toContain('emerald-');
   });
 
-  it('neutralizes the tile mute unmuted icon while keeping the rose muted state', () => {
-    const unmuted = renderPlayer();
-    const muteBtn = buttonTag(unmuted, 'Sesi Kapat');
-    expect(muteBtn).toContain('text-slate-400');
-    expect(muteBtn).not.toContain('text-emerald-400');
-    expect(unmuted).not.toContain('emerald-');
+  it('moves the hover-overlay controls onto the high-contrast orange family, off the neutral cards and the rose remove-hover', () => {
+    const html = renderPlayer({
+      onMove: noop,
+      canMovePrev: true,
+      canMoveNext: true,
+      canFocus: true,
+      onFocus: noop,
+    });
 
-    const muted = renderPlayer({ isMuted: true });
-    const muteBtnMuted = buttonTag(muted, 'Sesi Aç');
-    expect(muteBtnMuted).toContain('bg-rose-500/15 text-rose-300 border-rose-500/40');
+    // Orange-600/white at rest, orange-500 hover — the primary accent family.
+    expect(html).toContain('bg-orange-600 hover:bg-orange-500 text-white border border-orange-500');
+    expect(html).toContain('bg-orange-600 text-white border-orange-500 hover:bg-orange-500');
+    // With the sound controls gone, neither the rose mute state nor the rose
+    // remove-hover may ride the tile; rose stays sanctioned on the roster
+    // drawer and toolbar.
+    expect(html).not.toContain('hover:bg-rose-600');
+    expect(html).not.toContain('bg-rose-500/15');
+    expect(html).not.toContain('emerald-');
   });
 });
 

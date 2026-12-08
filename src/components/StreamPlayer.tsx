@@ -1,11 +1,8 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
-  Volume2,
-  VolumeX,
   RotateCw,
   X,
   Maximize2,
-  Headphones,
   Expand,
   Minimize2,
   ChevronLeft,
@@ -22,10 +19,11 @@ interface StreamPlayerProps {
   isSingleStream?: boolean;
   slotNumber?: number;
   liveStatus?: LiveStatusInfo;
+  // State inputs only — the tile carries no sound controls (2026-12-08):
+  // isMuted drives the embeds' audio wiring, isSolo the solo ring. Mute/solo
+  // are toggled from the roster drawer and the keyboard shortcuts.
   isMuted: boolean;
   isSolo: boolean;
-  onToggleMute: (id: string) => void;
-  onSoloAudio: (id: string) => void;
   onRemove: (id: string) => void;
   isFocused?: boolean;
   canFocus?: boolean;
@@ -73,8 +71,6 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
   liveStatus,
   isMuted,
   isSolo,
-  onToggleMute,
-  onSoloAudio,
   onRemove,
   isFocused = false,
   canFocus = false,
@@ -223,12 +219,13 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
         {/* Persistent Slim Top Bar — gradient scrim (spec §3.2; grill decision
             2026-12-08): the cross-origin embeds own the tile bottom (native
             control band, undetectable and unhideable cross-origin), so identity
-            + live dot + platform chip + mute/solo live at the top instead.
-            Absolute + z-20 keeps the bar above the embed — never swallowed by
-            it; DOM-first order keeps the bar's markup ahead of the video
-            region for the pin separation logic. The container is
-            pointer-transparent (clicks fall through to the embed); only the
-            drag grip and the audio controls re-enable pointer events, and
+            + live dot + platform chip live at the top instead. No sound
+            controls on the tile (2026-12-08): mute/solo live in the roster
+            drawer and the keyboard shortcuts. Absolute + z-20 keeps the bar
+            above the embed — never swallowed by it; DOM-first order keeps the
+            bar's markup ahead of the video region for the pin separation
+            logic. The container is pointer-transparent (clicks fall through
+            to the embed); only the drag grip re-enables pointer events, and
             content clusters left and is inset from the right badge zone
             (`pr-[150px]`, same zone the hover catcher excludes) so the
             identity cluster can never flow onto the kick.cx attribution
@@ -293,51 +290,6 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
             )}
           </div>
 
-          {/* Audio controls: always-reachable, pointer-auto inside the
-              transparent bar (secondary actions live in the hover overlay) */}
-          <div className="flex items-center gap-1 shrink-0 pointer-events-auto">
-            <button
-              type="button"
-              onClick={() => onSoloAudio(stream.id)}
-              title={
-                isSolo
-                  ? 'Tek Ses Aktif (Diğerleri susturuldu)'
-                  : isKick
-                  ? 'Sesi Yalnızca Buraya Ver (Kick için yayın anlık yenilenebilir)'
-                  : 'Sesi Yalnızca Buraya Ver (Diğerlerini sustur)'
-              }
-              aria-label={isSolo ? 'Tek Sesi kapat' : 'Sesi Yalnızca Buraya Ver'}
-              className={`px-1.5 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 border transition-colors ${
-                isSolo
-                  ? 'bg-orange-500 text-slate-950 border-orange-400 font-bold'
-                  : 'bg-page text-slate-300 hover:text-white hover:bg-raised border-line/80'
-              }`}
-            >
-              <Headphones className="w-3.5 h-3.5" />
-              <span className="tile-action-label">{isSolo ? 'Tek Ses' : 'Solo'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onToggleMute(stream.id)}
-              title={
-                isMuted
-                  ? isKick
-                    ? 'Sesi Aç (Kick kısıtlaması nedeniyle yenilenebilir; kesintisiz ses için player içi ses çubuğunu da kullanabilirsiniz)'
-                    : 'Sesi Aç'
-                  : isKick
-                  ? 'Sesi Kapat (Kick kısıtlaması nedeniyle yenilenebilir; kesintisiz ses için player içi ses çubuğunu da kullanabilirsiniz)'
-                  : 'Sesi Kapat'
-              }
-              className={`p-1 rounded-md border transition-colors ${
-                isMuted
-                  ? 'bg-rose-500/15 text-rose-300 border-rose-500/40 hover:bg-rose-500/25'
-                  : 'bg-page text-slate-400 border-line/80 hover:bg-raised'
-              }`}
-            >
-              {isMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
-            </button>
-          </div>
         </div>
 
         {/* Full-bleed Video Embed — the scrim bar is out of flow, so this
@@ -379,21 +331,26 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
               raw cross-origin iframe — hugging the bar keeps the pointer path
               off the embed. Invisible (not unmounted) keeps hidden buttons out
               of the tab order, and it is suppressed while any drag is active
-              so reorder stays undisturbed. */}
+              so reorder stays undisturbed. High-contrast orange treatment
+              (2026-12-08): with the tile's sound controls gone this overlay
+              is the tile's only action surface, so every control rides the
+              primary accent family — orange-600/white at rest, orange-500 on
+              hover — and the focused state keeps the established active
+              convention (bright accent, dark text, bold). */}
           <div
             className={`absolute inset-x-0 top-10 z-10 flex flex-wrap items-center justify-center gap-1.5 px-2 ${
               isAnyDragging ? 'invisible' : 'invisible group-hover:visible'
             }`}
           >
             {onMove && (canMovePrev || canMoveNext) && (
-              <div className="flex items-center bg-page rounded-md border border-line/80">
+              <div className="flex items-center bg-orange-600 rounded-md border border-orange-500 overflow-hidden">
                 <button
                   type="button"
                   disabled={!canMovePrev}
                   onClick={() => onMove(stream.id, 'prev')}
                   title="Önceki sıraya taşı"
                   aria-label="Önceki sıraya taşı"
-                  className="p-1 text-slate-300 hover:text-white disabled:opacity-30 transition-colors"
+                  className="p-1 text-white hover:bg-orange-500 disabled:opacity-30 transition-colors"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
@@ -403,7 +360,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
                   onClick={() => onMove(stream.id, 'next')}
                   title="Sonraki sıraya taşı"
                   aria-label="Sonraki sıraya taşı"
-                  className="p-1 text-slate-300 hover:text-white disabled:opacity-30 transition-colors"
+                  className="p-1 text-white hover:bg-orange-500 disabled:opacity-30 transition-colors"
                 >
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
@@ -422,8 +379,8 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
                 aria-label={isFocused ? 'Odaktan çık' : 'Bu yayına odaklan'}
                 className={`px-1.5 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 border transition-colors ${
                   isFocused
-                    ? 'bg-orange-600 text-white border-orange-500'
-                    : 'bg-page text-slate-300 hover:text-orange-400 hover:bg-orange-500/10 border-line/80'
+                    ? 'bg-orange-500 text-slate-950 border-orange-400 font-bold'
+                    : 'bg-orange-600 text-white border-orange-500 hover:bg-orange-500'
                 }`}
               >
                 {isFocused ? (
@@ -445,7 +402,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
               onClick={handleReload}
               title="Yayını yenile"
               aria-label="Yayını yenile"
-              className="p-1 rounded-md bg-page hover:bg-raised text-slate-300 hover:text-white border border-line/80 transition-colors"
+              className="p-1 rounded-md bg-orange-600 hover:bg-orange-500 text-white border border-orange-500 transition-colors"
             >
               <RotateCw className="w-3.5 h-3.5" />
             </button>
@@ -455,7 +412,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
               onClick={handleFullscreen}
               title="Tam ekran"
               aria-label="Tam ekran"
-              className="p-1 rounded-md bg-page hover:bg-raised text-slate-300 hover:text-white border border-line/80 transition-colors"
+              className="p-1 rounded-md bg-orange-600 hover:bg-orange-500 text-white border border-orange-500 transition-colors"
             >
               <Maximize2 className="w-3.5 h-3.5" />
             </button>
@@ -465,7 +422,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
               onClick={() => onRemove(stream.id)}
               title="Yayını kaldır"
               aria-label="Yayını kaldır"
-              className="p-1 rounded-md bg-page hover:bg-rose-600 text-slate-300 hover:text-white border border-line/80 transition-colors"
+              className="p-1 rounded-md bg-orange-600 hover:bg-orange-500 text-white border border-orange-500 transition-colors"
             >
               <X className="w-3.5 h-3.5" />
             </button>

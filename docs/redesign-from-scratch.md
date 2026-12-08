@@ -59,7 +59,7 @@ Root layout: `[rail] [roster column] [main column: toolbar + grid] [chat column]
 
 **Grid** (`StreamGrid` restyled): auto / 2x2 / theatre layouts kept; drag-and-drop reordering with visible drop-target feedback (orange accent family); theatre mode kept (main stream + thumbnail rail).
 
-**Tiles** (`StreamPlayer` restyled): persistent slim top bar (32px): drag grip, streamer name, live dot, platform chip, mute/solo — clustered left, pointer-transparent except a hover-catcher strip (full width minus the badge zone, re-establishing the group-hover trigger) and its controls, because the cross-origin embeds own the tile bottom (native control band, undetectable and unhideable cross-origin; grill decision 2026-12-08). Hover overlay: move / focus / reload / fullscreen / remove, hugging the top bar. Keep the `.stream-tile` container-query CSS (`index.css`), Twitch SDK + `player.kick.cx` iframe behavior, and the mute-reload limitation with its tooltips. The bar restyles as a subtle top gradient scrim; the overlay as a floating minimal card group.
+**Tiles** (`StreamPlayer` restyled): persistent slim top bar (32px): drag grip, streamer name, live dot, platform chip — clustered left, pointer-transparent except a hover-catcher strip (full width minus the badge zone, re-establishing the group-hover trigger) and the grip, because the cross-origin embeds own the tile bottom (native control band, undetectable and unhideable cross-origin; grill decision 2026-12-08). No sound controls on the tile (2026-12-08): mute/solo live in the roster drawer and the keyboard shortcuts. Hover overlay: move / focus / reload / fullscreen / remove, hugging the top bar in a high-contrast orange treatment (orange-600/white at rest, orange-500 hover; the focused state keeps the bright-accent/dark-text/bold active convention). Keep the `.stream-tile` container-query CSS (`index.css`) and the Twitch SDK + `player.kick.cx` iframe behavior. The bar restyles as a subtle top gradient scrim.
 
 **Empty-state showcase**: kept as a feature ("Şu Anda Canlı Yayında" village showcase + quick-add bar, `EmptyStateShowcase`), restyled minimal-airy.
 
@@ -118,7 +118,7 @@ The rail renders on the admin route (global nav). Admin keeps: its top bar (rest
 - localStorage key `artline_multiwatch_prefs` = `{layoutMode, isRosterOpen, isChatOpen}`; defaults: layout = `siteConfig.defaultLayout`, roster open on desktop / closed <768px, chat closed; mobile drawers mutually exclusive (opening one closes the other).
 - Roster fetch 3-tier fallback: `/api/streamers.php` → static `/streamers.json` → `ALL_CONFIG_STREAMS`.
 - Live status polling every 45s (`useLiveStatus`); Kick API + DecAPI fallback.
-- Twitch embeds via JS SDK; Kick via `player.kick.cx` iframe (the `muted` query param forces reload on mute change — keep the tooltip surfacing the limitation); chat embeds `twitch.tv/embed/.../chat?darkpopout=true` and `chat.kick.cx/embed/...?7tv=true`.
+- Twitch embeds via JS SDK; Kick via `player.kick.cx` iframe (the `muted` query param forces reload on mute change — the tile no longer carries a mute control to surface it in a tooltip, 2026-12-08; the limitation stays in the embed mechanics); chat embeds `twitch.tv/embed/.../chat?darkpopout=true` and `chat.kick.cx/embed/...?7tv=true`.
 - Fanart / suggestions / streamers API contracts, including honeypot fields.
 - Drag-and-drop stream reordering with visible drop-target feedback.
 - Village preset behavior (live-first selection; "Tümü" includes offline via the dropdown).

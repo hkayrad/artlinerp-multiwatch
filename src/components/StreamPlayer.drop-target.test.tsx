@@ -32,8 +32,6 @@ function renderPlayer(overrides: Partial<PlayerProps> = {}) {
     stream,
     isMuted: false,
     isSolo: false,
-    onToggleMute: noop,
-    onSoloAudio: noop,
     onRemove: noop,
     ...overrides,
   };

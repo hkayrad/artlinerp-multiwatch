@@ -45,8 +45,6 @@ function renderGrid(overrides: Partial<GridProps> = {}) {
     mutedStreams: new Set(),
     soloStreamId: null,
     focusedStreamId: null,
-    onToggleMute: noop,
-    onSoloAudio: noop,
     onRemoveStream: noop,
     onFocusStream: noop,
     onMoveStream: noop,
