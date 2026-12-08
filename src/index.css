@@ -92,9 +92,10 @@ body.chat-resize-drag iframe {
 }
 
 /* Tile-control pop choreography (docs/ui-redesign.md §6.2): the hover
-   overlay's stagger units pop in one-by-one from the left while the tile is
-   hovered and pop out back to the left LIFO (last unit first) when the
-   pointer leaves. Theatrical bundle (grill 2026-12-09): -12px slide +
+   overlay's stagger units pop in one-by-one from above while the tile is
+   hovered and pop out back up LIFO (last unit first) when the pointer
+   leaves. Theatrical bundle (grill 2026-12-09; axis rotated from the
+   left to a top-to-bottom drop per user direction same day): -12px slide +
    scale 0.9->1 + fade, 200ms on the fade-in family curve, 56ms step. The
    tint properties ride Tailwind's default 150ms so the orange family keeps
    its brightening hover — the units carry no transition-colors utility of
@@ -110,7 +111,7 @@ body.chat-resize-drag iframe {
 .tile-control {
   opacity: 0;
   visibility: hidden;
-  transform: translateX(-12px) scale(0.9);
+  transform: translateY(-12px) scale(0.9);
   transition:
     opacity 200ms cubic-bezier(0.16, 1, 0.3, 1),
     transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -127,7 +128,7 @@ body.chat-resize-drag iframe {
 .group:hover .tile-control {
   opacity: 1;
   visibility: visible;
-  transform: translateX(0) scale(1);
+  transform: translateY(0) scale(1);
 }
 .group:hover .tile-control:nth-child(1) { transition-delay: 0s; }
 .group:hover .tile-control:nth-child(2) { transition-delay: 56ms; }
@@ -146,7 +147,7 @@ body.chat-resize-drag iframe {
 .stream-tile .tile-controls-dragging .tile-control {
   opacity: 0;
   visibility: hidden;
-  transform: translateX(-12px) scale(0.9);
+  transform: translateY(-12px) scale(0.9);
   transition: none;
 }
 

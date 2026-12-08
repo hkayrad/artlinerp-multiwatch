@@ -329,7 +329,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
               as a floating card group anchored directly below the top scrim
               bar because hover state does not survive the pointer crossing the
               raw cross-origin iframe — hugging the bar keeps the pointer path
-              off the embed. The units pop in one-by-one from the left and pop
+              off the embed. The units pop in one-by-one from above and pop
               out LIFO (index.css choreography); each unit carries its own
               visibility so hidden buttons never sit in the tab order, and the
               container itself never captures the pointer at rest

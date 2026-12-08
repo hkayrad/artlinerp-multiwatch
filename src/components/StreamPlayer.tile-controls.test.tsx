@@ -22,8 +22,9 @@ import type { LiveStatusInfo } from '../services/streamStatus';
  * overlay stays mounted so hidden controls never sit in the tab order —
  * each stagger unit (.tile-control) carries its own visibility, and the
  * container itself is pointer-inert at rest (pointer-events-none, auto only
- * while hovered). The units pop in one-by-one from the left and pop out LIFO
- * (index.css choreography, grill 2026-12-09); during a drag reorder they snap
+ * while hovered). The units pop in one-by-one from above and pop out LIFO
+ * (index.css choreography, grill 2026-12-09; drop axis per user direction
+ * same day); during a drag reorder they snap
  * away via the container's tile-controls-dragging class. The overlay rides
  * the high-contrast orange accent family as the tile's only action surface.
  */
