@@ -23,6 +23,7 @@ import { useDiscordCopy } from '../hooks/useDiscordCopy';
 import { parseChannelInput, sortStreamsLiveFirst } from '../utils/streamUtils';
 import { VILLAGE_META } from '../utils/villageMeta';
 import { KonohaEmblem, SunaEmblem, AllVillagesEmblem, VillageEmblem } from './VillageEmblems';
+import { LiveQuickSwitch } from './LiveQuickSwitch';
 import { DrawerShell } from './ui/DrawerShell';
 
 interface RosterDrawerProps {
@@ -38,6 +39,7 @@ interface RosterDrawerProps {
   onRefreshStatuses: () => void;
   onAddStream: (stream: Omit<StreamItem, 'id'>) => void;
   onRemoveStream: (id: string) => void;
+  onAddMultipleStreams: (streams: StreamItem[]) => void;
   onSelectVillage: (village: 'konoha' | 'suna' | 'all', mode?: VillagePresetMode) => void;
   onClearAll: () => void;
   onToggleMute: (id: string) => void;
@@ -59,6 +61,7 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
   onRefreshStatuses,
   onAddStream,
   onRemoveStream,
+  onAddMultipleStreams,
   onSelectVillage,
   onClearAll,
   onToggleMute,
@@ -196,6 +199,23 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
             <X className="w-4 h-4" />
           </button>
         </div>
+      </div>
+
+      {/* Live Quick-Switch — top of the panel, above search (spec §3.2,
+          ticket 2: moved here from the old header bar). Roster-local: the
+          redundant "open the roster" affordances inside the popover stay
+          hidden (onOpenRoster not passed) — the full list IS the panel. */}
+      <div className="px-3 py-2 border-b border-line/80 bg-page/40 shrink-0">
+        <LiveQuickSwitch
+          allConfigStreams={rosterStreams}
+          activeStreams={activeStreams}
+          statuses={statuses}
+          isLoading={isStatusLoading}
+          onRefresh={onRefreshStatuses}
+          onAddStream={onAddStream}
+          onRemoveStream={onRemoveStream}
+          onAddMultipleStreams={onAddMultipleStreams}
+        />
       </div>
 
       {/* Filters & Search */}

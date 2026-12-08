@@ -7,7 +7,6 @@ import {
   Users,
   Volume2,
   VolumeX,
-  Trash2,
   ChevronDown,
 } from 'lucide-react';
 import { StreamItem } from '../config/siteConfig';
@@ -16,58 +15,50 @@ import { VillagePresetMode } from '../hooks/useMultiwatch';
 import { LayoutMode } from './StreamGrid';
 import { VILLAGE_META } from '../utils/villageMeta';
 import { KonohaEmblem, SunaEmblem, AllVillagesEmblem } from './VillageEmblems';
-import { LiveQuickSwitch } from './LiveQuickSwitch';
 
-interface HeaderProps {
+interface ToolbarProps {
   activeVillage: 'konoha' | 'suna' | 'all' | 'custom';
   streams: StreamItem[];
   allConfigStreams: StreamItem[];
   statuses: Record<string, LiveStatusInfo>;
-  isStatusLoading: boolean;
   layoutMode: LayoutMode;
   isChatOpen: boolean;
   isRosterOpen: boolean;
   isAllMuted: boolean;
-  onRefreshStatuses: () => void;
   onSelectVillage: (village: 'konoha' | 'suna' | 'all', mode?: VillagePresetMode) => void;
-  onAddStream: (stream: Omit<StreamItem, 'id'>) => void;
-  onRemoveStream: (id: string) => void;
-  onAddMultipleStreams: (streams: StreamItem[]) => void;
   onChangeLayout: (layout: LayoutMode) => void;
   onMuteAll: () => void;
   onUnmuteAll: () => void;
-  onClearAll: () => void;
   onToggleChat: () => void;
   onToggleRoster: () => void;
   onShareLink: () => void;
 }
 
 /**
- * Multiwatch workspace bar — transitional state of the old top bar
- * (spec: docs/redesign-from-scratch.md §3.1/§3.2). Ticket 1 moved the
- * navigation duties (brand, route switcher, overflow menu) to NavRail;
- * App renders this bar on the multiwatch route only. Ticket 2 moves the
- * remaining workspace controls to the Toolbar and deletes this file.
+ * Multiwatch toolbar (spec: docs/redesign-from-scratch.md §3.2) — top of
+ * the main column, rendered on the multiwatch route only (App places it
+ * inside <main>, so fanart/admin never see it).
+ *
+ * Ticket 2 moved the workspace controls 1:1 out of Header (deleted with
+ * this ticket): left zone = village presets (live-first chips with
+ * live-count badges + the offline-inclusive load-all dropdown), right
+ * zone = layout switcher, roster/chat toggles, mute-all/unmute-all,
+ * share. LiveQuickSwitch moved to the roster panel top; clear-all stays
+ * in the roster header (it was never in the §3.2 toolbar list).
  */
-export const Header: React.FC<HeaderProps> = ({
+export const Toolbar: React.FC<ToolbarProps> = ({
   activeVillage,
   streams,
   allConfigStreams,
   statuses,
-  isStatusLoading,
   layoutMode,
   isChatOpen,
   isRosterOpen,
   isAllMuted,
-  onRefreshStatuses,
   onSelectVillage,
-  onAddStream,
-  onRemoveStream,
-  onAddMultipleStreams,
   onChangeLayout,
   onMuteAll,
   onUnmuteAll,
-  onClearAll,
   onToggleChat,
   onToggleRoster,
   onShareLink,
@@ -85,8 +76,8 @@ export const Header: React.FC<HeaderProps> = ({
   const totalLiveCount = allConfigStreams.filter(s => statuses[s.id]?.isLive).length;
 
   useEffect(() => {
-    // Closes the village preset menu only — the overflow menu
-    // (HeaderOverflowMenu) owns its own outside-click/Escape lifecycle.
+    // Closes the village preset menu only — the rail overflow popover
+    // (RailOverflowMenu) owns its own outside-click/Escape lifecycle.
     const handleOutside = (e: MouseEvent) => {
       if (presetMenuRef.current && !presetMenuRef.current.contains(e.target as Node)) {
         setIsPresetMenuOpen(false);
@@ -106,31 +97,16 @@ export const Header: React.FC<HeaderProps> = ({
   }, []);
 
   return (
-    <header className="h-12 bg-surface border-b border-line/80 sticky top-0 z-30 select-none shrink-0">
-      {/* Narrow-width reachability (spec §2): the single-sourced bar's
-          min-content (~800px+ at 360–414px) exceeds the viewport and
-          body/App clip overflow, so the row doubles as a width-agnostic
-          scroll net — zones are shrink-0 and excess width scrolls instead
-          of clipping. Dropdown panels anchor to this <header> (sticky =
-          positioned, outside the scroller): overflow-x-auto would clip any
-          panel whose containing block sits inside the row. */}
-      <div className="h-full max-w-[1920px] mx-auto px-2.5 sm:px-3.5 flex items-center justify-between gap-2 overflow-x-auto">
-        {/* Left: Live Quick-Switch */}
-        <div className="flex items-center gap-2 shrink-0">
-          <LiveQuickSwitch
-            allConfigStreams={allConfigStreams}
-            activeStreams={streams}
-            statuses={statuses}
-            isLoading={isStatusLoading}
-            onRefresh={onRefreshStatuses}
-            onAddStream={onAddStream}
-            onRemoveStream={onRemoveStream}
-            onAddMultipleStreams={onAddMultipleStreams}
-            onOpenRoster={onToggleRoster}
-          />
-        </div>
-
-        {/* Center: Smart Village Presets */}
+    <div className="h-12 bg-surface border-b border-line/80 relative select-none shrink-0">
+      {/* Narrow-width reachability (spec §2): the toolbar's min-content
+          (~500px+) exceeds a 360–414px viewport and the App column clips
+          overflow, so the row doubles as a width-agnostic scroll net —
+          zones are shrink-0 and excess width scrolls instead of clipping.
+          The preset dropdown anchors to this positioned root (outside the
+          scroller): overflow-x-auto would clip any panel whose containing
+          block sits inside the row. */}
+      <div className="h-full px-2.5 sm:px-3.5 flex items-center justify-between gap-2 overflow-x-auto">
+        {/* Left: Smart Village Presets */}
         <div ref={presetMenuRef} className="flex items-center shrink-0">
           <div className="flex items-center gap-0.5 bg-page p-0.5 rounded-lg border border-line/80">
             <button
@@ -221,7 +197,7 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
 
           {isPresetMenuOpen && (
-            <div className="absolute left-1/2 -translate-x-1/2 top-full mt-1.5 w-60 bg-surface border border-line rounded-xl shadow-2xl p-1.5 z-50 animate-fade-in">
+            <div className="absolute left-1/2 -translate-x-1/2 top-full mt-1.5 w-60 bg-surface border border-line rounded-xl p-1.5 z-50 animate-fade-in">
               <div className="px-2.5 py-1.5 text-[11px] font-semibold text-slate-400 border-b border-line/60 mb-1">
                 Çevrimdışı Dahil Tümünü Yükle
               </div>
@@ -343,19 +319,6 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           )}
 
-          {/* Clear All */}
-          {streamCount > 0 && (
-            <button
-              type="button"
-              onClick={onClearAll}
-              title="Tüm yayınları ekrandan kaldır"
-              aria-label="Tüm yayınları ekrandan kaldır"
-              className="inline-flex items-center justify-center h-8 w-8 rounded-lg bg-page border border-line/80 text-slate-400 hover:text-rose-400 hover:border-rose-500/40 transition-colors"
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
-          )}
-
           {/* Roster Drawer Toggle */}
           <button
             type="button"
@@ -407,6 +370,6 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
         </div>
       </div>
-    </header>
+    </div>
   );
 };

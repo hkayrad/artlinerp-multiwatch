@@ -15,7 +15,13 @@ interface LiveQuickSwitchProps {
   onAddStream: (stream: Omit<StreamItem, 'id'>) => void;
   onRemoveStream: (id: string) => void;
   onAddMultipleStreams: (streams: StreamItem[]) => void;
-  onOpenRoster: () => void;
+  /**
+   * Opens the full roster. Optional since ticket 2 moved the component
+   * into the roster panel itself — there the "open the roster"
+   * affordances are redundant (the full list IS the panel) and stay
+   * hidden when the prop is absent.
+   */
+  onOpenRoster?: () => void;
 }
 
 export const LiveQuickSwitch: React.FC<LiveQuickSwitchProps> = ({
@@ -60,13 +66,17 @@ export const LiveQuickSwitch: React.FC<LiveQuickSwitchProps> = ({
     };
   }, [isOpen]);
 
-  // Static wrapper (no `relative`): the header row is a scroll container at
-  // narrow widths, and an absolutely-positioned popover whose containing
-  // block sits inside it gets clipped. Without `relative`, the popover's
-  // containing block is the sticky <header> — outside the scroller — so it
-  // escapes at every width (<sm it is `fixed` anyway).
+  // Anchored wrapper (ticket 2: the component lives at the top of the
+  // roster panel now, not in the old header bar). `relative` makes the
+  // popover's containing block this wrapper, so `top-full` lands right
+  // below the trigger — the old header-era anchoring relied on the
+  // sticky <header> as containing block and would resolve against the
+  // full-height drawer panel instead. The popover spans the wrapper
+  // (panel width minus padding), so the panel's overflow-hidden never
+  // clips it; the stream list below is a sibling scroller, outside the
+  // popover's containing-block chain, so it cannot clip it either.
   return (
-    <div ref={containerRef}>
+    <div ref={containerRef} className="relative">
       <button
         type="button"
         onClick={() => setIsOpen(prev => !prev)}
@@ -100,7 +110,7 @@ export const LiveQuickSwitch: React.FC<LiveQuickSwitchProps> = ({
       </button>
 
       {isOpen && (
-        <div className="fixed sm:absolute left-2 right-2 sm:left-0 sm:right-auto top-12 sm:top-full mt-1.5 sm:w-96 bg-surface border border-line rounded-xl shadow-2xl z-50 overflow-hidden animate-fade-in">
+        <div className="absolute left-0 right-0 top-full mt-1.5 bg-surface border border-line rounded-xl z-50 overflow-hidden animate-fade-in">
           {/* Popover Header */}
           <div className="flex items-center justify-between px-3 py-2.5 border-b border-line/80 bg-page/60">
             <div className="flex items-center gap-2">
@@ -139,21 +149,23 @@ export const LiveQuickSwitch: React.FC<LiveQuickSwitchProps> = ({
           <div className="max-h-80 overflow-y-auto p-2 space-y-1">
             {liveStreams.length === 0 ? (
               <div className="py-6 px-4 text-center">
-                <p className="text-xs text-slate-400 mb-3">
+                <p className={`text-xs text-slate-400 ${onOpenRoster ? 'mb-3' : ''}`}>
                   {isLoading
                     ? 'Yayıncı durumları kontrol ediliyor...'
                     : 'Şu anda aktif canlı yayın algılanmadı.'}
                 </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsOpen(false);
-                    onOpenRoster();
-                  }}
-                  className="px-3 py-1.5 rounded-lg bg-raised hover:bg-line border border-line text-xs font-semibold text-slate-200 transition-colors"
-                >
-                  Tüm Yayın Listesini Aç
-                </button>
+                {onOpenRoster && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsOpen(false);
+                      onOpenRoster();
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-raised hover:bg-line border border-line text-xs font-semibold text-slate-200 transition-colors"
+                  >
+                    Tüm Yayın Listesini Aç
+                  </button>
+                )}
               </div>
             ) : (
               liveStreams.map(stream => {
@@ -245,16 +257,18 @@ export const LiveQuickSwitch: React.FC<LiveQuickSwitchProps> = ({
           {/* Popover Footer */}
           <div className="px-3 py-2 border-t border-line/80 bg-page/60 flex items-center justify-between text-[11px] text-slate-400">
             <span>{activeStreams.length} yayın aktif</span>
-            <button
-              type="button"
-              onClick={() => {
-                setIsOpen(false);
-                onOpenRoster();
-              }}
-              className="text-orange-400 hover:text-orange-300 font-semibold transition-colors"
-            >
-              Tüm Kadro →
-            </button>
+            {onOpenRoster && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsOpen(false);
+                  onOpenRoster();
+                }}
+                className="text-orange-400 hover:text-orange-300 font-semibold transition-colors"
+              >
+                Tüm Kadro →
+              </button>
+            )}
           </div>
         </div>
       )}

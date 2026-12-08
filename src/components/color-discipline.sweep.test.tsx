@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ComponentProps } from 'react';
-import { Header } from './Header';
+import { Toolbar } from './Toolbar';
 import { StreamPlayer } from './StreamPlayer';
 import { RosterDrawer } from './RosterDrawer';
 import { ALL_CONFIG_STREAMS } from '../config/siteConfig';
@@ -35,7 +35,7 @@ import type { LiveStatusInfo } from '../services/streamStatus';
  * SSR gap ChatDrawer.test.tsx documents for state-gated active toggles.
  */
 
-type HeaderTestProps = ComponentProps<typeof Header>;
+type ToolbarTestProps = ComponentProps<typeof Toolbar>;
 type PlayerProps = ComponentProps<typeof StreamPlayer>;
 type RosterProps = ComponentProps<typeof RosterDrawer>;
 
@@ -49,32 +49,26 @@ const oneStream: StreamItem = {
   village: 'konoha',
 };
 
-function renderHeader(overrides: Partial<HeaderTestProps> = {}) {
-  const props: HeaderTestProps = {
+function renderToolbar(overrides: Partial<ToolbarTestProps> = {}) {
+  const props: ToolbarTestProps = {
     activeVillage: 'all',
     streams: [oneStream],
     allConfigStreams: ALL_CONFIG_STREAMS,
     statuses: {},
-    isStatusLoading: false,
     layoutMode: 'auto',
     isChatOpen: false,
     isRosterOpen: false,
     isAllMuted: false,
-    onRefreshStatuses: noop,
     onSelectVillage: noop,
-    onAddStream: noop,
-    onRemoveStream: noop,
-    onAddMultipleStreams: noop,
     onChangeLayout: noop,
     onMuteAll: noop,
     onUnmuteAll: noop,
-    onClearAll: noop,
     onToggleChat: noop,
     onToggleRoster: noop,
     onShareLink: noop,
     ...overrides,
   };
-  return renderToStaticMarkup(<Header {...props} />);
+  return renderToStaticMarkup(<Toolbar {...props} />);
 }
 
 const kickStream: StreamItem = {
@@ -120,6 +114,7 @@ function renderRoster(overrides: Partial<RosterProps> = {}) {
     onRefreshStatuses: noop,
     onAddStream: noop,
     onRemoveStream: noop,
+    onAddMultipleStreams: noop,
     onSelectVillage: noop,
     onClearAll: noop,
     onToggleMute: noop,
@@ -137,9 +132,9 @@ function buttonTag(html: string, needle: string) {
   return tags.find(t => t.includes(needle)) ?? '';
 }
 
-describe('Header §4.3 sweep', () => {
+describe('Toolbar §4.3 sweep', () => {
   it('moves the chat toggle active state off purple onto the roster toggle orange convention', () => {
-    const html = renderHeader({ isChatOpen: true, isRosterOpen: true });
+    const html = renderToolbar({ isChatOpen: true, isRosterOpen: true });
 
     // Both drawer toggles open: the active state is the orange accent family.
     const chat = buttonTag(html, 'Sohbeti gizle');
@@ -148,12 +143,12 @@ describe('Header §4.3 sweep', () => {
     expect(roster).toContain('bg-orange-600 text-white border-orange-500');
 
     // Purple was removed as a standing chat semantic (§4.3); no purple may
-    // remain anywhere in the header.
+    // remain anywhere in the toolbar.
     expect(html).not.toContain('purple-');
   });
 
   it('moves the share icon off sky onto the neutral muted treatment', () => {
-    const html = renderHeader();
+    const html = renderToolbar();
 
     // Precedent: the FanartLightbox external-link icon restyle (sky -> slate).
     expect(html).not.toContain('sky-');
@@ -165,11 +160,11 @@ describe('Header §4.3 sweep', () => {
     // Emerald is village-badge-only (§4.3): the "sound on" icon is neutral;
     // rose is the sanctioned danger/mute semantic and stays for the muted
     // state.
-    const unmuted = buttonTag(renderHeader({ isAllMuted: false }), 'Tüm yayınları sustur');
+    const unmuted = buttonTag(renderToolbar({ isAllMuted: false }), 'Tüm yayınları sustur');
     expect(unmuted).toContain('text-slate-400');
     expect(unmuted).not.toContain('text-emerald-400');
 
-    const muted = buttonTag(renderHeader({ isAllMuted: true }), 'Tüm yayınların sesini aç');
+    const muted = buttonTag(renderToolbar({ isAllMuted: true }), 'Tüm yayınların sesini aç');
     expect(muted).toContain('bg-rose-500/15 border-rose-500/40 text-rose-300');
   });
 });

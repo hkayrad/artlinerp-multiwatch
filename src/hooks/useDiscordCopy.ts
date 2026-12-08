@@ -39,9 +39,9 @@ export function createDiscordCopyFeedback(
 }
 
 /**
- * Shared "copy creator Discord" behavior for the Header and RosterDrawer
- * credit buttons: copies `siteConfig.creatorDiscord` and flips `copied`
- * for 2s so the caller can swap Copy/"Kopyala" for Check/"Kopyalandı".
+ * Shared "copy creator Discord" behavior for the rail overflow popover and
+ * RosterDrawer credit buttons: copies `siteConfig.creatorDiscord` and flips
+ * `copied` for 2s so the caller can swap Copy/"Kopyala" for Check/"Kopyalandı".
  */
 export function useDiscordCopy() {
   const [copied, setCopied] = useState(false);

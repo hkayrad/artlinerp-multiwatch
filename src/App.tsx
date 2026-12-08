@@ -4,7 +4,7 @@ import { fetchStreamers } from './services/streamerService';
 import { useMultiwatch } from './hooks/useMultiwatch';
 import { useAppRoute } from './hooks/useAppRoute';
 import { NavRail } from './components/NavRail';
-import { Header } from './components/Header';
+import { Toolbar } from './components/Toolbar';
 import { RosterDrawer } from './components/RosterDrawer';
 import { StreamGrid } from './components/StreamGrid';
 import { ChatDrawer } from './components/ChatDrawer';
@@ -163,34 +163,6 @@ export const App: React.FC = () => {
         />
       ) : (
         <div className="flex-1 min-h-0 min-w-0 flex flex-col">
-          {/* Multiwatch workspace bar — transitional: ticket 2 moves these
-              controls to the Toolbar and deletes Header. */}
-          {route === 'multiwatch' && (
-            <Header
-              activeVillage={activeVillage}
-              streams={streams}
-              allConfigStreams={rosterStreams}
-              statuses={statuses}
-              isStatusLoading={isStatusLoading}
-              layoutMode={layoutMode}
-              isChatOpen={isChatOpen}
-              isRosterOpen={isRosterOpen}
-              isAllMuted={isAllMuted}
-              onRefreshStatuses={refreshStatuses}
-              onSelectVillage={selectVillage}
-              onAddStream={addStream}
-              onRemoveStream={removeStream}
-              onAddMultipleStreams={addMultipleStreams}
-              onChangeLayout={setLayoutMode}
-              onMuteAll={muteAll}
-              onUnmuteAll={unmuteAll}
-              onClearAll={clearAllStreams}
-              onToggleChat={() => setIsChatOpen(prev => !prev)}
-              onToggleRoster={() => setIsRosterOpen(prev => !prev)}
-              onShareLink={shareLink}
-            />
-          )}
-
           {/* Main Workspace */}
           {route === 'multiwatch' ? (
             <div className="flex-1 min-h-0 flex overflow-hidden relative">
@@ -207,6 +179,7 @@ export const App: React.FC = () => {
                 onRefreshStatuses={refreshStatuses}
                 onAddStream={addStream}
                 onRemoveStream={removeStream}
+                onAddMultipleStreams={addMultipleStreams}
                 onSelectVillage={selectVillage}
                 onClearAll={clearAllStreams}
                 onToggleMute={toggleMute}
@@ -216,6 +189,26 @@ export const App: React.FC = () => {
               />
 
               <main className="flex-1 min-h-0 flex flex-col min-w-0 overflow-hidden bg-page">
+                {/* Multiwatch toolbar — spec §3.2: top of the main column,
+                    multiwatch route only (this <main> never renders on
+                    fanart/admin). */}
+                <Toolbar
+                  activeVillage={activeVillage}
+                  streams={streams}
+                  allConfigStreams={rosterStreams}
+                  statuses={statuses}
+                  layoutMode={layoutMode}
+                  isChatOpen={isChatOpen}
+                  isRosterOpen={isRosterOpen}
+                  isAllMuted={isAllMuted}
+                  onSelectVillage={selectVillage}
+                  onChangeLayout={setLayoutMode}
+                  onMuteAll={muteAll}
+                  onUnmuteAll={unmuteAll}
+                  onToggleChat={() => setIsChatOpen(prev => !prev)}
+                  onToggleRoster={() => setIsRosterOpen(prev => !prev)}
+                  onShareLink={shareLink}
+                />
                 <StreamGrid
                   streams={streams}
                   rosterStreams={rosterStreams}

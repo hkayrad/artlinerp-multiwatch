@@ -1,0 +1,175 @@
+import { describe, it, expect } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import type { ComponentProps } from 'react';
+import { Toolbar } from './Toolbar';
+import { ALL_CONFIG_STREAMS } from '../config/siteConfig';
+import type { StreamItem } from '../config/siteConfig';
+import type { LiveStatusInfo } from '../services/streamStatus';
+
+/**
+ * Characterization of the multiwatch toolbar (spec:
+ * docs/redesign-from-scratch.md §3.2, ticket 2 of the ground-up redesign).
+ *
+ * WHY these seams: ticket 2 moved the workspace controls 1:1 out of Header
+ * (deleted with the ticket) — village presets with live-count badges + the
+ * offline-inclusive dropdown on the left; layout switcher, roster/chat
+ * toggles, mute-all and share on the right. LiveQuickSwitch left the bar
+ * for the roster panel top (pinned by RosterDrawer.test.tsx) and clear-all
+ * stays in the roster header (never in the §3.2 toolbar list). What SSR can
+ * pin: every control renders with its contract labels/classes, the state
+ * flips (mute semantics, 2x2 gate, toggle actives, badge visibility), and
+ * the no-remnant contract — the toolbar is the workspace bar, not the old
+ * header (no LQS, no clear-all, no nav). The §4.3 color discipline over the
+ * same controls is pinned by color-discipline.sweep.test.tsx.
+ */
+
+type ToolbarTestProps = ComponentProps<typeof Toolbar>;
+
+const noop = () => {};
+
+const oneStream: StreamItem = {
+  id: 'zade',
+  name: 'Akio Akasaki',
+  channel: 'zade',
+  platform: 'kick',
+  village: 'konoha',
+};
+
+// Layout-switcher aria-labels (Toolbar.tsx), asserted verbatim by several
+// tests — one definition each so a label change updates them all at once.
+const LAYOUT_LABELS = {
+  auto: 'Otomatik Izgara düzeni',
+  grid2x2: '2x2 Izgara düzeni',
+  theatre: 'Tiyatro düzeni',
+} as const;
+
+function renderToolbar(overrides: Partial<ToolbarTestProps> = {}) {
+  const props: ToolbarTestProps = {
+    activeVillage: 'all',
+    streams: [oneStream],
+    allConfigStreams: ALL_CONFIG_STREAMS,
+    statuses: {},
+    layoutMode: 'auto',
+    isChatOpen: false,
+    isRosterOpen: false,
+    isAllMuted: false,
+    onSelectVillage: noop,
+    onChangeLayout: noop,
+    onMuteAll: noop,
+    onUnmuteAll: noop,
+    onToggleChat: noop,
+    onToggleRoster: noop,
+    onShareLink: noop,
+    ...overrides,
+  };
+  return renderToStaticMarkup(<Toolbar {...props} />);
+}
+
+function liveStatuses(ids: string[]): Record<string, LiveStatusInfo> {
+  return Object.fromEntries(ids.map(id => [id, { channel: id, isLive: true }]));
+}
+
+/** The opening tag of the first button whose markup contains `needle`. */
+function buttonTag(html: string, needle: string) {
+  const tags = html.match(/<button[^>]*>/g) ?? [];
+  return tags.find(t => t.includes(needle)) ?? '';
+}
+
+describe('Toolbar (multiwatch workspace bar)', () => {
+  it('renders the village presets with live-count badges that hide at zero', () => {
+    const konohaIds = ALL_CONFIG_STREAMS.filter(s => s.village === 'konoha').slice(0, 3).map(s => s.id);
+    const sunaIds = ALL_CONFIG_STREAMS.filter(s => s.village === 'suna').slice(0, 2).map(s => s.id);
+    const html = renderToolbar({ statuses: liveStatuses([...konohaIds, ...sunaIds]) });
+
+    // Live-first preset contracts (the 'live' selection mode itself rides
+    // the click handlers — behavior pinned 1:1 from Header by move).
+    expect(html).toContain('Konohagakure canlı POV yayınlarını aç');
+    expect(html).toContain('Sunagakure canlı POV yayınlarını aç');
+    expect(html).toContain('Her iki köyün canlı POV yayınlarını aç');
+    expect(html).toContain('>3<'); // Konoha live count
+    expect(html).toContain('>2<'); // Suna live count
+    expect(html).toContain('>5<'); // Tümü live count
+
+    // Badges (and their village tints) render only when the count is > 0.
+    const idle = renderToolbar();
+    expect(idle).not.toContain('bg-emerald-500/15');
+    expect(idle).not.toContain('bg-amber-500/15');
+  });
+
+  it('keeps the offline-inclusive load-all dropdown behind its trigger', () => {
+    const html = renderToolbar();
+
+    expect(html).toContain('aria-label="Tüm köy listesi seçenekleri"');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('title="Çevrimdışı kanallar dahil tüm köy listesini yükle"');
+    // The menu panel is state-gated (isPresetMenuOpen) — SSR-unobservable,
+    // same gap the drawer tests document for state-gated panels.
+    expect(html).not.toContain('Çevrimdışı Dahil Tümünü Yükle');
+  });
+
+  it('single-sources the layout switcher and keeps the 2x2 gate', () => {
+    const html = renderToolbar();
+
+    // Single source: each layout control renders exactly once (the old
+    // desktop/mobile duplication is what this guards against).
+    const occurrences = (needle: string) => html.split(needle).length - 1;
+    expect(occurrences(`aria-label="${LAYOUT_LABELS.auto}"`)).toBe(1);
+    expect(occurrences(`aria-label="${LAYOUT_LABELS.grid2x2}"`)).toBe(1);
+    expect(occurrences(`aria-label="${LAYOUT_LABELS.theatre}"`)).toBe(1);
+
+    // 2x2 gate: more than 4 open streams disables it, with the reason
+    // tooltip (SSR escapes the apostrophe to &#x27;); at 4 or fewer the
+    // button carries no disabled attribute. Needle is the attribute, not
+    // the word — the Tailwind `disabled:` variant classes are always on.
+    const many = renderToolbar({ streams: ALL_CONFIG_STREAMS.slice(0, 5) });
+    expect(buttonTag(many, LAYOUT_LABELS.grid2x2)).toContain('disabled=""');
+    expect(many).toContain('4&#x27;ten fazla yayın açıkken 2x2 kullanılamaz');
+    expect(html).not.toContain('disabled=""');
+  });
+
+  it('keeps the drawer toggles, the single mute-all button and share', () => {
+    const open = renderToolbar({ isChatOpen: true, isRosterOpen: true });
+
+    // Both drawer toggles open: aria-expanded flips, active state is the
+    // orange accent family (the roster toggle's convention).
+    expect(buttonTag(open, 'Sohbeti gizle')).toContain('bg-orange-600 text-white border-orange-500');
+    expect(buttonTag(open, 'Yayıncı kadrosunu aç / kapat')).toContain(
+      'bg-orange-600 text-white border-orange-500'
+    );
+
+    // Mute-all: one button, semantics per isAllMuted; hidden with an empty
+    // screen. Share copy rides its URL-copy contract.
+    expect(buttonTag(renderToolbar({ isAllMuted: false }), 'Tüm yayınları sustur')).toContain(
+      'text-slate-400'
+    );
+    expect(buttonTag(renderToolbar({ isAllMuted: true }), 'Tüm yayınların sesini aç')).toContain(
+      'bg-rose-500/15 border-rose-500/40 text-rose-300'
+    );
+    expect(renderToolbar({ streams: [] })).not.toContain('Tüm yayınları sustur');
+    expect(open).toContain('Yayın düzeni URL bağlantısını kopyala');
+  });
+
+  it('carries no old-header remnants — LQS and clear-all live elsewhere now', () => {
+    const html = renderToolbar();
+
+    // LQS moved to the roster panel top (spec §3.2); the toolbar is the
+    // workspace bar, not the old header.
+    expect(html).not.toContain('Canlı yayıncıları hızlıca aç');
+    // Clear-all was never in the §3.2 toolbar list; it stays in the roster
+    // header (pinned by RosterDrawer.test.tsx).
+    expect(html).not.toContain('Tüm yayınları ekrandan kaldır');
+    // Navigation is the rail's duty (spec §3.1).
+    expect(html).not.toContain('Sayfa seçimi');
+  });
+
+  it('keeps controls reachable at narrow widths', () => {
+    const html = renderToolbar();
+
+    // The toolbar's min-content exceeds a 360–414px viewport and the App
+    // column clips overflow, so the row must scroll instead — zones stay
+    // shrink-0 (no min-w-0 collapse) and the preset dropdown escapes the
+    // scroller by anchoring to the positioned toolbar root.
+    expect(html).toContain('overflow-x-auto');
+    expect(html).not.toContain('min-w-0');
+  });
+});

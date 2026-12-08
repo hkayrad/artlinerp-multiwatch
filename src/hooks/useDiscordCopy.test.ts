@@ -3,7 +3,7 @@ import { createDiscordCopyFeedback } from './useDiscordCopy';
 import { siteConfig } from '../config/siteConfig';
 
 /**
- * Contract shared by the Header and RosterDrawer Discord-copy buttons:
+ * Contract shared by the rail overflow and RosterDrawer Discord-copy buttons:
  * copy the creator handle, show feedback for 2000ms, restart the window on
  * re-click (legacy stacked timers hid the checkmark early), cancel on dispose.
  */

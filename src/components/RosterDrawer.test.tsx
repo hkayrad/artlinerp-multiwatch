@@ -75,6 +75,7 @@ function renderRoster(overrides: Partial<RosterProps> = {}) {
     onRefreshStatuses: noop,
     onAddStream: noop,
     onRemoveStream: noop,
+    onAddMultipleStreams: noop,
     onSelectVillage: noop,
     onClearAll: noop,
     onToggleMute: noop,
@@ -141,6 +142,24 @@ describe('RosterDrawer feature parity', () => {
     expect(renderRoster({ activeStreams: [] })).not.toContain(
       'Ekrandaki tüm yayınları temizle'
     );
+  });
+
+  it('hosts LiveQuickSwitch at the top of the panel, above search', () => {
+    const html = renderRoster();
+    // Ticket 2 (spec §3.2) moves the live quick-switch from the old header
+    // bar to the roster: the trigger is the panel's first content zone,
+    // above the search field, with its live count from the status map
+    // (k1 is live in the fixture).
+    expect(html).toContain('title="Canlı yayıncıları hızlıca aç veya değiştir"');
+    expect(html).toContain('>1 Canlı<');
+    expect(html.indexOf('Canlı yayıncıları hızlıca aç')).toBeLessThan(
+      html.indexOf('İsim, @kanal, rol veya başlık ara')
+    );
+    // Roster-local contract: onOpenRoster is not passed here — the
+    // redundant "open the roster" affordances inside the popover are
+    // hidden (the full list IS the panel). The popover itself is
+    // state-gated (isOpen), so its markup is SSR-unobservable, same gap
+    // the color sweep documents for LQS.
   });
 
   it('keeps the search field and the custom-channel toggle with its collapsed form', () => {
@@ -257,7 +276,12 @@ describe('RosterDrawer restyle discipline', () => {
     const html = renderRoster();
     const searchInput = html.match(/<input[^>]*>/)?.[0] ?? '';
     expect(searchInput).toContain('py-2 rounded-lg bg-page');
-    expect(buttonTag(html, 'aria-expanded="false"')).toContain('px-2.5 py-2 rounded-lg');
+    // Needle is the Özel toggle's title, not its aria-expanded: since
+    // ticket 2 the LQS trigger precedes it with the same attribute, so the
+    // generic needle would grab the wrong button.
+    expect(buttonTag(html, 'Kadrodan bağımsız özel Kick veya Twitch kanalı ekle')).toContain(
+      'px-2.5 py-2 rounded-lg'
+    );
     expect(buttonTag(html, 'bg-orange-600 text-white font-bold')).toContain(
       'gap-1 py-1.5 px-1.5 rounded-md'
     );

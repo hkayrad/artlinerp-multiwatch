@@ -96,6 +96,7 @@ function renderRoster(overrides: Partial<RosterProps> = {}) {
     onRefreshStatuses: noop,
     onAddStream: noop,
     onRemoveStream: noop,
+    onAddMultipleStreams: noop,
     onSelectVillage: noop,
     onClearAll: noop,
     onToggleMute: noop,
