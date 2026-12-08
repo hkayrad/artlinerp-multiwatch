@@ -68,10 +68,14 @@ export default {
       },
       animation: {
         'fade-in': 'fade-in 150ms ease-out',
-        'slide-in-left': 'slide-in-left 180ms cubic-bezier(0.16, 1, 0.3, 1)',
-        'slide-in-right': 'slide-in-right 180ms cubic-bezier(0.16, 1, 0.3, 1)',
-        'slide-out-left': 'slide-out-left 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards',
-        'slide-out-right': 'slide-out-right 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        // Drawer slides ride the same 300ms / ease-in-out as the DrawerShell
+        // width collapse (2026-12-09 retune): on the old 180ms expo-out the
+        // opacity leg finished in ~60ms, so opens popped to full visibility
+        // and exits emptied early while the panel was still wide.
+        'slide-in-left': 'slide-in-left 300ms ease-in-out',
+        'slide-in-right': 'slide-in-right 300ms ease-in-out',
+        'slide-out-left': 'slide-out-left 300ms ease-in-out forwards',
+        'slide-out-right': 'slide-out-right 300ms ease-in-out forwards',
         'toast-in': 'toast-in 180ms cubic-bezier(0.16, 1, 0.3, 1)',
       },
     },

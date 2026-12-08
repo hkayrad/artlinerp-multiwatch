@@ -17,22 +17,25 @@ interface DrawerShellProps {
  * overlay below `md`, in-flow `relative` panel at `md`+ (width via `className`).
  *
  * Owns the enter/exit lifecycle: when `isOpen` flips to false the panel stays
- * mounted and plays its slide-out animation (180ms, see tailwind.config.js),
- * then unmounts. Consumers never need to return null on close — that is what
- * made the legacy drawers snap.
+ * mounted and plays its slide-out animation (300ms ease-in-out, see
+ * tailwind.config.js), then unmounts. Consumers never need to return null on
+ * close — that is what made the legacy drawers snap.
  *
  * At md+ the panel is an in-flow flex child, so its width appearing or
  * vanishing used to reflow the tile grid in a single jump. Since 2026-12-09
  * the shell collapses/expands the panel's own width over 300ms (double-rAF
  * gate on enter, inline width 0 on exit), so the streams resize smoothly in
  * step with the drawer; the md+ exit unmounts on the width `transitionend`
- * instead of the slide's `animationend`. The width move uses a symmetric
- * ease-in-out — the house expo-out curve spends half its distance in the
- * first ~60ms, which read as a snap on a 300-400px move; the curve stays on
- * the 16px slide/fade family. Below md the overlay lifecycle (slide
- * keyframes, animationend unmount) is untouched. The global
- * prefers-reduced-motion kill switch (index.css) zeroes transition-duration,
- * so the collapse degrades to a snap there.
+ * instead of the slide's `animationend`. The width move and the drawer slide
+ * keyframes share one curve — symmetric ease-in-out at 300ms (2026-12-09
+ * retune): the house expo-out curve spends half its distance in the first
+ * ~60ms, which read as a snap on a 300-400px move and popped the enter
+ * opacity leg to full visibility (and emptied the exit leg early) while the
+ * panel was still mid-collapse. The curve stays on the toast/fade family.
+ * Below md the overlay lifecycle (slide keyframes, animationend unmount) is
+ * untouched apart from the retuned timing. The global
+ * prefers-reduced-motion kill switch (index.css) zeroes animation/transition
+ * durations, so the collapse degrades to a snap there.
  *
  * The panel's width animation must not squish its content: children live in
  * an inner wrapper that carries the same responsive width classes and is
