@@ -11,6 +11,8 @@ import {
 import { ToastMessage } from './Toast';
 import { VILLAGE_META } from '../utils/villageMeta';
 import { VillageEmblem } from './VillageEmblems';
+import { Button } from './ui/Button';
+import { Modal } from './ui/Modal';
 
 interface StreamerAdminPanelProps {
   rosterStreams: StreamItem[];
@@ -23,6 +25,139 @@ const VILLAGE_OPTIONS: { value: StreamerVillage; label: string }[] = [
   { value: 'suna', label: VILLAGE_META.suna.fullName! },
   { value: 'diger', label: VILLAGE_META.diger.label },
 ];
+
+interface StreamerEditModalProps {
+  editing: StreamItem;
+  isBusy: boolean;
+  onClose: () => void;
+  onSave: (e: React.FormEvent) => void;
+  onEditingChange: (next: StreamItem) => void;
+}
+
+/**
+ * Streamer edit dialog on the shared Modal primitive (ticket #15, spec
+ * §5.2/§6.5). Exported for the acceptance pin tests (StreamerAdminPanel.test.tsx):
+ * the parent gates the dialog on its own editing state, which the repo's
+ * logic-only (server-rendered) setup cannot reach. The parent still owns the
+ * state and the save handler — only the shell moved, so the CRUD behavior
+ * is unchanged.
+ */
+export const StreamerEditModal: React.FC<StreamerEditModalProps> = ({
+  editing,
+  isBusy,
+  onClose,
+  onSave,
+  onEditingChange,
+}) => (
+  <Modal
+    isOpen
+    onClose={onClose}
+    title="Yayıncı Bilgilerini Düzenle"
+    icon={<Pencil className="w-4 h-4 text-orange-400" />}
+    size="md"
+  >
+    <form onSubmit={onSave} className="p-4 space-y-3">
+      <div>
+        <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+          Karakter / Görünen Ad
+        </label>
+        <input
+          type="text"
+          required
+          maxLength={60}
+          value={editing.name}
+          onChange={(e) => onEditingChange({ ...editing, name: e.target.value })}
+          className="w-full h-9 px-3 rounded-lg bg-page border border-line text-xs text-slate-100"
+        />
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <div>
+          <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+            Kanal Adı
+          </label>
+          <input
+            type="text"
+            required
+            maxLength={120}
+            value={editing.channel}
+            onChange={(e) => onEditingChange({ ...editing, channel: e.target.value })}
+            className="w-full h-9 px-3 rounded-lg bg-page border border-line text-xs text-slate-100 font-mono"
+          />
+        </div>
+        <div>
+          <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+            Platform
+          </label>
+          <select
+            value={editing.platform}
+            onChange={(e) =>
+              onEditingChange({ ...editing, platform: e.target.value as Platform })
+            }
+            className="w-full h-9 px-2.5 rounded-lg bg-page border border-line text-xs text-slate-100"
+          >
+            <option value="kick">Kick</option>
+            <option value="twitch">Twitch</option>
+          </select>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <div>
+          <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+            Köy
+          </label>
+          <select
+            value={editing.village}
+            onChange={(e) =>
+              onEditingChange({ ...editing, village: e.target.value as StreamerVillage })
+            }
+            className="w-full h-9 px-2.5 rounded-lg bg-page border border-line text-xs text-slate-100"
+          >
+            {VILLAGE_OPTIONS.map(opt => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+            Rol Etiketi
+          </label>
+          <input
+            type="text"
+            maxLength={40}
+            value={editing.roleTag ?? ''}
+            onChange={(e) => onEditingChange({ ...editing, roleTag: e.target.value })}
+            className="w-full h-9 px-3 rounded-lg bg-page border border-line text-xs text-slate-100"
+          />
+        </div>
+      </div>
+
+      <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none pt-1">
+        <input
+          type="checkbox"
+          checked={Boolean(editing.isDefaultActive)}
+          onChange={(e) =>
+            onEditingChange({ ...editing, isDefaultActive: e.target.checked })
+          }
+          className="rounded border-line-soft bg-page text-orange-500 focus:ring-orange-500"
+        />
+        <span>Sayfa açılışında varsayılan olarak açık gelsin</span>
+      </label>
+
+      <div className="flex justify-end gap-2 pt-2">
+        <Button variant="secondary" className="h-9" onClick={onClose}>
+          İptal
+        </Button>
+        <Button variant="primary" type="submit" className="h-9 px-4" disabled={isBusy}>
+          Kaydet
+        </Button>
+      </div>
+    </form>
+  </Modal>
+);
 
 export const StreamerAdminPanel: React.FC<StreamerAdminPanelProps> = ({
   rosterStreams,
@@ -231,14 +366,14 @@ export const StreamerAdminPanel: React.FC<StreamerAdminPanelProps> = ({
             <span>Sayfa açılışında varsayılan olarak açık gelsin</span>
           </label>
 
-          <button
+          <Button
             type="submit"
             disabled={isSubmitting}
-            className="h-9 px-4 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-40"
+            className="h-9 px-4"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>{isSubmitting ? 'Ekleniyor...' : 'Yayıncı Ekle'}</span>
-          </button>
+          </Button>
         </div>
       </form>
 
@@ -399,142 +534,13 @@ export const StreamerAdminPanel: React.FC<StreamerAdminPanelProps> = ({
 
       {/* Edit Modal */}
       {editing && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in"
-          role="dialog"
-          aria-modal="true"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setEditing(null);
-          }}
-        >
-          <div className="w-full max-w-md bg-surface border border-line rounded-2xl shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-4 py-3 border-b border-line/80 bg-page/60">
-              <div className="flex items-center gap-2">
-                <Pencil className="w-4 h-4 text-orange-400" />
-                <h3 className="text-sm font-bold text-slate-100 naruto-title">
-                  Yayıncı Bilgilerini Düzenle
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setEditing(null)}
-                aria-label="Kapat"
-                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-raised"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveEdit} className="p-4 space-y-3">
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-300 mb-1">
-                  Karakter / Görünen Ad
-                </label>
-                <input
-                  type="text"
-                  required
-                  maxLength={60}
-                  value={editing.name}
-                  onChange={(e) => setEditing({ ...editing, name: e.target.value })}
-                  className="w-full h-9 px-3 rounded-lg bg-page border border-line text-xs text-slate-100"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-300 mb-1">
-                    Kanal Adı
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    maxLength={120}
-                    value={editing.channel}
-                    onChange={(e) => setEditing({ ...editing, channel: e.target.value })}
-                    className="w-full h-9 px-3 rounded-lg bg-page border border-line text-xs text-slate-100 font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-300 mb-1">
-                    Platform
-                  </label>
-                  <select
-                    value={editing.platform}
-                    onChange={(e) =>
-                      setEditing({ ...editing, platform: e.target.value as Platform })
-                    }
-                    className="w-full h-9 px-2.5 rounded-lg bg-page border border-line text-xs text-slate-100"
-                  >
-                    <option value="kick">Kick</option>
-                    <option value="twitch">Twitch</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-300 mb-1">
-                    Köy
-                  </label>
-                  <select
-                    value={editing.village}
-                    onChange={(e) =>
-                      setEditing({ ...editing, village: e.target.value as StreamerVillage })
-                    }
-                    className="w-full h-9 px-2.5 rounded-lg bg-page border border-line text-xs text-slate-100"
-                  >
-                    {VILLAGE_OPTIONS.map(opt => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-300 mb-1">
-                    Rol Etiketi
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={40}
-                    value={editing.roleTag ?? ''}
-                    onChange={(e) => setEditing({ ...editing, roleTag: e.target.value })}
-                    className="w-full h-9 px-3 rounded-lg bg-page border border-line text-xs text-slate-100"
-                  />
-                </div>
-              </div>
-
-              <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none pt-1">
-                <input
-                  type="checkbox"
-                  checked={Boolean(editing.isDefaultActive)}
-                  onChange={(e) =>
-                    setEditing({ ...editing, isDefaultActive: e.target.checked })
-                  }
-                  className="rounded border-line-soft bg-page text-orange-500 focus:ring-orange-500"
-                />
-                <span>Sayfa açılışında varsayılan olarak açık gelsin</span>
-              </label>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setEditing(null)}
-                  className="h-9 px-3.5 rounded-lg bg-page border border-line text-xs font-semibold text-slate-300"
-                >
-                  İptal
-                </button>
-                <button
-                  type="submit"
-                  disabled={busyId === editing.id}
-                  className="h-9 px-4 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold disabled:opacity-40"
-                >
-                  Kaydet
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <StreamerEditModal
+          editing={editing}
+          isBusy={busyId === editing.id}
+          onClose={() => setEditing(null)}
+          onSave={handleSaveEdit}
+          onEditingChange={setEditing}
+        />
       )}
     </div>
   );

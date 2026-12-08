@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Shield, X, AlertTriangle, LogIn } from 'lucide-react';
 import { AdminSession } from '../types/fanart';
 import { loginAdmin } from '../services/fanartService';
+import { Button } from './ui/Button';
 
 interface AdminAuthFormProps {
   configured: boolean;
@@ -87,22 +88,18 @@ export const AdminAuthForm: React.FC<AdminAuthFormProps> = ({
 
       <div className="flex items-center justify-end gap-2 pt-1">
         {onCancel && (
-          <button
-            type="button"
-            onClick={onCancel}
-            className="h-9 px-3.5 rounded-lg bg-page hover:bg-raised border border-line text-xs font-semibold text-slate-300 transition-colors"
-          >
+          <Button variant="secondary" className="h-9" onClick={onCancel}>
             İptal
-          </button>
+          </Button>
         )}
-        <button
+        <Button
           type="submit"
           disabled={isLoading || !configured}
-          className="h-9 px-4 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
+          className="h-9 px-4"
         >
           <LogIn className="w-3.5 h-3.5" />
           <span>{isLoading ? 'Giriş yapılıyor...' : 'Giriş Yap'}</span>
-        </button>
+        </Button>
       </div>
     </form>
   );
