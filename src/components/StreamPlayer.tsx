@@ -208,35 +208,50 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
               }`
         } ${isDraggingSelf ? 'opacity-60 scale-[0.99]' : ''}`}
       >
-        {/* Persistent Slim Bottom Bar — gradient scrim (spec §3.2, ticket 4):
-            32px identity + live dot + platform chip + mute/solo floating over
-            the video bottom. Absolute + z-20 keeps it above the cross-origin
-            embed — never swallowed by it; DOM-first order keeps the bar's
-            markup ahead of the video region for the pin separation logic.
-            Drag handle + click-to-focus live here. */}
+        {/* Hover catcher: the cross-origin embed swallows the parent :hover,
+            so the pointer-transparent bar alone cannot trigger the tile's
+            group-hover reveal (grill decision 2026-12-08, round 4). This
+            strip sits one z-level below the bar (z-10 vs z-20, and as a
+            sibling so the bar's own controls keep painting on top of it) and
+            re-establishes the old full-width hover trigger on the top scrim;
+            the right badge zone stays pointer-transparent so the kick.cx
+            attribution link stays clickable. */}
         <div
-          draggable={canDrag}
-          onDragStart={(e) => {
-            if (!canDrag) return;
-            e.dataTransfer.setData('text/plain', stream.id);
-            e.dataTransfer.effectAllowed = 'move';
-            onDragStartTile?.(stream.id);
-          }}
-          onDragEnd={() => onDragEndTile?.()}
-          onClick={() => canFocus && onFocus?.(stream.id)}
-          title={liveStatus?.title || stream.name || stream.channel}
-          className={`absolute bottom-0 inset-x-0 z-20 h-8 px-2 bg-gradient-to-t from-black/70 via-black/30 to-transparent flex items-center justify-between gap-2 select-none ${
-            canDrag
-              ? 'cursor-grab active:cursor-grabbing'
-              : canFocus
-              ? 'cursor-pointer'
-              : ''
-          }`}
+          aria-hidden="true"
+          className="pointer-events-auto absolute top-0 left-0 right-[150px] h-8 z-10"
+        />
+        {/* Persistent Slim Top Bar — gradient scrim (spec §3.2; grill decision
+            2026-12-08): the cross-origin embeds own the tile bottom (native
+            control band, undetectable and unhideable cross-origin), so identity
+            + live dot + platform chip + mute/solo live at the top instead.
+            Absolute + z-20 keeps the bar above the embed — never swallowed by
+            it; DOM-first order keeps the bar's markup ahead of the video
+            region for the pin separation logic. The container is
+            pointer-transparent (clicks fall through to the embed); only the
+            drag grip and the audio controls re-enable pointer events, and
+            content clusters left and is inset from the right badge zone
+            (`pr-[150px]`, same zone the hover catcher excludes) so the
+            identity cluster can never flow onto the kick.cx attribution
+            badge (embed top-right) and cover it. */}
+        <div
+          className="absolute top-0 inset-x-0 z-20 h-8 pl-2 pr-[150px] bg-gradient-to-b from-black/70 via-black/30 to-transparent flex items-center gap-2 select-none pointer-events-none"
         >
-          {/* Left: Drag Handle + Slot + Platform + Streamer + Live/Viewers + Role */}
+          {/* Left cluster: Drag Handle + Slot + Platform + Streamer + Live/Viewers + Role */}
           <div className="flex items-center gap-1.5 min-w-0">
             {canDrag && (
-              <GripVertical className="w-3 h-3 text-slate-500 shrink-0 hidden sm:inline" />
+              <div
+                draggable
+                onDragStart={(e) => {
+                  e.dataTransfer.setData('text/plain', stream.id);
+                  e.dataTransfer.effectAllowed = 'move';
+                  onDragStartTile?.(stream.id);
+                }}
+                onDragEnd={() => onDragEndTile?.()}
+                title="Sürükleyerek sırayı değiştir"
+                className="pointer-events-auto cursor-grab active:cursor-grabbing shrink-0 hidden sm:inline-flex"
+              >
+                <GripVertical className="w-3 h-3 text-slate-500" />
+              </div>
             )}
             {typeof slotNumber === 'number' && (
               <span
@@ -259,7 +274,10 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
                 title="Canlı yayında"
               />
             )}
-            <span className="font-semibold text-xs text-slate-100 truncate">
+            <span
+              title={liveStatus?.title || stream.name || stream.channel}
+              className="pointer-events-auto font-semibold text-xs text-slate-100 truncate"
+            >
               {stream.name || <span className="font-mono">{stream.channel}</span>}
             </span>
             {liveStatus?.isLive && typeof liveStatus.viewers === 'number' && (
@@ -275,8 +293,9 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
             )}
           </div>
 
-          {/* Right: always-reachable audio controls (secondary actions live in the hover overlay) */}
-          <div className="flex items-center gap-1 shrink-0" onClick={e => e.stopPropagation()}>
+          {/* Audio controls: always-reachable, pointer-auto inside the
+              transparent bar (secondary actions live in the hover overlay) */}
+          <div className="flex items-center gap-1 shrink-0 pointer-events-auto">
             <button
               type="button"
               onClick={() => onSoloAudio(stream.id)}
@@ -322,7 +341,8 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
         </div>
 
         {/* Full-bleed Video Embed — the scrim bar is out of flow, so this
-            fills the whole tile and the video runs under the bottom gradient. */}
+            fills the whole tile and the video runs under the top gradient.
+            The native embed control band at the video bottom stays clear. */}
         <div
           className={`relative flex-1 w-full min-h-0 bg-page overflow-hidden ${
             isAnyDragging && !isDraggingSelf ? 'pointer-events-none' : ''
@@ -354,14 +374,14 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
           )}
 
           {/* Hover overlay: secondary actions (move/focus/reload/fullscreen/remove)
-              as a floating card group anchored directly above the bottom scrim
-              bar (ticket 4) because hover state does not survive the pointer
-              crossing the raw cross-origin iframe — hugging the bar keeps the
-              pointer path off the embed. Invisible (not unmounted) keeps hidden
-              buttons out of the tab order, and it is suppressed while any drag
-              is active so reorder stays undisturbed. */}
+              as a floating card group anchored directly below the top scrim
+              bar because hover state does not survive the pointer crossing the
+              raw cross-origin iframe — hugging the bar keeps the pointer path
+              off the embed. Invisible (not unmounted) keeps hidden buttons out
+              of the tab order, and it is suppressed while any drag is active
+              so reorder stays undisturbed. */}
           <div
-            className={`absolute inset-x-0 bottom-10 z-10 flex flex-wrap items-center justify-center gap-1.5 px-2 ${
+            className={`absolute inset-x-0 top-10 z-10 flex flex-wrap items-center justify-center gap-1.5 px-2 ${
               isAnyDragging ? 'invisible' : 'invisible group-hover:visible'
             }`}
           >

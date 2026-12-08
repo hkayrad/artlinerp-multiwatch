@@ -152,9 +152,12 @@ describe('§4.2 numerals/meta mono scoping', () => {
     const fallback = renderPlayer({ stream: { ...kickStream, name: '' }, liveStatus });
     expect(fallback).toContain('<span class="font-mono">hokage</span>');
 
+    // Pin updated with the grill decision (top scrim): the identity label now
+    // carries the stream-title tooltip and opts into pointer events; the
+    // typography scoping it pins (name off mono) is unchanged.
     const named = renderPlayer({ liveStatus });
     expect(named).toContain(
-      '<span class="font-semibold text-xs text-slate-100 truncate">Hokage POV</span>'
+      '<span title="Jonin Chuunin Exam" class="pointer-events-auto font-semibold text-xs text-slate-100 truncate">Hokage POV</span>'
     );
     expect(named).not.toContain('font-mono">Hokage POV');
   });

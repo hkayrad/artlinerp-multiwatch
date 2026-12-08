@@ -11,11 +11,13 @@ import type { LiveStatusInfo } from '../services/streamStatus';
  *
  * WHY these pins: the tile's five secondary actions (move prev/next, focus,
  * reload, fullscreen, remove) live in a floating hover-overlay card group
- * anchored directly above the bottom scrim bar, because hover state cannot
+ * anchored directly below the top scrim bar, because hover state cannot
  * survive the pointer crossing the raw cross-origin embed — the overlay
  * must hug the bar, not float mid-video. The persistent bar keeps identity +
  * mute/solo (never swallowed by iframes) plus the §1 feature-parity items
- * (slot badge, viewers, roleTag, bar title). The overlay stays
+ * (slot badge, viewers, roleTag, title). It sits at the tile TOP because the
+ * embeds' native control band owns the tile bottom (grill decision
+ * 2026-12-08): the bar must not cover or intercept it. The overlay stays
  * mounted-but-invisible (group-hover) so hidden controls never sit in the
  * tab order, and it must not interfere with drag reordering.
  */
@@ -82,12 +84,17 @@ describe('StreamPlayer slim bar (persistent controls)', () => {
     expect(html).toMatch(/<span[^>]*bg-kick[^>]*>kick<\/span>/);
     const liveDot = html.match(/<span[^>]*bg-rose-500[^>]*>/)?.[0];
     expect(liveDot).toContain('Canlı yayında');
-    const barTag = html.match(/<div[^>]*h-8[^>]*>/)?.[0];
-    expect(barTag).toContain('title="Jonin Chuunin Exam"');
-    // Ticket 4: the bar is the bottom scrim — absolutely positioned at the
-    // tile bottom, gradient over the full-bleed video (§3.2).
-    expect(barTag).toContain('absolute bottom-0');
-    expect(barTag).toContain('bg-gradient-to-t');
+    // The bar is the only h-8 div that is pointer-transparent (the hover
+    // catcher sibling also carries h-8 and precedes the bar in the DOM).
+    const barTag = html.match(/<div[^>]*h-8[^>]*pointer-events-none[^>]*>/)?.[0];
+    // Title rides the identity label (the bar container is pointer-transparent).
+    expect(html).toContain('title="Jonin Chuunin Exam"');
+    // Grill decision 2026-12-08: the bar is the TOP scrim — absolutely
+    // positioned at the tile top, gradient over the full-bleed video (§3.2),
+    // leaving the embed's native bottom control band clear.
+    expect(barTag).toContain('absolute top-0');
+    expect(barTag).not.toContain('bottom-0');
+    expect(barTag).toContain('bg-gradient-to-b');
 
     // Mute tooltip carries the Kick reload limitation verbatim (muted state).
     const mutedHtml = renderPlayer({ liveStatus, isMuted: true });
@@ -105,6 +112,31 @@ describe('StreamPlayer slim bar (persistent controls)', () => {
     expect(html.indexOf('Sesi Yalnızca Buraya Ver (Kick için')).toBeLessThan(barEnd);
     const soloHtml = renderPlayer({ liveStatus, isSolo: true });
     expect(soloHtml).toContain('Tek Ses Aktif (Diğerleri susturuldu)');
+  });
+
+  it('keeps the bar pointer-transparent except its controls, leaving the native strip clear', () => {
+    const html = renderPlayer({ liveStatus, slotNumber: 1, canDrag: true });
+    // The bar is the only h-8 div that is pointer-transparent (the hover
+    // catcher sibling also carries h-8 and precedes the bar in the DOM).
+    const barTag = html.match(/<div[^>]*h-8[^>]*pointer-events-none[^>]*>/)?.[0];
+    // The bar container passes clicks through to the embed; only the grip,
+    // the identity label (tooltip) and the audio controls opt back in.
+    expect(barTag).toContain('pointer-events-none');
+    expect(barTag).not.toContain('cursor-');
+    const auto = html.match(/<div[^>]*pointer-events-auto[^>]*>/g) ?? [];
+    expect(auto.length).toBeGreaterThanOrEqual(2);
+    // Drag reorder stays discoverable at rest via the grip, off the bar flow.
+    const grip = html.match(/<div[^>]*draggable="true"[^>]*>/)?.[0];
+    expect(grip).toBeTruthy();
+    expect(grip).toContain('cursor-grab');
+    // Hover-catcher strip: re-establishes the full-width group-hover trigger
+    // on the top scrim (the embed swallows :hover), leaving the badge zone
+    // (right ~150px) pointer-transparent.
+    const catcher = html.match(/<div[^>]*pointer-events-auto[^>]*right-\[150px\][^>]*>/)?.[0];
+    expect(catcher).toBeTruthy();
+    // The identity cluster is inset from the same badge zone, so wide tiles
+    // cannot flow the audio buttons onto the attribution badge.
+    expect(barTag).toContain('pr-[150px]');
   });
 
   it('keeps plain Twitch mute/solo tooltips and the twitch platform chip', () => {
@@ -146,14 +178,13 @@ describe('StreamPlayer hover overlay (secondary actions)', () => {
     expect(rootTag).toContain('stream-tile');
     expect(rootTag).toContain('group');
 
-    // Overlay hugs the bottom scrim bar (ticket 4 moved the bar to the tile
-    // bottom), hidden until hover (invisible also removes the buttons from
-    // the tab order while hidden).
+    // Overlay hugs the top scrim bar, hidden until hover (invisible also
+    // removes the buttons from the tab order while hidden).
     const tag = overlayTag(html);
     expect(tag).toBeTruthy();
     expect(tag).toContain('invisible');
     expect(tag).toContain('group-hover:visible');
-    expect(tag).toContain('bottom-10');
+    expect(tag).toContain('top-10');
     expect(tag).toContain('inset-x-0');
   });
 

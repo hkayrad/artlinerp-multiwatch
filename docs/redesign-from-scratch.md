@@ -59,7 +59,7 @@ Root layout: `[rail] [roster column] [main column: toolbar + grid] [chat column]
 
 **Grid** (`StreamGrid` restyled): auto / 2x2 / theatre layouts kept; drag-and-drop reordering with visible drop-target feedback (orange accent family); theatre mode kept (main stream + thumbnail rail).
 
-**Tiles** (`StreamPlayer` restyled): persistent slim bottom bar (32px): streamer name, live dot, platform chip, mute/solo. Hover overlay: move / focus / reload / fullscreen / remove. Keep the `.stream-tile` container-query CSS (`index.css`), Twitch SDK + `player.kick.cx` iframe behavior, and the mute-reload limitation with its tooltips. The bar restyles as a subtle bottom gradient scrim; the overlay as a floating minimal card group.
+**Tiles** (`StreamPlayer` restyled): persistent slim top bar (32px): drag grip, streamer name, live dot, platform chip, mute/solo — clustered left, pointer-transparent except a hover-catcher strip (full width minus the badge zone, re-establishing the group-hover trigger) and its controls, because the cross-origin embeds own the tile bottom (native control band, undetectable and unhideable cross-origin; grill decision 2026-12-08). Hover overlay: move / focus / reload / fullscreen / remove, hugging the top bar. Keep the `.stream-tile` container-query CSS (`index.css`), Twitch SDK + `player.kick.cx` iframe behavior, and the mute-reload limitation with its tooltips. The bar restyles as a subtle top gradient scrim; the overlay as a floating minimal card group.
 
 **Empty-state showcase**: kept as a feature ("Şu Anda Canlı Yayında" village showcase + quick-add bar, `EmptyStateShowcase`), restyled minimal-airy.
 
