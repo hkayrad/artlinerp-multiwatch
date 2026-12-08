@@ -86,7 +86,7 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
                 <button
                   type="button"
                   onClick={() => onAddMultipleStreams(onlineStreams)}
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs sm:text-sm shadow-lg shadow-orange-600/20 transition-colors shrink-0"
+                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs sm:text-sm transition-colors shrink-0"
                 >
                   <Play className="w-4 h-4 fill-current" />
                   <span>Tüm Canlıları İzle ({onlineStreams.length})</span>
@@ -95,7 +95,7 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
             </div>
 
             {/* Live Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {onlineStreams.map((stream, index) => {
                 const status = statuses[stream.id];
                 const isKonoha = stream.village === 'konoha';
@@ -138,7 +138,7 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
                       )}
 
                       <div className="absolute inset-0 bg-black/0 group-hover:bg-black/35 flex items-center justify-center transition-colors">
-                        <span className="opacity-0 group-hover:opacity-100 px-3 py-1.5 rounded-full bg-orange-600 text-white font-bold text-xs flex items-center gap-1.5 shadow-lg transition-opacity">
+                        <span className="opacity-0 group-hover:opacity-100 px-3 py-1.5 rounded-full bg-orange-600 text-white font-bold text-xs flex items-center gap-1.5 transition-opacity">
                           <Play className="w-3.5 h-3.5 fill-current" />
                           <span>Aç</span>
                         </span>
