@@ -43,6 +43,16 @@ function clampChatHeight(height: number): number {
   return Math.min(Math.max(Math.round(height), CHAT_HEIGHT_MIN), max);
 }
 
+// Çoklu-mode pane dividers (2026-12-09): each pane keeps the 180px floor;
+// the drag ceiling is the dragged pair's combined height minus the floor,
+// so the two adjacent chats trade height in exact conservation.
+const CHAT_PANE_MIN = 180;
+
+function clampPaneHeight(height: number, pairSum: number): number {
+  const max = Math.max(CHAT_PANE_MIN, pairSum - CHAT_PANE_MIN);
+  return Math.min(Math.max(Math.round(height), CHAT_PANE_MIN), max);
+}
+
 function getChatUrl(stream: StreamItem, parentDomain: string): string {
   if (stream.platform === 'twitch') {
     return `https://www.twitch.tv/embed/${encodeURIComponent(stream.channel)}/chat?parent=${parentDomain}&darkpopout=true`;
@@ -76,13 +86,36 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
   // DrawerShell's inner wrapper, whose rect IS the panel's live geometry (the
   // wrapper mirrors the panel width and fills its height), so drags and
   // keyboard steps measure from there — no ref plumbing through the shell.
-  const [activeResizeAxis, setActiveResizeAxis] = useState<'width' | 'height' | null>(null);
+  const [activeResizeAxis, setActiveResizeAxis] = useState<'width' | 'height' | 'pane' | null>(null);
   const resizeOriginRef = useRef<{
     startX: number;
     startY: number;
     startWidth: number;
     startHeight: number;
   } | null>(null);
+
+  // Çoklu-mode pane dividers (2026-12-09): per-pane heights keyed by stream
+  // id. Session-only (the drawer's own size persists; the pane layout is a
+  // separate scope). Panes without a stored height keep the flex-1 equal
+  // split; the LAST pane is never fixed (dividers above it pass a null
+  // neighbor), so a flexible pane always remains to absorb drawer-height
+  // changes — no gaps. Heights are pruned with the stream list.
+  const [paneHeights, setPaneHeights] = useState<Record<string, number>>({});
+  const paneResizeRef = useRef<{
+    paneId: string;
+    neighborId: string | null;
+    startY: number;
+    startHeight: number;
+    neighborStartHeight: number;
+  } | null>(null);
+
+  useEffect(() => {
+    setPaneHeights(prev => {
+      const keys = Object.keys(prev);
+      const valid = keys.filter(id => streams.some(s => s.id === id));
+      return valid.length === keys.length ? prev : Object.fromEntries(valid.map(id => [id, prev[id]]));
+    });
+  }, [streams]);
 
   const handleStartResize =
     (axis: 'width' | 'height') => (e: React.PointerEvent<HTMLDivElement>) => {
@@ -124,9 +157,102 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
 
   const handleResizeEnd = () => {
     resizeOriginRef.current = null;
+    paneResizeRef.current = null;
     setActiveResizeAxis(null);
     document.body.classList.remove('chat-resize-drag');
   };
+
+  // Freeze every pane but the last at its current height (stack children map
+  // 1:1 to activeStreams in order). Without this, pinning one pane makes the
+  // remaining flex-1 panes re-split the leftover equally — untouched chats
+  // above the dragged divider would shrink. The last pane stays flexible to
+  // absorb drawer-height changes. Idempotent: already-fixed panes measure
+  // their stored height.
+  const materializePaneHeights = (paneEl: HTMLElement) => {
+    const stack = paneEl.parentElement;
+    if (!stack) return;
+    const count = stack.children.length;
+    setPaneHeights(prev => {
+      const next: Record<string, number> = { ...prev };
+      let changed = false;
+      for (let i = 0; i < count - 1; i++) {
+        const stream = activeStreams[i];
+        if (!stream) break;
+        const h = Math.round(
+          (stack.children[i] as HTMLElement).getBoundingClientRect().height
+        );
+        if (next[stream.id] !== h) {
+          next[stream.id] = h;
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  };
+
+  // Pane-divider drag (Çoklu mode): the two adjacent chats trade height in
+  // exact conservation — pane i takes start+dy, pane i+1 takes the pair
+  // remainder (both clamped to the 180px floor). A divider above the last
+  // pane passes a null neighbor: the last pane stays flexible and absorbs.
+  const handleStartPaneResize =
+    (paneId: string, neighborId: string | null) =>
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      const pane = e.currentTarget.parentElement;
+      if (!pane) return;
+      materializePaneHeights(pane);
+      const neighbor = pane.nextElementSibling;
+      const rect = pane.getBoundingClientRect();
+      paneResizeRef.current = {
+        paneId,
+        neighborId,
+        startY: e.clientY,
+        startHeight: rect.height,
+        neighborStartHeight: neighbor?.getBoundingClientRect().height ?? 0,
+      };
+      setActiveResizeAxis('pane');
+      // Same iframe guard as the drawer-edge drags: the chat embeds are
+      // cross-origin and would swallow the pointer mid-drag.
+      document.body.classList.add('chat-resize-drag');
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // Capture is best-effort; the body class keeps events in the document.
+      }
+    };
+
+  const handlePaneResizeMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const origin = paneResizeRef.current;
+    if (!origin || activeResizeAxis !== 'pane') return;
+    const dy = e.clientY - origin.startY;
+    const pairSum = origin.startHeight + origin.neighborStartHeight;
+    const next = clampPaneHeight(origin.startHeight + dy, pairSum);
+    setPaneHeights(prev => {
+      const nextHeights = { ...prev, [origin.paneId]: next };
+      if (origin.neighborId != null) nextHeights[origin.neighborId] = pairSum - next;
+      return nextHeights;
+    });
+  };
+
+  const handlePaneResizeKey =
+    (paneId: string, neighborId: string | null) =>
+    (e: React.KeyboardEvent<HTMLDivElement>) => {
+      const step = e.key === 'ArrowDown' ? 16 : e.key === 'ArrowUp' ? -16 : 0;
+      if (step === 0) return;
+      e.preventDefault();
+      const pane = e.currentTarget.parentElement;
+      if (!pane) return;
+      materializePaneHeights(pane);
+      const startHeight = pane.getBoundingClientRect().height;
+      const neighborStartHeight =
+        pane.nextElementSibling?.getBoundingClientRect().height ?? 0;
+      const pairSum = startHeight + neighborStartHeight;
+      const next = clampPaneHeight(startHeight + step, pairSum);
+      setPaneHeights(prev => {
+        const nextHeights = { ...prev, [paneId]: next };
+        if (neighborId != null) nextHeights[neighborId] = pairSum - next;
+        return nextHeights;
+      });
+    };
 
   // A drag interrupted by an unmount (route change) must not leave the body
   // class behind — it would blank iframe interaction app-wide.
@@ -420,10 +546,17 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
 
       {/* Stacked Chat Iframes */}
       <div className="flex-1 min-h-0 flex flex-col overflow-y-auto divide-y divide-line/80 bg-page">
-        {activeStreams.map(stream => (
+        {activeStreams.map((stream, index) => {
+          const paneHeight = isMulti ? paneHeights[stream.id] : undefined;
+          // A divider above the LAST pane has no neighbor to fix — the last
+          // pane stays flexible and absorbs (see paneHeights comment).
+          const neighborId =
+            index < activeStreams.length - 2 ? activeStreams[index + 1].id : null;
+          return (
           <div
             key={stream.id}
-            className="flex-1 min-h-[180px] flex flex-col relative"
+            className={`${paneHeight != null ? 'shrink-0' : 'flex-1'} min-h-[180px] flex flex-col relative`}
+            style={paneHeight != null ? { height: paneHeight } : undefined}
           >
             {isMulti && (
               <div className="flex items-center justify-between px-2.5 py-1 bg-surface/90 border-b border-raised shrink-0">
@@ -469,8 +602,26 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
                 sandbox="allow-storage-access-by-user-activation allow-scripts allow-same-origin allow-popups allow-forms"
               />
             </div>
+            {/* Divider between this pane and the next — every pane but the
+                last. md+ only, like the drawer-edge handles. */}
+            {isMulti && index < activeStreams.length - 1 && (
+              <div
+                role="separator"
+                aria-label={`${stream.name || stream.channel} sohbet yüksekliği`}
+                aria-orientation="horizontal"
+                aria-valuenow={paneHeights[stream.id] ?? undefined}
+                tabIndex={0}
+                onPointerDown={handleStartPaneResize(stream.id, neighborId)}
+                onPointerMove={handlePaneResizeMove}
+                onPointerUp={handleResizeEnd}
+                onPointerCancel={handleResizeEnd}
+                onKeyDown={handlePaneResizeKey(stream.id, neighborId)}
+                className="hidden md:block absolute bottom-0 inset-x-0 h-1.5 z-10 cursor-row-resize touch-none hover:bg-orange-400/30"
+              />
+            )}
           </div>
-        ))}
+          );
+        })}
       </div>
     </DrawerShell>
   );
