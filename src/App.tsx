@@ -188,15 +188,20 @@ export const App: React.FC = () => {
       <div className="relative flex-1 min-h-0 min-w-0 flex flex-col">
         {/* Multiwatch workspace — never unmounted (b66bbd1 precedent):
             while another route is active it leaves the flow (absolute
-            inset-0 — identical geometry, so no iframe reflow) and goes
-            invisible, so the stream iframes and their audio survive the
-            navigation and the return is instant. The page-in enter
-            animation plays on route enter (tailwind.config.js). */}
+            inset-0 — identical geometry, so no iframe reflow), goes
+            pointer-inert, and fades out over 200ms on the fade-in family
+            curve — visibility rides the same transition (discrete, so it
+            holds through the fade) and only flips at the end — so the
+            outgoing page exits with the fade instead of blinking out and
+            the stream iframes and their audio survive the trip; the
+            return is instant. The page-in enter animation plays on route
+            enter (tailwind.config.js); the exit fade replaced the instant
+            vanish on 2026-12-09 (user caught the hard cut). */}
         <div
           className={
             route === 'multiwatch'
               ? 'flex-1 min-h-0 flex overflow-hidden relative animate-page-in'
-              : 'absolute inset-0 flex overflow-hidden invisible'
+              : 'absolute inset-0 flex overflow-hidden pointer-events-none opacity-0 invisible transition-[opacity,visibility] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]'
           }
         >
           <RosterDrawer
