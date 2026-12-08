@@ -119,21 +119,15 @@ export const FanartUploadModal: React.FC<FanartUploadModalProps> = ({
       icon={<Upload className="w-4 h-4 text-orange-400" />}
     >
       <form onSubmit={handleSubmit} className="p-5 space-y-4 overflow-y-auto">
-        <div
-          className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs ${
-            isAdmin
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-              : 'bg-amber-500/10 border-amber-500/30 text-amber-200'
-          }`}
-        >
+        <div className="flex items-center gap-2 px-3 py-2 rounded-xl border border-line bg-page/60 text-xs text-slate-300">
           {isAdmin ? (
             <>
-              <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-400" />
+              <ShieldCheck className="w-4 h-4 shrink-0 text-slate-400" />
               <span>Yönetici oturumu açık: Eser doğrudan galeriye yayınlanır.</span>
             </>
           ) : (
             <>
-              <Clock className="w-4 h-4 shrink-0 text-amber-400" />
+              <Clock className="w-4 h-4 shrink-0 text-slate-400" />
               <span>Gönderiniz yönetici onayından sonra galeride yayınlanır.</span>
             </>
           )}

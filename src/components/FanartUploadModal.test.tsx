@@ -98,13 +98,16 @@ describe('FanartUploadModal feature parity (§6.4)', () => {
   it('keeps the pending notice for both audiences', () => {
     // The pending-notice behavior is the trust contract with visitors:
     // submissions are held for admin approval, admins publish directly.
+    // Ticket #26 palette pass: the notice is a neutral status strip — the
+    // emerald/amber tints were §4.2 village-only violations; the audience
+    // distinction lives in the icon + copy, not the tint.
     const visitor = renderUpload();
     expect(visitor).toContain('Gönderiniz yönetici onayından sonra galeride yayınlanır.');
-    expect(visitor).toContain('bg-amber-500/10 border-amber-500/30 text-amber-200');
+    expect(visitor).toContain('border-line bg-page/60 text-xs text-slate-300');
 
     const admin = renderUpload({ isAdmin: true });
     expect(admin).toContain('Yönetici oturumu açık: Eser doğrudan galeriye yayınlanır.');
-    expect(admin).toContain('bg-emerald-500/10 border-emerald-500/30 text-emerald-300');
+    expect(admin).toContain('border-line bg-page/60 text-xs text-slate-300');
   });
 
   it('keeps the drag-and-drop zone with the hidden file picker', () => {

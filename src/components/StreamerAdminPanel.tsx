@@ -58,7 +58,7 @@ export const StreamerEditModal: React.FC<StreamerEditModalProps> = ({
   >
     <form onSubmit={onSave} className="p-4 space-y-3">
       <div>
-        <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+        <label className="block text-xs font-semibold text-slate-300 mb-1">
           Karakter / Görünen Ad
         </label>
         <input
@@ -73,7 +73,7 @@ export const StreamerEditModal: React.FC<StreamerEditModalProps> = ({
 
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+          <label className="block text-xs font-semibold text-slate-300 mb-1">
             Kanal Adı
           </label>
           <input
@@ -86,7 +86,7 @@ export const StreamerEditModal: React.FC<StreamerEditModalProps> = ({
           />
         </div>
         <div>
-          <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+          <label className="block text-xs font-semibold text-slate-300 mb-1">
             Platform
           </label>
           <select
@@ -104,7 +104,7 @@ export const StreamerEditModal: React.FC<StreamerEditModalProps> = ({
 
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+          <label className="block text-xs font-semibold text-slate-300 mb-1">
             Köy
           </label>
           <select
@@ -122,7 +122,7 @@ export const StreamerEditModal: React.FC<StreamerEditModalProps> = ({
           </select>
         </div>
         <div>
-          <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+          <label className="block text-xs font-semibold text-slate-300 mb-1">
             Rol Etiketi
           </label>
           <input
@@ -293,7 +293,7 @@ export const StreamerAdminPanel: React.FC<StreamerAdminPanelProps> = ({
               Yeni Yayıncı Ekle
             </h3>
           </div>
-          <span className="text-[11px] text-slate-400">
+          <span className="text-xs text-slate-400">
             Derleme gerekmeden anında kadroya eklenir
           </span>
         </div>
@@ -486,7 +486,7 @@ export const StreamerAdminPanel: React.FC<StreamerAdminPanelProps> = ({
                         type="button"
                         disabled={isBusy}
                         onClick={() => handleDelete(item)}
-                        className="h-7 px-2 rounded-md bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold inline-flex items-center gap-1 disabled:opacity-40"
+                        className="h-7 px-2 rounded-md bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold inline-flex items-center gap-1 disabled:opacity-40"
                       >
                         <Check className="w-3 h-3" />
                         <span>Sil</span>

@@ -41,17 +41,17 @@ export const AdminAuthForm: React.FC<AdminAuthFormProps> = ({
   return (
     <form onSubmit={handleSubmit} className="space-y-3.5">
       {!configured && (
-        <div className="flex items-start gap-2 px-3 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 leading-relaxed">
-          <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+        <div className="flex items-start gap-2 px-3 py-2.5 rounded-xl bg-page/60 border border-line text-xs text-slate-300 leading-relaxed">
+          <AlertTriangle className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
           <span>
-            Sunucuda <code className="text-amber-300">api/config.php</code> henüz yapılandırılmamış.{' '}
-            <code className="text-amber-300">api/config.example.php</code> dosyasını kopyalayıp yönetici şifrenizi ekleyin.
+            Sunucuda <code className="text-slate-200">api/config.php</code> henüz yapılandırılmamış.{' '}
+            <code className="text-slate-200">api/config.example.php</code> dosyasını kopyalayıp yönetici şifrenizi ekleyin.
           </span>
         </div>
       )}
 
       <div>
-        <label htmlFor="admin-username" className="block text-[11px] font-semibold text-slate-300 mb-1">
+        <label htmlFor="admin-username" className="block text-xs font-semibold text-slate-300 mb-1">
           Yönetici Kullanıcı Adı
         </label>
         <input
@@ -66,7 +66,7 @@ export const AdminAuthForm: React.FC<AdminAuthFormProps> = ({
       </div>
 
       <div>
-        <label htmlFor="admin-password" className="block text-[11px] font-semibold text-slate-300 mb-1">
+        <label htmlFor="admin-password" className="block text-xs font-semibold text-slate-300 mb-1">
           Şifre
         </label>
         <input

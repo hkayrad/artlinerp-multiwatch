@@ -88,7 +88,7 @@ const PendingFanartCard: React.FC<PendingFanartCardProps> = ({
             </div>
           }
         />
-        <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-500/40 text-[10px] font-semibold text-amber-300">
+        <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-orange-500/15 border border-orange-500/40 text-[10px] font-semibold text-orange-300">
           Onay Bekliyor
         </span>
       </div>
@@ -126,7 +126,7 @@ const PendingFanartCard: React.FC<PendingFanartCardProps> = ({
         </div>
 
         {item.description && (
-          <p className="text-[11px] text-slate-400 line-clamp-2">{item.description}</p>
+          <p className="text-xs text-slate-400 line-clamp-2">{item.description}</p>
         )}
 
         <div className="text-[10px] text-slate-500 font-mono">
@@ -138,7 +138,7 @@ const PendingFanartCard: React.FC<PendingFanartCardProps> = ({
             type="button"
             disabled={isBusy || !title.trim() || !artist.trim()}
             onClick={() => onApprove(item.id, { title: title.trim(), artist: artist.trim(), village })}
-            className="h-8 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center justify-center gap-1 transition-colors disabled:opacity-40"
+            className="h-8 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold inline-flex items-center justify-center gap-1 transition-colors disabled:opacity-40"
           >
             <Check className="w-3.5 h-3.5" />
             <span>Onayla</span>
@@ -192,7 +192,7 @@ const SuggestionReviewCard: React.FC<SuggestionCardProps> = ({
   return (
     <div className="bg-page border border-line/80 rounded-xl p-3.5 space-y-2.5 flex flex-col">
       <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/40 text-[10px] font-semibold text-amber-300">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-orange-500/15 border border-orange-500/40 text-[10px] font-semibold text-orange-300">
           <Sparkles className="w-3 h-3" />
           Kanal Önerisi
         </span>
@@ -255,7 +255,7 @@ const SuggestionReviewCard: React.FC<SuggestionCardProps> = ({
           />
         </div>
 
-        <label className="inline-flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer select-none">
+        <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
           <input
             type="checkbox"
             checked={isDefaultActive}
@@ -267,7 +267,7 @@ const SuggestionReviewCard: React.FC<SuggestionCardProps> = ({
       </div>
 
       {suggestion.note && (
-        <p className="text-[11px] text-slate-400 bg-surface/70 border border-raised rounded-lg px-2.5 py-1.5 leading-relaxed">
+        <p className="text-xs text-slate-400 bg-surface/70 border border-raised rounded-lg px-2.5 py-1.5 leading-relaxed">
           {suggestion.note}
         </p>
       )}
@@ -286,7 +286,7 @@ const SuggestionReviewCard: React.FC<SuggestionCardProps> = ({
               isDefaultActive,
             })
           }
-          className="h-8 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center justify-center gap-1 transition-colors disabled:opacity-40"
+          className="h-8 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold inline-flex items-center justify-center gap-1 transition-colors disabled:opacity-40"
         >
           <Check className="w-3.5 h-3.5" />
           <span>Kadroya Ekle</span>
@@ -337,7 +337,7 @@ export const FanartEditModal: React.FC<FanartEditModalProps> = ({
   >
     <form onSubmit={onSave} className="p-4 space-y-3">
       <div>
-        <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+        <label className="block text-xs font-semibold text-slate-300 mb-1">
           Başlık
         </label>
         <input
@@ -351,7 +351,7 @@ export const FanartEditModal: React.FC<FanartEditModalProps> = ({
       </div>
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+          <label className="block text-xs font-semibold text-slate-300 mb-1">
             Çizer
           </label>
           <input
@@ -364,7 +364,7 @@ export const FanartEditModal: React.FC<FanartEditModalProps> = ({
           />
         </div>
         <div>
-          <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+          <label className="block text-xs font-semibold text-slate-300 mb-1">
             Köy
           </label>
           <select
@@ -383,7 +383,7 @@ export const FanartEditModal: React.FC<FanartEditModalProps> = ({
         </div>
       </div>
       <div>
-        <label className="block text-[11px] font-semibold text-slate-300 mb-1">
+        <label className="block text-xs font-semibold text-slate-300 mb-1">
           Açıklama
         </label>
         <textarea
@@ -601,7 +601,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   if (!session.authenticated) {
     return (
       <div className="flex-1 overflow-y-auto p-4 sm:p-8 flex items-center justify-center">
-        <div className="w-full max-w-md bg-surface border border-line rounded-2xl shadow-2xl p-6 space-y-4">
+        <div className="w-full max-w-md bg-surface border border-line rounded-2xl p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Shield className="w-5 h-5 text-orange-400" />
@@ -636,7 +636,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           <h1 className="text-sm font-bold text-slate-100 naruto-title truncate">
             Artline Yönetim Paneli
           </h1>
-          <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/40 text-[11px] font-semibold text-emerald-300">
+          <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md bg-black/25 border border-line text-[11px] font-semibold text-slate-300">
             {session.username}
           </span>
         </div>
@@ -691,20 +691,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 onClick={() => setActiveTab('suggestions')}
                 className={`h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
                   activeTab === 'suggestions'
-                    ? 'bg-amber-500 text-slate-950 font-bold'
+                    ? 'bg-orange-600 text-white'
                     : 'text-slate-300 hover:text-white hover:bg-raised'
                 }`}
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Kanal Önerileri</span>
                 {suggestions.length > 0 && (
-                  <span
-                    className={`font-mono text-[10px] px-1.5 py-0.5 rounded ${
-                      activeTab === 'suggestions'
-                        ? 'bg-slate-950/20 text-slate-950'
-                        : 'bg-amber-500 text-slate-950 font-bold'
-                    }`}
-                  >
+                  <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-black/25">
                     {suggestions.length}
                   </span>
                 )}
@@ -715,20 +709,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 onClick={() => setActiveTab('fanart')}
                 className={`h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
                   activeTab === 'fanart'
-                    ? 'bg-amber-500 text-slate-950 font-bold'
+                    ? 'bg-orange-600 text-white'
                     : 'text-slate-300 hover:text-white hover:bg-raised'
                 }`}
               >
                 <Clock className="w-3.5 h-3.5" />
                 <span>Fanart Yönetimi</span>
                 {pendingFanart.length > 0 && (
-                  <span
-                    className={`font-mono text-[10px] px-1.5 py-0.5 rounded ${
-                      activeTab === 'fanart'
-                        ? 'bg-slate-950/20 text-slate-950'
-                        : 'bg-amber-500 text-slate-950 font-bold'
-                    }`}
-                  >
+                  <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-black/25">
                     {pendingFanart.length}
                   </span>
                 )}
@@ -759,7 +747,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 <h2 className="text-sm font-bold text-slate-100">
                   Onay Bekleyen Kanal Önerileri ({suggestions.length})
                 </h2>
-                <span className="text-[11px] text-slate-400">
+                <span className="text-xs text-slate-400">
                   Onaylanan kanallar doğrudan streamers.json kadrosuna eklenir.
                 </span>
               </div>
@@ -787,12 +775,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           {activeTab === 'fanart' && (
             <div className="space-y-5">
               {/* Pending Fanart Queue */}
-              <section className="p-4 rounded-2xl bg-surface/90 border border-amber-500/30 space-y-3">
+              <section className="p-4 rounded-2xl bg-surface/90 border border-orange-500/30 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-sm font-bold text-slate-100">
                     Onay Bekleyen Fanartlar ({pendingFanart.length})
                   </h2>
-                  <span className="text-[11px] text-slate-400">
+                  <span className="text-xs text-slate-400">
                     Onaylanan görseller artline_data/uploads/fanart/ klasörüne taşınır.
                   </span>
                 </div>
@@ -886,7 +874,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                             <div className="text-xs font-bold text-slate-100 truncate">
                               {item.title}
                             </div>
-                            <div className="text-[11px] text-orange-400 truncate">{item.artist}</div>
+                            <div className="text-xs text-orange-400 truncate">{item.artist}</div>
                           </div>
                         </article>
                       );
