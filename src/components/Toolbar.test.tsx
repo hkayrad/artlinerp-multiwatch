@@ -192,7 +192,10 @@ describe('Toolbar (multiwatch workspace bar)', () => {
     // and the buttons go icon-only squares; village labels and the Kadro
     // label hide at md+; the xl/lg-only label spans are gone entirely.
     expect(html).toContain('md:flex-col md:gap-1.5');
-    expect(html).toContain('md:h-10 md:w-10');
+    // Compact 32px control squares at md+ — the nav links keep 40px, so the
+    // centered cluster does not read as page links (2026-12-08).
+    expect(html).toContain('md:h-8 md:w-8');
+    expect(html).not.toContain('md:h-10 md:w-10');
     expect(html).toContain('md:hidden');
     expect(html).not.toContain('hidden xl:inline');
     expect(html).not.toContain('hidden lg:inline');
