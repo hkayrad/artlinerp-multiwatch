@@ -2,11 +2,25 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Platform, StreamItem } from '../config/siteConfig';
 import { LiveStatusInfo } from '../services/streamStatus';
 import { VillagePresetMode } from '../hooks/useMultiwatch';
-import { getTheatreLayoutConfig, parseChannelInput } from '../utils/streamUtils';
+import { getTheatreLayoutConfig, parseChannelInput, type TheatreLayoutConfig } from '../utils/streamUtils';
 import { StreamPlayer } from './StreamPlayer';
 import { EmptyStateShowcase } from './EmptyStateShowcase';
 
 export type LayoutMode = 'auto' | '2x2' | 'theatre';
+
+/**
+ * Theatre column tracks are a fixed variant set, so they become static
+ * Tailwind classes (spec §6.2: computed classes where possible). Row tracks
+ * (`repeat(secRows, …)`) and the sticky main span depend on the stream count
+ * — genuinely dynamic — so they stay inline.
+ */
+function theatreColsClass(config: TheatreLayoutConfig | null): string {
+  if (!config) return '';
+  if (config.mode === 'stack') return 'grid-cols-1';
+  return config.secCols === 2
+    ? 'grid-cols-[minmax(0,2.8fr)_minmax(0,1fr)_minmax(0,1fr)]'
+    : 'grid-cols-[minmax(0,2fr)_minmax(0,1fr)]';
+}
 
 interface StreamGridProps {
   streams: StreamItem[];
@@ -131,6 +145,7 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
   const theatreConfig = isTheatreMulti
     ? getTheatreLayoutConfig(count, containerSize.width)
     : null;
+  const colsClass = theatreColsClass(theatreConfig);
   const isSplitTheatre = theatreConfig?.mode === 'split';
   const stickyMainHeight =
     containerSize.height > 200
@@ -168,20 +183,19 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
     <div ref={gridWrapperRef} className="flex-1 h-full w-full min-h-0 min-w-0 overflow-hidden">
       <div
         style={
-          theatreConfig
-            ? {
-                gridTemplateColumns: theatreConfig.gridTemplateColumns,
-                gridTemplateRows: theatreConfig.gridTemplateRows,
-              }
+          theatreConfig?.gridTemplateRows
+            ? { gridTemplateRows: theatreConfig.gridTemplateRows }
             : undefined
         }
         className={`h-full w-full min-h-0 min-w-0 grid ${
-          isSingleStream ? 'gap-0 p-0' : 'gap-2 p-2'
+          isSingleStream ? 'gap-0 p-0' : 'gap-2.5 p-2.5'
         } ${
           isTheatreMulti
-            ? isSplitTheatre
-              ? 'overflow-y-auto overflow-x-hidden'
-              : 'overflow-y-auto overflow-x-hidden auto-rows-[minmax(190px,1fr)]'
+            ? `${colsClass} ${
+                isSplitTheatre
+                  ? 'overflow-y-auto overflow-x-hidden'
+                  : 'overflow-y-auto overflow-x-hidden auto-rows-[minmax(190px,1fr)]'
+              }`
             : `${containerGridClass} ${
                 isScrollableGrid ? 'overflow-y-auto overflow-x-hidden' : 'overflow-hidden'
               }`
@@ -198,13 +212,9 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
           } else if (isTheatreMulti && theatreConfig) {
             if (isSplitTheatre) {
               if (isMain) {
-                itemClass += ' order-first';
+                itemClass += ' order-first col-start-1 sticky top-0 self-start';
                 itemStyle = {
-                  gridColumn: '1 / 2',
                   gridRow: `1 / span ${theatreConfig.secRows}`,
-                  position: 'sticky',
-                  top: 0,
-                  alignSelf: 'start',
                   height: stickyMainHeight,
                 };
               } else {
