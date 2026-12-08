@@ -62,6 +62,11 @@ interface ToolbarProps {
   onToggleRoster: () => void;
   onShareLink: () => void;
   onClearAll: () => void;
+  /** Rail stagger state (2026-12-09): App keeps the cluster mounted through
+   *  its fly-out window when the route leaves multiwatch; `exiting` switches
+   *  the root's stagger class from enter to exit (LIFO fly-out, index.css)
+   *  and marks the subtree inert while the controls fly. */
+  exiting?: boolean;
 }
 
 /**
@@ -88,8 +93,10 @@ interface ToolbarProps {
  * the roster header — same handler, same gate. The cluster staggers in on
  * mount (first load / route entry onto multiwatch): the preset box pops
  * first, then the stack's units one-by-one from the left — index.css
- * rail-control choreography, user direction 2026-12-09; the exit stays the
- * plain unmount.
+ * rail-control choreography, user direction 2026-12-09; the exit flies out
+ * LIFO through the same keep-mounted window (App's railControlsState) before
+ * the unmount collapses the rail — the root carries the stagger state class
+ * (enter/exit) and goes inert while flying.
  */
 export const Toolbar: React.FC<ToolbarProps> = ({
   activeVillage,
@@ -108,8 +115,14 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   onToggleRoster,
   onShareLink,
   onClearAll,
+  exiting = false,
 }) => {
   const [isPresetMenuOpen, setIsPresetMenuOpen] = useState(false);
+
+  // React 18's DOM types predate the inert attribute (React 19 adds it as a
+  // first-class prop); the empty-string form is the canonical pre-19 markup.
+  // A typed variable spread keeps tsc happy without a cast.
+  const exitAttrs: { inert?: string } = exiting ? { inert: '' } : {};
 
   const presetMenuRef = useRef<HTMLDivElement>(null);
 
@@ -150,7 +163,10 @@ export const Toolbar: React.FC<ToolbarProps> = ({
        separate column or strip. Narrow-width reachability is the rail's
        flex-wrap (units stay shrink-0); the preset dropdown anchors to the
        positioned unit wrapper, never to a scroller. */
-    <div className="contents">
+    <div
+      className={`contents ${exiting ? 'rail-controls-exit' : 'rail-controls-enter'}`}
+      {...exitAttrs}
+    >
       {/* Smart Village Presets */}
       <div ref={presetMenuRef} className="rail-controls-presets flex items-center shrink-0 relative">
         <div className="rail-control flex items-center gap-0.5 bg-page p-0.5 rounded-lg border border-line/80 md:flex-col">

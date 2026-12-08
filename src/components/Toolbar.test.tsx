@@ -26,9 +26,9 @@ import type { LiveStatusInfo } from '../services/streamStatus';
  * flips (mute semantics, 2x2 gate, toggle actives, badge visibility), the
  * dual-orientation classes, and the no-remnant contract — the toolbar is the
  * workspace bar, not the old header (no LQS, no clear-all, no nav). The
- * mount-time stagger markers (2026-12-09) are pinned too — the index.css
- * choreography hangs off them, so a refactor that drops a marker would
- * silently kill the pop. The §4.3
+ * stagger pins (2026-12-09) are there too — the index.css choreography
+ * hangs off the root's state class and the wrapper markers, so a refactor
+ * that drops one would silently kill the pop. The §4.3
  * color discipline over the same controls is pinned by
  * color-discipline.sweep.test.tsx.
  */
@@ -211,8 +211,14 @@ describe('Toolbar (multiwatch workspace bar)', () => {
 
     // No container chrome of its own: `contents` lets the units flow as
     // direct children of the rail flex box (the merged main sidebar,
-    // 2026-12-08).
-    expect(html).toContain('<div class="contents">');
+    // 2026-12-08). The root also carries the stagger state class — enter on
+    // route; the exiting render (App's fly-out window, 2026-12-09) swaps to
+    // the exit class and goes inert while the controls fly.
+    expect(html).toContain('<div class="contents rail-controls-enter">');
+    const exiting = renderToolbar({ exiting: true });
+    expect(exiting).toContain('<div class="contents rail-controls-exit"');
+    expect(exiting).toContain('inert=""');
+    expect(html).not.toContain('rail-controls-exit');
     expect(html).not.toContain('md:w-14');
     expect(html).not.toContain('overflow-x-auto');
     // Vertical stack inside the rail at md+: the right unit turns vertical

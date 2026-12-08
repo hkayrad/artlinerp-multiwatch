@@ -11,7 +11,8 @@ interface NavRailProps {
   onToggleRoster: () => void;
   onOpenSuggestChannel: () => void;
   /** Workspace controls (the multiwatch Toolbar), rendered between the route
-   *  buttons and the overflow trigger; App passes nothing on other routes. */
+   *  buttons and the overflow trigger; App passes them on multiwatch and
+   *  keeps them mounted through the fly-out window after leaving (2026-12-09). */
   children?: React.ReactNode;
 }
 
@@ -139,9 +140,9 @@ export const NavRail: React.FC<NavRailProps> = ({
           (2026-12-08 user request: links stay on top). */}
       <div className="flex-1" />
 
-      {/* Workspace controls (multiwatch only, via children) merge into the
-          rail and sit vertically centered between the links and the
-          overflow trigger (same-day request). */}
+      {/* Workspace controls (multiwatch + fly-out window, via children)
+          merge into the rail and sit vertically centered between the links
+          and the overflow trigger (same-day request). */}
       {children}
 
       {/* Spacer — pushes the overflow trigger to the bottom of the desktop

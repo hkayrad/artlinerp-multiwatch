@@ -13,10 +13,33 @@ import { AdminPage } from './components/AdminPage';
 import { ChannelSuggestModal } from './components/ChannelSuggestModal';
 import { Toast } from './components/Toast';
 
+/** Rail-control fly-out window (2026-12-09): the stagger choreography runs
+ *  336ms of steps + a 200ms duration = 536ms; the small buffer keeps the
+ *  unmount from clipping the last unit (index.css rail-control stagger). */
+const RAIL_CONTROL_FLY_OUT_MS = 560;
+
 export const App: React.FC = () => {
   const { route, navigate } = useAppRoute();
   const [rosterStreams, setRosterStreams] = useState<StreamItem[]>(ALL_CONFIG_STREAMS);
   const [isSuggestModalOpen, setIsSuggestModalOpen] = useState(false);
+
+  // Rail-control lifecycle (2026-12-09): leaving multiwatch keeps the
+  // workspace controls mounted through their LIFO fly-out, then drops them —
+  // the rail collapses only after the controls have flown. Returning
+  // mid-window cancels the drop; the entrance replays on the class swap.
+  const isMultiwatch = route === 'multiwatch';
+  const [railControlsState, setRailControlsState] = useState<'enter' | 'exit' | 'off'>(
+    () => (isMultiwatch ? 'enter' : 'off')
+  );
+  useEffect(() => {
+    if (isMultiwatch) {
+      setRailControlsState('enter');
+      return;
+    }
+    setRailControlsState(prev => (prev === 'off' ? 'off' : 'exit'));
+    const timer = setTimeout(() => setRailControlsState('off'), RAIL_CONTROL_FLY_OUT_MS);
+    return () => clearTimeout(timer);
+  }, [isMultiwatch]);
 
   useEffect(() => {
     let active = true;
@@ -159,9 +182,13 @@ export const App: React.FC = () => {
         onOpenSuggestChannel={() => setIsSuggestModalOpen(true)}
       >
         {/* Multiwatch workspace controls ride in the rail (2026-12-08:
-            merged with the main sidebar); other routes pass nothing. */}
-        {route === 'multiwatch' && (
+            merged with the main sidebar). They stay mounted through the
+            fly-out window after leaving multiwatch (railControlsState —
+            index.css rail-control stagger); other routes pass nothing once
+            the window closes. */}
+        {railControlsState !== 'off' && (
           <Toolbar
+            exiting={railControlsState === 'exit'}
             activeVillage={activeVillage}
             streams={streams}
             allConfigStreams={rosterStreams}
