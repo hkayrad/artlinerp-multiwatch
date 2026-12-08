@@ -297,7 +297,7 @@ export const Header: React.FC<HeaderProps> = ({
               className={`hidden sm:flex items-center gap-1.5 h-7 px-2.5 rounded-md text-xs font-semibold transition-colors ${
                 activeVillage === 'all'
                   ? VILLAGE_META.all.activeClass
-                  : 'text-slate-300 hover:text-orange-400 hover:bg-raised'
+                  : `text-slate-300 ${VILLAGE_META.all.hoverTextClass} hover:bg-raised`
               }`}
             >
               <AllVillagesEmblem className="w-3.5 h-3.5 shrink-0" />
