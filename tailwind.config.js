@@ -47,6 +47,17 @@ export default {
           '0%': { transform: 'translateX(16px)', opacity: '0' },
           '100%': { transform: 'translateX(0)', opacity: '1' },
         },
+        // Drawer exit counterparts — consumed by DrawerShell (src/components/ui/),
+        // which keeps the drawer mounted until the exit animation ends.
+        // `forwards` fill keeps the panel hidden between animation end and unmount.
+        'slide-out-left': {
+          '0%': { transform: 'translateX(0)', opacity: '1' },
+          '100%': { transform: 'translateX(-16px)', opacity: '0' },
+        },
+        'slide-out-right': {
+          '0%': { transform: 'translateX(0)', opacity: '1' },
+          '100%': { transform: 'translateX(16px)', opacity: '0' },
+        },
         'toast-in': {
           '0%': { transform: 'translateY(8px) scale(0.97)', opacity: '0' },
           '100%': { transform: 'translateY(0) scale(1)', opacity: '1' },
@@ -56,6 +67,8 @@ export default {
         'fade-in': 'fade-in 150ms ease-out',
         'slide-in-left': 'slide-in-left 180ms cubic-bezier(0.16, 1, 0.3, 1)',
         'slide-in-right': 'slide-in-right 180ms cubic-bezier(0.16, 1, 0.3, 1)',
+        'slide-out-left': 'slide-out-left 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        'slide-out-right': 'slide-out-right 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards',
         'toast-in': 'toast-in 180ms cubic-bezier(0.16, 1, 0.3, 1)',
       },
     },
