@@ -65,6 +65,12 @@ export default {
           '0%': { transform: 'translateY(8px) scale(0.97)', opacity: '0' },
           '100%': { transform: 'translateY(0) scale(1)', opacity: '1' },
         },
+        // Page-area enter (2026-12-09): fade + 8px rise for route changes
+        // (App page transitions), on the fade-in family's signature curve.
+        'page-in': {
+          '0%': { transform: 'translateY(8px)', opacity: '0' },
+          '100%': { transform: 'translateY(0)', opacity: '1' },
+        },
       },
       animation: {
         'fade-in': 'fade-in 150ms ease-out',
@@ -77,6 +83,12 @@ export default {
         'slide-out-left': 'slide-out-left 300ms ease-in-out forwards',
         'slide-out-right': 'slide-out-right 300ms ease-in-out forwards',
         'toast-in': 'toast-in 180ms cubic-bezier(0.16, 1, 0.3, 1)',
+        // No fill-mode: after the animation the element reverts to base
+        // styles, so no transform is retained — a retained transform would
+        // become the containing block for fixed-position descendants (the
+        // mobile drawer overlays) for the element's whole life. 200ms: page
+        // swaps read snappier than the 300ms drawer glides (2026-12-09).
+        'page-in': 'page-in 200ms cubic-bezier(0.16, 1, 0.3, 1)',
       },
     },
   },

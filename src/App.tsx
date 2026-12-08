@@ -182,77 +182,95 @@ export const App: React.FC = () => {
         )}
       </NavRail>
 
-      {route === 'admin' ? (
-        <AdminPage
-          rosterStreams={rosterStreams}
-          onStreamersChange={setRosterStreams}
-          onNavigate={navigate}
-          onNotify={setToast}
-        />
-      ) : (
-        <div className="flex-1 min-h-0 min-w-0 flex flex-col">
-          {/* Main Workspace */}
-          {route === 'multiwatch' ? (
-            <div className="flex-1 min-h-0 flex overflow-hidden relative">
-              <RosterDrawer
-                isOpen={isRosterOpen}
-                onClose={() => setIsRosterOpen(false)}
-                rosterStreams={rosterStreams}
-                activeStreams={streams}
-                statuses={statuses}
-                isStatusLoading={isStatusLoading}
-                mutedStreams={mutedStreams}
-                soloStreamId={soloStreamId}
-                focusedStreamId={focusedStreamId}
-                onRefreshStatuses={refreshStatuses}
-                onAddStream={addStream}
-                onRemoveStream={removeStream}
-                onAddMultipleStreams={addMultipleStreams}
-                onSelectVillage={selectVillage}
-                onClearAll={clearAllStreams}
-                onToggleMute={toggleMute}
-                onSoloAudio={soloAudio}
-                onFocusStream={focusStream}
-                onOpenSuggestChannel={() => setIsSuggestModalOpen(true)}
-              />
+      {/* Page area — always mounted so the multiwatch workspace below never
+          unmounts on any route (b66bbd1 precedent); each route's content
+          enters with page-in (tailwind.config.js). */}
+      <div className="relative flex-1 min-h-0 min-w-0 flex flex-col">
+        {/* Multiwatch workspace — never unmounted (b66bbd1 precedent):
+            while another route is active it leaves the flow (absolute
+            inset-0 — identical geometry, so no iframe reflow) and goes
+            invisible, so the stream iframes and their audio survive the
+            navigation and the return is instant. The page-in enter
+            animation plays on route enter (tailwind.config.js). */}
+        <div
+          className={
+            route === 'multiwatch'
+              ? 'flex-1 min-h-0 flex overflow-hidden relative animate-page-in'
+              : 'absolute inset-0 flex overflow-hidden invisible'
+          }
+        >
+          <RosterDrawer
+            isOpen={isRosterOpen}
+            onClose={() => setIsRosterOpen(false)}
+            rosterStreams={rosterStreams}
+            activeStreams={streams}
+            statuses={statuses}
+            isStatusLoading={isStatusLoading}
+            mutedStreams={mutedStreams}
+            soloStreamId={soloStreamId}
+            focusedStreamId={focusedStreamId}
+            onRefreshStatuses={refreshStatuses}
+            onAddStream={addStream}
+            onRemoveStream={removeStream}
+            onAddMultipleStreams={addMultipleStreams}
+            onSelectVillage={selectVillage}
+            onClearAll={clearAllStreams}
+            onToggleMute={toggleMute}
+            onSoloAudio={soloAudio}
+            onFocusStream={focusStream}
+            onOpenSuggestChannel={() => setIsSuggestModalOpen(true)}
+          />
 
-              <main className="flex-1 min-h-0 flex flex-col min-w-0 overflow-hidden bg-page">
-                <StreamGrid
-                  streams={streams}
-                  rosterStreams={rosterStreams}
-                  statuses={statuses}
-                  isStatusLoading={isStatusLoading}
-                  layoutMode={layoutMode}
-                  mutedStreams={mutedStreams}
-                  soloStreamId={soloStreamId}
-                  focusedStreamId={focusedStreamId}
-                  onRemoveStream={removeStream}
-                  onFocusStream={focusStream}
-                  onMoveStream={moveStream}
-                  onSwapStreams={swapStreams}
-                  onOpenRoster={() => setIsRosterOpen(true)}
-                  onLoadVillage={selectVillage}
-                  onAddStream={addStream}
-                  onAddMultipleStreams={addMultipleStreams}
-                  onOpenSuggestChannel={() => setIsSuggestModalOpen(true)}
-                />
-              </main>
+          <main className="flex-1 min-h-0 flex flex-col min-w-0 overflow-hidden bg-page">
+            <StreamGrid
+              streams={streams}
+              rosterStreams={rosterStreams}
+              statuses={statuses}
+              isStatusLoading={isStatusLoading}
+              layoutMode={layoutMode}
+              mutedStreams={mutedStreams}
+              soloStreamId={soloStreamId}
+              focusedStreamId={focusedStreamId}
+              onRemoveStream={removeStream}
+              onFocusStream={focusStream}
+              onMoveStream={moveStream}
+              onSwapStreams={swapStreams}
+              onOpenRoster={() => setIsRosterOpen(true)}
+              onLoadVillage={selectVillage}
+              onAddStream={addStream}
+              onAddMultipleStreams={addMultipleStreams}
+              onOpenSuggestChannel={() => setIsSuggestModalOpen(true)}
+            />
+          </main>
 
-              <ChatDrawer
-                isOpen={isChatOpen}
-                streams={streams}
-                onClose={() => setIsChatOpen(false)}
-                chatWidth={chatWidth}
-                chatHeight={chatHeight}
-                onChatWidthChange={setChatWidth}
-                onChatHeightChange={setChatHeight}
-              />
-            </div>
-          ) : (
-            <FanartPage onNotify={setToast} />
-          )}
+          <ChatDrawer
+            isOpen={isChatOpen}
+            streams={streams}
+            onClose={() => setIsChatOpen(false)}
+            chatWidth={chatWidth}
+            chatHeight={chatHeight}
+            onChatWidthChange={setChatWidth}
+            onChatHeightChange={setChatHeight}
+          />
         </div>
-      )}
+
+        {route === 'fanart' && (
+          <div className="flex-1 min-h-0 min-w-0 flex flex-col animate-page-in">
+            <FanartPage onNotify={setToast} />
+          </div>
+        )}
+
+        {route === 'admin' && (
+          <div className="flex-1 min-h-0 min-w-0 flex flex-col animate-page-in">
+            <AdminPage
+              rosterStreams={rosterStreams}
+              onStreamersChange={setRosterStreams}
+              onNavigate={navigate}
+              onNotify={setToast}
+            />
+          </div>
+        )}
+      </div>
 
       {/* Channel suggest — reachable from the rail overflow on every route */}
       <ChannelSuggestModal
