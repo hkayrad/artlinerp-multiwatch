@@ -19,16 +19,26 @@ import { KonohaEmblem, SunaEmblem, AllVillagesEmblem } from './VillageEmblems';
 import { Tooltip } from './ui/Tooltip';
 
 /**
- * The cluster's single count-chip language (2026-12-08): a white round
- * chip with dark mono numerals — high contrast on every button state
- * (dark idle, village-tinted active, orange roster) and a fixed min
- * footprint so 1- and 2-digit counts sit the same height. Corner
- * overlay at md+, inline below md+. Shared by the three village
- * live-counts and the roster toggle's open-stream count.
+ * The cluster's single count-chip language (2026-12-08): an 18px round
+ * chip with mono numerals, corner overlay at md+ / inline below md+.
+ * Tone per state (same-day refinement): village chips wear their
+ * village tint while the preset is idle and flip to white-on-black
+ * once selected; the roster chip stays white on every state.
  */
-function CountChip({ count }: { count: number }) {
+function CountChip({
+  count,
+  selected = false,
+  idleClass,
+}: {
+  count: number;
+  selected?: boolean;
+  idleClass?: string;
+}) {
+  const tone = selected ? 'bg-black text-white' : idleClass ?? 'bg-white text-slate-900';
   return (
-    <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-white text-slate-900 font-mono text-[10px] font-bold leading-none md:absolute md:-top-1 md:-right-1">
+    <span
+      className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full ${tone} font-mono text-[10px] font-bold leading-none md:absolute md:-top-1 md:-right-1`}
+    >
       {count}
     </span>
   );
@@ -152,7 +162,13 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             >
               <KonohaEmblem className="w-3.5 h-3.5 shrink-0" />
               <span className="md:hidden">{VILLAGE_META.konoha.label}</span>
-              {konohaLiveCount > 0 && <CountChip count={konohaLiveCount} />}
+              {konohaLiveCount > 0 && (
+                <CountChip
+                  count={konohaLiveCount}
+                  selected={activeVillage === 'konoha'}
+                  idleClass={VILLAGE_META.konoha.countClass}
+                />
+              )}
             </button>
           </Tooltip>
 
@@ -169,7 +185,13 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             >
               <SunaEmblem className="w-3.5 h-3.5 shrink-0" />
               <span className="md:hidden">{VILLAGE_META.suna.label}</span>
-              {sunaLiveCount > 0 && <CountChip count={sunaLiveCount} />}
+              {sunaLiveCount > 0 && (
+                <CountChip
+                  count={sunaLiveCount}
+                  selected={activeVillage === 'suna'}
+                  idleClass={VILLAGE_META.suna.countClass}
+                />
+              )}
             </button>
           </Tooltip>
 
@@ -186,7 +208,13 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             >
               <AllVillagesEmblem className="w-3.5 h-3.5 shrink-0" />
               <span className="md:hidden">{VILLAGE_META.all.label}</span>
-              {totalLiveCount > 0 && <CountChip count={totalLiveCount} />}
+              {totalLiveCount > 0 && (
+                <CountChip
+                  count={totalLiveCount}
+                  selected={activeVillage === 'all'}
+                  idleClass={VILLAGE_META.all.countClass}
+                />
+              )}
             </button>
           </Tooltip>
 
@@ -343,10 +371,9 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           >
             <Users className="w-3.5 h-3.5" />
             <span className="hidden sm:inline md:hidden">Kadro</span>
-            {/* Open-stream count — the shared CountChip (2026-12-08: the
-                old bg-black/25 rounded rect read as mud on the orange
-                button; the white-chip language now covers every count
-                in the cluster). */}
+            {/* Open-stream count — the shared CountChip, white on every
+                state (2026-12-08: the old bg-black/25 rounded rect read
+                as mud on the orange button). */}
             {streamCount > 0 && <CountChip count={streamCount} />}
           </button>
         </Tooltip>

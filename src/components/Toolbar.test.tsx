@@ -98,13 +98,16 @@ describe('Toolbar (multiwatch workspace bar)', () => {
     expect(html).toContain('>2<'); // Suna live count
     expect(html).toContain('>5<'); // Tümü live count
 
-    // Badges render only when the count is > 0. Every count in the
-    // cluster rides the shared white CountChip (2026-12-08: the village
-    // tints are gone — one language across presets + roster toggle), so
-    // the populated render shows four chips and an empty screen none.
-    expect(html.split('rounded-full bg-white').length - 1).toBe(4);
+    // Tone language (2026-12-08 refinement): idle presets wear their
+    // village tint, the selected preset (Tümü by default here) flips to
+    // white-on-black, and the roster chip stays white on every state.
+    // Badges still render only when the count is > 0.
+    expect(html).toContain('rounded-full bg-emerald-500/20');
+    expect(html).toContain('rounded-full bg-amber-500/20');
+    expect(html).toContain('rounded-full bg-black text-white');
+    expect(html.split('rounded-full bg-white').length - 1).toBe(1);
     const empty = renderToolbar({ streams: [] });
-    expect(empty).not.toContain('rounded-full bg-white');
+    expect(empty).not.toContain('rounded-full bg-');
   });
 
   it('keeps the offline-inclusive load-all dropdown behind its trigger', () => {
