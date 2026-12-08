@@ -211,7 +211,7 @@ export const LiveQuickSwitch: React.FC<LiveQuickSwitchProps> = ({
                       <button
                         type="button"
                         onClick={() => activeId && onRemoveStream(activeId)}
-                        className="group shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-500/15 hover:bg-rose-500/15 text-emerald-400 hover:text-rose-400 border border-emerald-500/30 hover:border-rose-500/30 transition-colors"
+                        className="group shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-raised hover:bg-rose-500/15 text-slate-300 hover:text-rose-400 border border-line hover:border-rose-500/30 transition-colors"
                       >
                         <Check className="w-3 h-3 group-hover:hidden" />
                         <X className="w-3 h-3 hidden group-hover:inline" />

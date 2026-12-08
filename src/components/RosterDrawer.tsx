@@ -511,7 +511,7 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
                       <button
                         type="button"
                         onClick={() => onRemoveStream(activeId)}
-                        className="group/btn flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[11px] font-semibold bg-emerald-500/15 hover:bg-rose-500/15 text-emerald-400 hover:text-rose-400 border border-emerald-500/30 hover:border-rose-500/30 transition-colors"
+                        className="group/btn flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[11px] font-semibold bg-raised hover:bg-rose-500/15 text-slate-300 hover:text-rose-400 border border-line hover:border-rose-500/30 transition-colors"
                         title="Yayından kaldır"
                       >
                         <Check className="w-3.5 h-3.5 group-hover/btn:hidden" />
@@ -552,7 +552,7 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
                       title={isSolo ? 'Tek Ses Aktif' : 'Sesi yalnızca buraya ver'}
                       className={`flex items-center gap-1 px-2 py-1 rounded text-[11px] font-semibold border transition-colors ${
                         isSolo
-                          ? 'bg-emerald-500 text-slate-950 border-emerald-400'
+                          ? 'bg-orange-500 text-slate-950 border-orange-400'
                           : 'bg-surface hover:bg-line text-slate-300 border-line'
                       }`}
                     >
@@ -567,7 +567,7 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
                       className={`flex items-center gap-1 px-2 py-1 rounded text-[11px] font-semibold border transition-colors ${
                         isMuted
                           ? 'bg-rose-500/15 text-rose-300 border-rose-500/30 hover:bg-rose-500/25'
-                          : 'bg-surface hover:bg-line text-emerald-400 border-line'
+                          : 'bg-surface hover:bg-line text-slate-300 border-line'
                       }`}
                     >
                       {isMuted ? <VolumeX className="w-3 h-3" /> : <Volume2 className="w-3 h-3" />}

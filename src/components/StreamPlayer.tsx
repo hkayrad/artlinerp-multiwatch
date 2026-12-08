@@ -203,7 +203,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
                   : isFocused
                   ? 'ring-2 ring-orange-500 border-orange-500/60'
                   : isSolo
-                  ? 'ring-2 ring-emerald-500 border-emerald-500/60'
+                  ? 'ring-2 ring-orange-500 border-orange-500/60'
                   : 'border-line/80 hover:border-line-soft'
               }`
         } ${isDraggingSelf ? 'opacity-60 scale-[0.99]' : ''}`}
@@ -285,7 +285,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
               aria-label={isSolo ? 'Tek Sesi kapat' : 'Sesi Yalnızca Buraya Ver'}
               className={`px-1.5 py-1 rounded-md text-[11px] font-semibold flex items-center gap-1 border transition-colors ${
                 isSolo
-                  ? 'bg-emerald-500 text-slate-950 border-emerald-400 font-bold'
+                  ? 'bg-orange-500 text-slate-950 border-orange-400 font-bold'
                   : 'bg-page text-slate-300 hover:text-white hover:bg-raised border-line/80'
               }`}
             >
@@ -308,7 +308,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
               className={`p-1 rounded-md border transition-colors ${
                 isMuted
                   ? 'bg-rose-500/15 text-rose-300 border-rose-500/40 hover:bg-rose-500/25'
-                  : 'bg-page text-emerald-400 border-line/80 hover:bg-raised'
+                  : 'bg-page text-slate-400 border-line/80 hover:bg-raised'
               }`}
             >
               {isMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}

@@ -441,7 +441,7 @@ export const Header: React.FC<HeaderProps> = ({
               className={`inline-flex items-center justify-center h-8 w-8 rounded-lg border transition-colors ${
                 isAllMuted
                   ? 'bg-rose-500/15 border-rose-500/40 text-rose-300 hover:bg-rose-500/25'
-                  : 'bg-page border-line/80 text-emerald-400 hover:text-rose-400 hover:border-rose-500/40'
+                  : 'bg-page border-line/80 text-slate-400 hover:text-rose-400 hover:border-rose-500/40'
               }`}
             >
               {isAllMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
@@ -491,7 +491,7 @@ export const Header: React.FC<HeaderProps> = ({
             aria-label={isChatOpen ? 'Sohbeti gizle' : 'Sohbeti göster'}
             className={`flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold border transition-colors ${
               isChatOpen
-                ? 'bg-raised text-purple-300 border-purple-500/50'
+                ? 'bg-orange-600 text-white border-orange-500'
                 : 'bg-page text-slate-300 border-line/80 hover:text-white hover:bg-raised'
             }`}
           >
@@ -507,7 +507,7 @@ export const Header: React.FC<HeaderProps> = ({
             aria-label="Yayın düzeni URL bağlantısını kopyala"
             className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold bg-page hover:bg-raised text-slate-300 border border-line/80 hover:text-white transition-colors"
           >
-            <Share2 className="w-3.5 h-3.5 text-sky-400" />
+            <Share2 className="w-3.5 h-3.5 text-slate-400" />
             <span className="hidden lg:inline">Paylaş</span>
           </button>
           </>
