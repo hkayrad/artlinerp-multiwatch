@@ -14,8 +14,6 @@ interface StreamGridProps {
   statuses: Record<string, LiveStatusInfo>;
   isStatusLoading: boolean;
   layoutMode: LayoutMode;
-  mutedStreams: Set<string>;
-  soloStreamId: string | null;
   focusedStreamId: string | null;
   onRemoveStream: (id: string) => void;
   onFocusStream: (id: string, switchToTheatre?: boolean) => void;
@@ -34,8 +32,6 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
   statuses,
   isStatusLoading,
   layoutMode,
-  mutedStreams,
-  soloStreamId,
   focusedStreamId,
   onRemoveStream,
   onFocusStream,
@@ -228,8 +224,6 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
                 isSingleStream={isSingleStream}
                 slotNumber={count > 1 && index < 9 ? index + 1 : undefined}
                 liveStatus={statuses[stream.id] ?? statuses[stream.channel.toLowerCase()]}
-                isMuted={mutedStreams.has(stream.id)}
-                isSolo={soloStreamId === stream.id}
                 onRemove={onRemoveStream}
                 isFocused={isTheatreMulti && isMain}
                 canFocus={count > 1}

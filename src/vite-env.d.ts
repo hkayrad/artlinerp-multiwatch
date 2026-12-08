@@ -1,7 +1,6 @@
 /// <reference types="vite/client" />
 
 interface TwitchPlayerInstance {
-  setMuted: (muted: boolean) => void;
   getMuted: () => boolean;
   setVolume: (volume: number) => void;
   getVolume: () => number;
@@ -23,7 +22,6 @@ interface Window {
         width?: string | number;
         height?: string | number;
         autoplay?: boolean;
-        muted?: boolean;
       }
     ) => TwitchPlayerInstance;
   };

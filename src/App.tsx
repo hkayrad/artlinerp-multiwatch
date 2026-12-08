@@ -63,11 +63,8 @@ export const App: React.FC = () => {
     layoutMode,
     isChatOpen,
     isRosterOpen,
-    mutedStreams,
-    soloStreamId,
     focusedStreamId,
     toast,
-    isAllMuted,
     chatWidth,
     chatHeight,
     setChatWidth,
@@ -84,10 +81,6 @@ export const App: React.FC = () => {
     addMultipleStreams,
     removeStream,
     clearAllStreams,
-    toggleMute,
-    soloAudio,
-    muteAll,
-    unmuteAll,
     shareLink,
   } = useMultiwatch(rosterStreams);
 
@@ -124,20 +117,11 @@ export const App: React.FC = () => {
         setIsChatOpen(prev => !prev);
         return;
       }
-      if (key === 'm') {
-        e.preventDefault();
-        if (isAllMuted) {
-          unmuteAll();
-        } else {
-          muteAll();
-        }
-        return;
-      }
       if (e.key === '?') {
         e.preventDefault();
         setToast({
           id: `shortcuts-${Date.now()}`,
-          message: 'Kısayollar: R Kadro · C Sohbet · M Sessiz · 1-9 Odakla · Shift+1-9 Solo',
+          message: 'Kısayollar: R Kadro · C Sohbet · 1-9 Odakla',
           type: 'info',
         });
         return;
@@ -149,11 +133,7 @@ export const App: React.FC = () => {
         const targetStream = streams[index];
         if (!targetStream) return;
         e.preventDefault();
-        if (e.shiftKey) {
-          soloAudio(targetStream.id);
-        } else {
-          focusStream(targetStream.id);
-        }
+        focusStream(targetStream.id);
       }
     };
 
@@ -162,13 +142,9 @@ export const App: React.FC = () => {
   }, [
     route,
     streams,
-    isAllMuted,
     setIsRosterOpen,
     setIsChatOpen,
-    muteAll,
-    unmuteAll,
     focusStream,
-    soloAudio,
     setToast,
   ]);
 
@@ -197,11 +173,8 @@ export const App: React.FC = () => {
             layoutMode={layoutMode}
             isChatOpen={isChatOpen}
             isRosterOpen={isRosterOpen}
-            isAllMuted={isAllMuted}
             onSelectVillage={selectVillage}
             onChangeLayout={setLayoutMode}
-            onMuteAll={muteAll}
-            onUnmuteAll={unmuteAll}
             onToggleChat={() => setIsChatOpen(prev => !prev)}
             onToggleRoster={() => setIsRosterOpen(prev => !prev)}
             onShareLink={shareLink}
@@ -239,8 +212,6 @@ export const App: React.FC = () => {
             activeStreams={streams}
             statuses={statuses}
             isStatusLoading={isStatusLoading}
-            mutedStreams={mutedStreams}
-            soloStreamId={soloStreamId}
             focusedStreamId={focusedStreamId}
             onRefreshStatuses={refreshStatuses}
             onAddStream={addStream}
@@ -248,8 +219,6 @@ export const App: React.FC = () => {
             onAddMultipleStreams={addMultipleStreams}
             onSelectVillage={selectVillage}
             onClearAll={clearAllStreams}
-            onToggleMute={toggleMute}
-            onSoloAudio={soloAudio}
             onFocusStream={focusStream}
             onOpenSuggestChannel={() => setIsSuggestModalOpen(true)}
           />
@@ -261,8 +230,6 @@ export const App: React.FC = () => {
               statuses={statuses}
               isStatusLoading={isStatusLoading}
               layoutMode={layoutMode}
-              mutedStreams={mutedStreams}
-              soloStreamId={soloStreamId}
               focusedStreamId={focusedStreamId}
               onRemoveStream={removeStream}
               onFocusStream={focusStream}

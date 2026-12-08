@@ -25,7 +25,7 @@ Redesign every surface of Artline Multiwatch from the ground up — a new visual
 | Theme | Dark only |
 | Responsive | Desktop-first; nothing broken at mobile; minimal rail adaptation (§3.1), no separate mobile design |
 | Foundation | Keep tokens + `src/components/ui/` primitives (Modal, DrawerShell, Badge, Button); restyle internals, keep APIs |
-| Shortcuts | Keep the set: R / C / M / ? / 1–9 / Shift+1–9 |
+| Shortcuts | Keep the set: R / C / ? / 1–9 (M mute-all and Shift+1–9 solo removed with the sound controls, 2026-12-09) |
 | State layer | `useMultiwatch` / `useAppRoute` / history logic / services untouched |
 
 ## 3. New structure
@@ -53,14 +53,14 @@ Root layout (desktop): `[rail (+ workspace controls on multiwatch)] [roster colu
 **Workspace controls** (`Toolbar`, multiwatch route only): rendered inside the NavRail via its children slot (2026-12-08 user requests: move the top bar to the side, then merge it with the main sidebar) — no container chrome of their own (`display: contents`). At md+ they stack vertically in the rail, centered between the route buttons (which stay pinned on top) and the overflow trigger: icon-only buttons in compact 32px squares — the nav links keep 40px, so the cluster does not read as page links (2026-12-08) — each with an instant-on-hover custom tooltip (`ui/Tooltip`; the native `title` only appears after an OS delay) and live-count/roster-count badges as corner overlays — village count chips wear a solid village color with dark numerals while the preset is idle (readable at 10px on the dark button) and flip to white-on-black once selected; the roster chip stays white (2026-12-08/09), the load-all dropdown opening to the right of the rail, plus a remove-all entry mirroring the roster header's trash (same handler and gate, 2026-12-08); below md+ the rail bar wraps and the two control units stack as extra rows. The cluster pops in one-by-one on route entry onto multiwatch (first load included) — the preset box first, then the stack's units, each sliding in from the left on the tile overlay's theatrical bundle (-12px slide + scale 0.9→1 + fade, 50ms on the fade-in family curve — cut from the tile bundle's 200ms the same day, on a 40ms step compressed so the full cascade totals 290ms inside the window; user direction 2026-12-09) — and flies out LIFO when the route leaves (last stack unit first, preset box last, same bundle and step; user direction 2026-12-09): App keeps the cluster mounted through the ~300ms fly-out window (the root swaps an enter/exit state class; the flying controls are pointer-inert and inert), then unmounts and the rail collapses; returning mid-window cancels the drop and replays the entrance. The stream-tile controls and the chat drawer are untouched by the move.
 
 - Village presets: Konoha / Suna / Tümü chips with live-count badges + "load all incl. offline" dropdown. Behavior 1:1 (live-first selection; Tümü includes offline via the dropdown).
-- Then, in order: layout switcher (Otomatik / 2x2 / Tiyatro), mute-all/unmute-all (single button, semantics per `isAllMuted`), roster toggle, chat toggle, share (Paylaş).
+- Then, in order: layout switcher (Otomatik / 2x2 / Tiyatro), roster toggle, chat toggle, share (Paylaş) — mute-all/unmute-all removed with the sound controls (2026-12-09).
 - The toolbar does not render on the fanart or admin routes.
 
-**Roster column** (`RosterDrawer` restyled): search, custom-channel add form, 3-tab village switcher, live/active filters, bulk-load buttons, row quick controls (Solo/Sesli/Odak) — all 1:1. **`LiveQuickSwitch` moves here** (top of the panel, above search), behavior 1:1. Desktop: in-flow column via `DrawerShell` (`md:relative`); mobile: overlay, closed by default, mutually exclusive with chat.
+**Roster column** (`RosterDrawer` restyled): search, custom-channel add form, 3-tab village switcher, live/active filters, bulk-load buttons, row quick controls (Odak only — Solo/Sesli removed with the sound controls, 2026-12-09) — all 1:1. **`LiveQuickSwitch` moves here** (top of the panel, above search), behavior 1:1. Desktop: in-flow column via `DrawerShell` (`md:relative`); mobile: overlay, closed by default, mutually exclusive with chat.
 
 **Grid** (`StreamGrid` restyled): auto / 2x2 / theatre layouts kept; drag-and-drop reordering with visible drop-target feedback (orange accent family); theatre mode kept (main stream + thumbnail rail).
 
-**Tiles** (`StreamPlayer` restyled): persistent slim top bar (32px): drag grip, streamer name, live dot, platform chip — clustered left, pointer-transparent except a hover-catcher strip (full width minus the badge zone, re-establishing the group-hover trigger) and the grip, because the cross-origin embeds own the tile bottom (native control band, undetectable and unhideable cross-origin; grill decision 2026-12-08). No sound controls on the tile (2026-12-08): mute/solo live in the roster drawer and the keyboard shortcuts. Hover overlay: move / focus / reload / fullscreen / remove, hugging the top bar in a high-contrast orange treatment (orange-600/white at rest, orange-500 hover; the focused state keeps the bright-accent/dark-text/bold active convention). Keep the `.stream-tile` container-query CSS (`index.css`) and the Twitch SDK + `player.kick.cx` iframe behavior. The bar restyles as a subtle top gradient scrim.
+**Tiles** (`StreamPlayer` restyled): persistent slim top bar (32px): drag grip, streamer name, live dot, platform chip — clustered left, pointer-transparent except a hover-catcher strip (full width minus the badge zone, re-establishing the group-hover trigger) and the grip, because the cross-origin embeds own the tile bottom (native control band, undetectable and unhideable cross-origin; grill decision 2026-12-08). No sound controls anywhere (2026-12-08: off the tile; 2026-12-09: app-wide by user direction — the kick.cx embed parses no muted param and each embed owns its volume UI, so app-side mute/solo was fiction). Hover overlay: move / focus / reload / fullscreen / remove, hugging the top bar in a high-contrast orange treatment (orange-600/white at rest, orange-500 hover; the focused state keeps the bright-accent/dark-text/bold active convention). Keep the `.stream-tile` container-query CSS (`index.css`) and the Twitch SDK + `player.kick.cx` iframe behavior. The bar restyles as a subtle top gradient scrim.
 
 **Empty-state showcase**: kept as a feature ("Şu Anda Canlı Yayında" village showcase + quick-add bar, `EmptyStateShowcase`), restyled minimal-airy.
 
@@ -119,12 +119,12 @@ The rail renders on the admin route (global nav). Admin keeps: its top bar (rest
 - localStorage key `artline_multiwatch_prefs` = `{layoutMode, isRosterOpen, isChatOpen}`; defaults: layout = `siteConfig.defaultLayout`, roster open on desktop / closed <768px, chat closed; mobile drawers mutually exclusive (opening one closes the other).
 - Roster fetch 3-tier fallback: `/api/streamers.php` → static `/streamers.json` → `ALL_CONFIG_STREAMS`.
 - Live status polling every 45s (`useLiveStatus`); Kick API + DecAPI fallback.
-- Twitch embeds via JS SDK; Kick via `player.kick.cx` iframe (the `muted` query param forces reload on mute change — the tile no longer carries a mute control to surface it in a tooltip, 2026-12-08; the limitation stays in the embed mechanics); chat embeds `twitch.tv/embed/.../chat?darkpopout=true` and `chat.kick.cx/embed/...?7tv=true`.
+- Twitch embeds via JS SDK; Kick via `player.kick.cx` iframe (the embed's source bundle parses only `reload/opentokick/pip/volume/fullscreen/quality/playpause` params — no `muted`, no `autoplay`; the app URL's `autoplay=true` is inert but kept; verified 2026-12-09 — and it starts the video muted by its own choice; the app's audio controls were removed with this fact); chat embeds `twitch.tv/embed/.../chat?darkpopout=true` and `chat.kick.cx/embed/...?7tv=true`.
 - Fanart / suggestions / streamers API contracts, including honeypot fields.
 - Drag-and-drop stream reordering with visible drop-target feedback.
 - Village preset behavior (live-first selection; "Tümü" includes offline via the dropdown).
-- Solo audio semantics: solo unmutes the target and mutes all others.
-- Keyboard shortcuts (multiwatch route only, input-guarded): `R` roster, `C` chat, `M` mute-all toggle, `?` shortcuts toast, `1–9` focus, `Shift+1–9` solo. Two load-time focus thieves would otherwise swallow every shortcut, both fixed 2026-12-09 ("unmute does nothing"): the roster search auto-fires only on a user open (the drawer defaults open at md+, parking the cursor in the input where the guard eats keys), and the kick.cx embed's deliberate load-time focus grab (`#player-container` focus when framed) is handed back to the app after every iframe load — a mute toggle reloads the Kick iframe, so without the guard each successful keyboard mute would silence the next one. Clicking into a player still focuses it, keeping the embed's own keyboard control.
+- No app-side audio model (removed 2026-12-09): each embed owns its own volume UI; the kick.cx embed parses no `muted` param.
+- Keyboard shortcuts (multiwatch route only, input-guarded): `R` roster, `C` chat, `?` shortcuts toast, `1–9` focus (`M` mute-all and `Shift+1–9` solo removed with the sound controls, 2026-12-09). Two load-time focus thieves would otherwise swallow every shortcut, both fixed 2026-12-09 ("unmute does nothing"): the roster search auto-fires only on a user open (the drawer defaults open at md+, parking the cursor in the input where the guard eats keys), and the kick.cx embed's deliberate load-time focus grab (`#player-container` focus when framed) is handed back to the app after every iframe load by a bounded one-shot guard — without it each load silences the remaining shortcuts. Clicking into a player still focuses it, keeping the embed's own keyboard control.
 - Admin login/logout flow + session handling.
 
 ## 7. Explicit non-goals
@@ -157,13 +157,13 @@ Carried from the first effort, still true:
 3. Manual pass via `npm run dev` (desktop-first):
    - [ ] Rail: brand → multiwatch; route switching; overflow popover (suggest modal opens, Discord link + copy, shortcuts reference multiwatch-only, creator credit + copy, hidden admin entry); Esc/outside close
    - [ ] Mobile widths: rail as top bar; nothing broken; drawers closed + mutually exclusive
-   - [ ] Toolbar: village presets + live badges + load-all dropdown; layout switcher; roster/chat toggles; mute-all/unmute-all; share copy
+   - [ ] Toolbar: village presets + live badges + load-all dropdown; layout switcher; roster/chat toggles; share copy
    - [ ] All layout modes work (auto, 2x2, theatre); theatre main + thumbnails
-   - [ ] Mute / solo / mute-all / unmute-all; Kick mute-reload limitation still surfaced
+   - [ ] No sound controls anywhere (removed app-wide 2026-12-09); each embed owns its volume UI
    - [ ] Drag-and-drop reorder with drop-target feedback
    - [ ] Roster: LiveQuickSwitch at top; search, add form, village tabs, filters, bulk load, row quick controls
    - [ ] Chat: single/multi mode, tab strip, popout/close
-   - [ ] Keyboard shortcuts R / C / M / ? / 1–9 / Shift+1–9
+   - [ ] Keyboard shortcuts R / C / ? / 1–9
    - [ ] Fanart: filters, search, upload (pending notice), lightbox nav + admin delete
    - [ ] Channel suggest modal submits; honeypot intact
    - [ ] Admin: login, roster CRUD, suggestion review, fanart management; rail nav present; logout
@@ -205,7 +205,6 @@ Carried from the first effort — reuse these existing terms; do not coin new vo
 | İzleyici | Viewers |
 | Tiyatro / Odak modu | Theater / focus mode |
 | Otomatik (yerleşim) | Auto layout |
-| Solo ses / Sesli / Sustur | Solo audio / unmute / mute |
 | Sohbet | Chat |
 | Kanal Öner | Suggest channel |
 | Paylaş | Share |

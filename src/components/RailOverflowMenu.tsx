@@ -146,10 +146,6 @@ export const RailOverflowMenu: React.FC<RailOverflowMenuProps> = ({
                   <kbd className="px-1.5 py-0.5 rounded bg-raised border border-line font-mono text-[10px] text-slate-200">C</kbd>
                 </div>
                 <div className="flex items-center justify-between gap-1">
-                  <span>Sessiz</span>
-                  <kbd className="px-1.5 py-0.5 rounded bg-raised border border-line font-mono text-[10px] text-slate-200">M</kbd>
-                </div>
-                <div className="flex items-center justify-between gap-1">
                   <span>Odak</span>
                   <kbd className="px-1.5 py-0.5 rounded bg-raised border border-line font-mono text-[10px] text-slate-200">1-9</kbd>
                 </div>

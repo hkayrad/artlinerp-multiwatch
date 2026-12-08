@@ -36,8 +36,6 @@ function renderGrid(overrides: Partial<GridProps> = {}) {
     statuses: {},
     isStatusLoading: false,
     layoutMode: 'auto',
-    mutedStreams: new Set(),
-    soloStreamId: null,
     focusedStreamId: null,
     onRemoveStream: noop,
     onFocusStream: noop,

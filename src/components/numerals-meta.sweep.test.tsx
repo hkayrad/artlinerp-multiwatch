@@ -72,8 +72,6 @@ function renderMenu(overrides: Partial<MenuProps> = {}) {
 function renderPlayer(overrides: Partial<PlayerProps> = {}) {
   const props: PlayerProps = {
     stream: kickStream,
-    isMuted: false,
-    isSolo: false,
     onRemove: noop,
     ...overrides,
   };
@@ -88,8 +86,6 @@ function renderRoster(overrides: Partial<RosterProps> = {}) {
     activeStreams: [kickStream],
     statuses: { k1: liveStatus },
     isStatusLoading: false,
-    mutedStreams: new Set<string>(),
-    soloStreamId: null,
     focusedStreamId: null,
     onRefreshStatuses: noop,
     onAddStream: noop,
@@ -97,8 +93,6 @@ function renderRoster(overrides: Partial<RosterProps> = {}) {
     onAddMultipleStreams: noop,
     onSelectVillage: noop,
     onClearAll: noop,
-    onToggleMute: noop,
-    onSoloAudio: noop,
     onFocusStream: noop,
     onOpenSuggestChannel: noop,
     ...overrides,
@@ -130,8 +124,9 @@ function tags(html: string, element: string) {
 describe('§4.2 numerals/meta mono scoping', () => {
   it('keeps the keyboard-shortcut kbd chips on the mono face', () => {
     const kbds = tags(renderMenu(), 'kbd');
-    // The reference lists exactly four shortcuts (R, C, M, 1-9).
-    expect(kbds).toHaveLength(4);
+    // The reference lists exactly three shortcuts (R, C, 1-9 — M Sessiz
+    // removed with the sound controls, 2026-12-09).
+    expect(kbds).toHaveLength(3);
     expect(kbds.every(k => k.includes('font-mono'))).toBe(true);
   });
 

@@ -23,14 +23,15 @@ import type { LiveStatusInfo } from '../services/streamStatus';
  * standing sites survived the sweep: the header chat toggle's purple active
  * state, the sky share icon, and emerald used as a standing "sound on"
  * tint (header mute-all, roster mute) plus emerald solo states (roster row
- * quick control). The tile's own sound controls (mute button, solo button)
- * were removed from the tile entirely (2026-12-08), so the tile sweep now
- * pins what remains of its color discipline: the solo/focused ring on the
- * orange accent family and the high-contrast orange hover-overlay controls.
- * Active states ride the orange accent family — the roster toggle's
+ * quick control). All sound controls were removed app-wide on 2026-12-09
+ * (the kick.cx embed parses no muted param; each embed owns its volume
+ * UI), so the sound-site pins are gone with them and rose survives only
+ * as the sanctioned danger/remove semantic. The tile sweep pins what
+ * remains of its color discipline: the focused ring on the orange accent
+ * family and the high-contrast orange hover-overlay controls. Active
+ * states ride the orange accent family — the roster toggle's
  * `bg-orange-600 text-white border-orange-500` convention is the in-file
- * precedent — and the "sound on" icons fall back to neutral slate; the rose
- * muted state is the sanctioned danger/mute semantic and stays.
+ * precedent.
  *
  * Documented gap: the identical "Açık/Kaldır" pill in LiveQuickSwitch rides
  * the same neutral treatment as the RosterDrawer pill pinned below, but it
@@ -61,11 +62,8 @@ function renderToolbar(overrides: Partial<ToolbarTestProps> = {}) {
     layoutMode: 'auto',
     isChatOpen: false,
     isRosterOpen: false,
-    isAllMuted: false,
     onSelectVillage: noop,
     onChangeLayout: noop,
-    onMuteAll: noop,
-    onUnmuteAll: noop,
     onToggleChat: noop,
     onToggleRoster: noop,
     onShareLink: noop,
@@ -94,8 +92,6 @@ const liveStatus: LiveStatusInfo = {
 function renderPlayer(overrides: Partial<PlayerProps> = {}) {
   const props: PlayerProps = {
     stream: kickStream,
-    isMuted: false,
-    isSolo: false,
     onRemove: noop,
     ...overrides,
   };
@@ -110,8 +106,6 @@ function renderRoster(overrides: Partial<RosterProps> = {}) {
     activeStreams: [kickStream], // k1 is on screen -> added-row state
     statuses: { k1: liveStatus },
     isStatusLoading: false,
-    mutedStreams: new Set<string>(),
-    soloStreamId: null,
     focusedStreamId: null,
     onRefreshStatuses: noop,
     onAddStream: noop,
@@ -119,8 +113,6 @@ function renderRoster(overrides: Partial<RosterProps> = {}) {
     onAddMultipleStreams: noop,
     onSelectVillage: noop,
     onClearAll: noop,
-    onToggleMute: noop,
-    onSoloAudio: noop,
     onFocusStream: noop,
     onOpenSuggestChannel: noop,
     ...overrides,
@@ -157,29 +149,17 @@ describe('Toolbar §4.3 sweep', () => {
     const icon = html.match(/<svg[^>]*lucide-share-2[^>]*>/)?.[0] ?? '';
     expect(icon).toContain('text-slate-400');
   });
-
-  it('neutralizes the mute-all unmuted icon while keeping the rose muted state', () => {
-    // Emerald is village-badge-only (§4.3): the "sound on" icon is neutral;
-    // rose is the sanctioned danger/mute semantic and stays for the muted
-    // state.
-    const unmuted = buttonTag(renderToolbar({ isAllMuted: false }), 'Tüm yayınları sustur');
-    expect(unmuted).toContain('text-slate-400');
-    expect(unmuted).not.toContain('text-emerald-400');
-
-    const muted = buttonTag(renderToolbar({ isAllMuted: true }), 'Tüm yayınların sesini aç');
-    expect(muted).toContain('bg-rose-500/15 border-rose-500/40 text-rose-300');
-  });
 });
 
 describe('StreamPlayer tile §4.3 sweep', () => {
-  it('keeps the solo and focused rings on the orange accent family', () => {
-    // The tile's sound controls are gone (2026-12-08); what remains of the
-    // tile's color discipline is the state ring, which rides orange.
-    expect(renderPlayer({ isSolo: true })).toContain('ring-2 ring-orange-500 border-orange-500/60');
+  it('keeps the focused ring on the orange accent family', () => {
+    // The tile's sound controls are gone (removed app-wide 2026-12-09);
+    // what remains of the tile's color discipline is the state ring,
+    // which rides orange.
     expect(renderPlayer({ isFocused: true })).toContain('ring-2 ring-orange-500 border-orange-500/60');
 
     // No emerald may remain on the tile — emerald is village-badge-only.
-    expect(renderPlayer({ isSolo: true })).not.toContain('emerald-');
+    expect(renderPlayer()).not.toContain('emerald-');
   });
 
   it('moves the hover-overlay controls onto the high-contrast orange family, off the neutral cards and the rose remove-hover', () => {
@@ -204,21 +184,6 @@ describe('StreamPlayer tile §4.3 sweep', () => {
 });
 
 describe('RosterDrawer row controls §4.3 sweep', () => {
-  it('moves the row solo quick control off emerald onto the orange accent family', () => {
-    const html = renderRoster({ soloStreamId: 'k1' });
-    const soloBtn = buttonTag(html, 'Tek Ses Aktif');
-    expect(soloBtn).toContain('bg-orange-500 text-slate-950 border-orange-400');
-  });
-
-  it('neutralizes the row mute unmuted icon while keeping the rose muted state', () => {
-    const unmuted = buttonTag(renderRoster(), 'Sesi kapat');
-    expect(unmuted).toContain('text-slate-300');
-    expect(unmuted).not.toContain('text-emerald-400');
-
-    const muted = buttonTag(renderRoster({ mutedStreams: new Set(['k1']) }), 'Sesi aç');
-    expect(muted).toContain('bg-rose-500/15 text-rose-300 border-rose-500/30');
-  });
-
   it('neutralizes the "Açık" added-row pill while keeping its rose remove hover', () => {
     // Emerald was a standing "on screen" tint outside the village family;
     // the pill falls back to the neutral raised treatment, hover stays rose

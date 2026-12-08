@@ -62,11 +62,12 @@ describe('RailOverflowMenu', () => {
     expect(html).toContain('target="_blank"');
     expect(html).toContain('rel="noopener noreferrer"');
 
-    // 3. Keyboard-shortcut reference — four rows with kbd chips
+    // 3. Keyboard-shortcut reference — three rows with kbd chips (M Sessiz
+    // removed with the sound controls, 2026-12-09)
     expect(html).toContain('Klavye Kısayolları');
     expect(html).toContain('>R</kbd>');
     expect(html).toContain('>C</kbd>');
-    expect(html).toContain('>M</kbd>');
+    expect(html).not.toContain('>M</kbd>');
     expect(html).toContain('>1-9</kbd>');
 
     // 4. Creator credit — streamer-request notice, identity, Discord copy button

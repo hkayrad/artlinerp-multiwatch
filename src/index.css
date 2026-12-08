@@ -168,7 +168,7 @@ body.chat-resize-drag iframe {
    `forwards` pins each exiting unit at the hidden frame until the window
    closes. The stack wrapper's direct children are all units, so the delays
    count nth-child from the start (enter) / nth-last-child from the rendered
-   end (exit) — the conditional mute/remove-all keep both chains intact by
+   end (exit) — the conditional remove-all keeps both chains intact by
    compressing them; the preset wrapper animates only its .rail-control box,
    because the load-all dropdown mounts later on click and keeps its own
    fade-in. The exit window is pointer-inert (root class) + inert attribute,

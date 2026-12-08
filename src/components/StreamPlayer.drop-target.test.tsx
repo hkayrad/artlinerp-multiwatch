@@ -30,8 +30,6 @@ const stream: StreamItem = {
 function renderPlayer(overrides: Partial<PlayerProps> = {}) {
   const props: PlayerProps = {
     stream,
-    isMuted: false,
-    isSolo: false,
     onRemove: noop,
     ...overrides,
   };

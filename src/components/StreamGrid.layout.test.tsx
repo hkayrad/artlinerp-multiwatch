@@ -13,7 +13,7 @@ import type { StreamItem } from '../config/siteConfig';
  * only where genuinely dynamic (row repeat count, sticky main span/height);
  * (b) keep every layout mode (auto / 2x2 / theatre) producing its grid
  * classes; (c) keep passing slot numbers 1–9 to the tiles, because the
- * keyboard shortcuts 1–9 / Shift+1–9 in App.tsx act on that slot order; and
+ * keyboard shortcut 1–9 in App.tsx act on that slot order; and
  * (d) widen the compact-density gaps without crowding the single-stream view.
  *
  * Server-rendered markup is the only observable surface without jsdom; with
@@ -42,8 +42,6 @@ function renderGrid(overrides: Partial<GridProps> = {}) {
     statuses: {},
     isStatusLoading: false,
     layoutMode: 'auto',
-    mutedStreams: new Set(),
-    soloStreamId: null,
     focusedStreamId: null,
     onRemoveStream: noop,
     onFocusStream: noop,
@@ -139,13 +137,13 @@ describe('StreamGrid layout modes and density', () => {
   });
 
   it('passes slot numbers 1–9 to tiles so keyboard shortcuts keep working', () => {
-    // App.tsx maps Digit1–9 / Shift+Digit1–9 to slot order — the grid must
+    // App.tsx maps Digit1–9 to slot order — the grid must
     // keep surfacing the slot chip for every tile up to 9.
     const html = renderGrid({ streams: streams(4) });
-    expect(html).toContain('Klavye kısayolu: 4 (Odakla) · Shift+4 (Solo)');
+    expect(html).toContain('Klavye kısayolu: 4 (Odakla)');
 
     const many = renderGrid({ streams: streams(10) });
-    expect(many).toContain('Klavye kısayolu: 9 (Odakla) · Shift+9 (Solo)');
+    expect(many).toContain('Klavye kısayolu: 9 (Odakla)');
     expect(many).not.toContain('Klavye kısayolu: 10');
   });
 });

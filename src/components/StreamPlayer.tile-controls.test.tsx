@@ -15,9 +15,9 @@ import type { LiveStatusInfo } from '../services/streamStatus';
  * survive the pointer crossing the raw cross-origin embed — the overlay
  * must hug the bar, not float mid-video. The persistent bar keeps identity
  * (never swallowed by iframes) plus the §1 feature-parity items (slot badge,
- * viewers, roleTag, title); the tile carries NO sound controls (2026-12-08 —
- * mute/solo live in the roster drawer and the keyboard shortcuts). It sits at
- * the tile TOP because the embeds' native control band owns the tile bottom
+ * viewers, roleTag, title); the tile carries NO sound controls (2026-12-08),
+ * and none app-wide anymore (2026-12-09 — the kick.cx embed parses no muted
+ * param; each embed owns its volume UI). It sits at the tile TOP because the embeds' native control band owns the tile bottom
  * (grill decision 2026-12-08): the bar must not cover or intercept it. The
  * overlay stays mounted so hidden controls never sit in the tab order —
  * each stagger unit (.tile-control) carries its own visibility, and the
@@ -60,8 +60,6 @@ const liveStatus: LiveStatusInfo = {
 function renderPlayer(overrides: Partial<PlayerProps> = {}) {
   const props: PlayerProps = {
     stream: kickStream,
-    isMuted: false,
-    isSolo: false,
     onRemove: noop,
     ...overrides,
   };
@@ -106,14 +104,12 @@ describe('StreamPlayer slim bar (persistent controls)', () => {
     expect(barTag).not.toContain('bottom-0');
     expect(barTag).toContain('bg-gradient-to-b');
 
-    // Sound controls are not tile chrome (2026-12-08): mute/solo live in the
-    // roster drawer and the keyboard shortcuts, so none of their strings —
-    // including the Kick reload-limitation disclosure that rode the old mute
-    // tooltip — may render on the tile in any state.
+    // Sound controls are gone from the whole app (2026-12-09): the kick.cx
+    // embed parses no muted param at all and each embed owns its volume
+    // UI — none of their strings, including the Kick reload-limitation
+    // disclosure that rode the old mute tooltip, may render on the tile.
     for (const needle of ['Sesi Kapat', 'Sesi Aç', 'Sesi Yalnızca Buraya Ver', 'Tek Ses']) {
       expect(html, needle).not.toContain(needle);
-      expect(renderPlayer({ liveStatus, isMuted: true }), needle).not.toContain(needle);
-      expect(renderPlayer({ liveStatus, isSolo: true }), needle).not.toContain(needle);
     }
   });
 
@@ -159,7 +155,7 @@ describe('StreamPlayer slim bar (persistent controls)', () => {
     const barEnd = overlayStart(html);
 
     // Slot-number keyboard-shortcut badge.
-    expect(html).toContain('Klavye kısayolu: 1 (Odakla) · Shift+1 (Solo)');
+    expect(html).toContain('Klavye kısayolu: 1 (Odakla)');
     // Viewer count (tr-TR) and roleTag ride the .tile-meta container-query gate.
     expect(html).toContain('1.234');
     expect(html).toContain('Kazekage');

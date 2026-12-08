@@ -71,8 +71,6 @@ function renderRoster(overrides: Partial<RosterProps> = {}) {
     activeStreams: [kickStream], // k1 is on screen -> added-row state
     statuses: liveStatuses,
     isStatusLoading: false,
-    mutedStreams: new Set(['k1']),
-    soloStreamId: null,
     focusedStreamId: null,
     onRefreshStatuses: noop,
     onAddStream: noop,
@@ -80,8 +78,6 @@ function renderRoster(overrides: Partial<RosterProps> = {}) {
     onAddMultipleStreams: noop,
     onSelectVillage: noop,
     onClearAll: noop,
-    onToggleMute: noop,
-    onSoloAudio: noop,
     onFocusStream: noop,
     onOpenSuggestChannel: noop,
     ...overrides,
@@ -230,23 +226,20 @@ describe('RosterDrawer feature parity', () => {
     expect(html).toContain('title="Yayından kaldır"');
   });
 
-  it('keeps the row quick controls (Solo / Sesli / Odak) for added streams only', () => {
+  it('keeps the row quick controls (Odak only) for added streams — sound controls removed', () => {
     const html = renderRoster();
     // The added (on-screen) row carries the quick-control strip...
-    expect(html).toContain('>Solo<');
-    expect(html).toContain('title="Sesi yalnızca buraya ver"');
-    expect(html).toContain('>Sessiz<'); // muted fixture state
-    expect(html).toContain('title="Sesi aç"');
     expect(html).toContain('>Odak<');
     expect(html).toContain('title="Tiyatro modunda ana ekrana al"');
     // ...exactly once: the offline row has no quick controls.
-    expect(html.match(/>Solo</g)).toHaveLength(1);
-
-    // State flips keep their labels/tooltips.
-    expect(renderRoster({ soloStreamId: 'k1' })).toContain('>Tek Ses<');
-    expect(renderRoster({ soloStreamId: 'k1' })).toContain('Tek Ses Aktif');
-    expect(renderRoster({ mutedStreams: new Set() })).toContain('>Sesli<');
-    expect(renderRoster({ mutedStreams: new Set() })).toContain('title="Sesi kapat"');
+    expect(html.match(/>Odak</g)).toHaveLength(1);
+    // Sound controls are gone for good (2026-12-09): the kick.cx embed
+    // parses no muted param at all and each embed owns its volume UI,
+    // so app-side mute/solo was fiction.
+    expect(html).not.toContain('>Solo<');
+    expect(html).not.toContain('Sessiz');
+    expect(html).not.toContain('Sesli');
+    // The focused state keeps its orange treatment.
     expect(renderRoster({ focusedStreamId: 'k1' })).toContain('bg-orange-500/20 text-orange-300');
   });
 
@@ -321,10 +314,10 @@ describe('RosterDrawer restyle discipline', () => {
 
   it('lifts the row quick controls to the tile-bar control size (§4.5)', () => {
     const html = renderRoster();
-    // Solo/Sesli/Odak were the tightest controls (py-0.5, text-[10px]); they
-    // lift to the StreamPlayer bar's py-1 sizing, and the ticket-3 type pass
-    // lifts the label off the 11px floor to text-xs.
-    expect(buttonTag(html, 'Sesi yalnızca buraya ver')).toContain(
+    // Odak is the sole quick control now (sound controls removed
+    // 2026-12-09); it rides the StreamPlayer bar's py-1 sizing, and the
+    // ticket-3 type pass lifts the label off the 11px floor to text-xs.
+    expect(buttonTag(html, 'Tiyatro modunda ana ekrana al')).toContain(
       'py-1 rounded text-xs font-semibold border'
     );
     expect(html).toContain('border-t border-line/60 flex items-center gap-2');

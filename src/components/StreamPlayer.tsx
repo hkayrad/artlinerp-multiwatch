@@ -19,11 +19,6 @@ interface StreamPlayerProps {
   isSingleStream?: boolean;
   slotNumber?: number;
   liveStatus?: LiveStatusInfo;
-  // State inputs only — the tile carries no sound controls (2026-12-08):
-  // isMuted drives the embeds' audio wiring, isSolo the solo ring. Mute/solo
-  // are toggled from the roster drawer and the keyboard shortcuts.
-  isMuted: boolean;
-  isSolo: boolean;
   onRemove: (id: string) => void;
   isFocused?: boolean;
   canFocus?: boolean;
@@ -69,8 +64,6 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
   isSingleStream = false,
   slotNumber,
   liveStatus,
-  isMuted,
-  isSolo,
   onRemove,
   isFocused = false,
   canFocus = false,
@@ -97,7 +90,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
   const parentDomain = getParentDomain();
   const isKick = stream.platform === 'kick';
 
-  // 1. Twitch: Official JS SDK for zero-refresh audio control
+  // 1. Twitch: Official JS SDK embed
   useEffect(() => {
     if (stream.platform !== 'twitch' || !videoWrapperRef.current) return;
 
@@ -120,7 +113,6 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
       const player = new window.Twitch.Player(videoWrapperRef.current, {
         channel: stream.channel,
         parent: [parentDomain],
-        muted: isMuted,
         autoplay: true,
         width: '100%',
         height: '100%',
@@ -142,35 +134,30 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
     };
   }, [stream.platform, stream.channel, parentDomain, reloadKey]);
 
-  // Live update Twitch mute state without reload
-  useEffect(() => {
-    if (stream.platform === 'twitch' && twitchPlayerRef.current) {
-      try {
-        twitchPlayerRef.current.setMuted(isMuted);
-      } catch {
-        // ignore
-      }
-    }
-  }, [isMuted, stream.platform]);
-
-  // 2. Kick: Query param update for mute state
+  // 2. Kick: plain embed URL. The kick.cx bundle parses no `muted`/`autoplay`
+  // param (verified from its source bundle 2026-12-09 — only
+  // reload/opentokick/pip/volume/fullscreen/quality/playpause), and it
+  // starts the video muted by its own choice; the app's sound controls
+  // were removed with it (each embed owns its volume UI). The trailing
+  // autoplay=true is inert (unparsed) but kept — harmless, and outside
+  // this removal's scope.
   const kickEmbedUrl = useMemo(() => {
     if (stream.platform !== 'kick') return '';
-    return `https://player.kick.cx/${encodeURIComponent(stream.channel)}?autoplay=true&muted=${isMuted ? 'true' : 'false'}`;
-  }, [stream.platform, stream.channel, reloadKey, isMuted]);
+    return `https://player.kick.cx/${encodeURIComponent(stream.channel)}?autoplay=true`;
+  }, [stream.platform, stream.channel, reloadKey]);
 
   // The kick.cx embed grabs focus on every load — its bundle sets
   // tabindex="0" on #player-container and calls focus() when framed, for
   // the player's own keyboard control. While the iframe holds focus, key
   // events go to the embed's document and never reach this app's window,
-  // so the input-guarded shortcuts (M, Shift+N, 1-9) go dead — and because
-  // a mute toggle reloads the iframe (URL param), every successful
-  // keyboard mute hands focus back to the embed and silences the next one
-  // (2026-12-09 bug report: "unmute does nothing"). The grab lands ~100ms
-  // after the load event, so after each load a bounded poll hands focus
-  // back to the app side. Clicking into the player still focuses the
-  // iframe (no load event → no guard), keeping the embed's keyboard
-  // control for users who deliberately enter it.
+  // so the input-guarded shortcuts (R, C, 1-9) go dead (2026-12-09 bug
+  // report: "unmute does nothing" — the M key never reached the handler;
+  // the sound controls it drove were removed the same day, the guard
+  // stays for the shortcuts that remain). The grab lands ~100ms after the
+  // load event, so after each load a bounded poll hands focus back to the
+  // app side. Clicking into the player still focuses the iframe (no load
+  // event → no guard), keeping the embed's keyboard control for users who
+  // deliberately enter it.
   useEffect(() => () => window.clearInterval(kickFocusGuardRef.current), []);
 
   const handleKickLoad = () => {
@@ -233,8 +220,6 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
                   ? 'ring-2 ring-orange-400 border-orange-400/70'
                   : isFocused
                   ? 'ring-2 ring-orange-500 border-orange-500/60'
-                  : isSolo
-                  ? 'ring-2 ring-orange-500 border-orange-500/60'
                   : 'border-line/80 hover:border-line-soft'
               }`
         } ${isDraggingSelf ? 'opacity-60 scale-[0.99]' : ''}`}
@@ -255,8 +240,9 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
             2026-12-08): the cross-origin embeds own the tile bottom (native
             control band, undetectable and unhideable cross-origin), so identity
             + live dot + platform chip live at the top instead. No sound
-            controls on the tile (2026-12-08): mute/solo live in the roster
-            drawer and the keyboard shortcuts. Absolute + z-20 keeps the bar
+            controls on the tile (2026-12-08), and none app-wide anymore
+            (2026-12-09): the kick.cx embed parses no muted param and each
+            embed owns its volume UI. Absolute + z-20 keeps the bar
             above the embed — never swallowed by it; DOM-first order keeps the
             bar's markup ahead of the video region for the pin separation
             logic. The container is pointer-transparent (clicks fall through
@@ -288,7 +274,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
             {typeof slotNumber === 'number' && (
               <span
                 className="hidden sm:inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded bg-raised text-[10px] font-bold text-slate-400 border border-line/80 shrink-0"
-                title={`Klavye kısayolu: ${slotNumber} (Odakla) · Shift+${slotNumber} (Solo)`}
+                title={`Klavye kısayolu: ${slotNumber} (Odakla)`}
               >
                 {slotNumber}
               </span>

@@ -9,9 +9,6 @@ import {
   Copy,
   Radio,
   RefreshCw,
-  Headphones,
-  Volume2,
-  VolumeX,
   Expand,
   MonitorPlay,
   Sparkles,
@@ -33,8 +30,6 @@ interface RosterDrawerProps {
   activeStreams: StreamItem[];
   statuses: Record<string, LiveStatusInfo>;
   isStatusLoading: boolean;
-  mutedStreams: Set<string>;
-  soloStreamId: string | null;
   focusedStreamId: string | null;
   onRefreshStatuses: () => void;
   onAddStream: (stream: Omit<StreamItem, 'id'>) => void;
@@ -42,8 +37,6 @@ interface RosterDrawerProps {
   onAddMultipleStreams: (streams: StreamItem[]) => void;
   onSelectVillage: (village: 'konoha' | 'suna' | 'all', mode?: VillagePresetMode) => void;
   onClearAll: () => void;
-  onToggleMute: (id: string) => void;
-  onSoloAudio: (id: string) => void;
   onFocusStream: (id: string, switchToTheatre?: boolean) => void;
   onOpenSuggestChannel: () => void;
 }
@@ -55,8 +48,6 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
   activeStreams,
   statuses,
   isStatusLoading,
-  mutedStreams,
-  soloStreamId,
   focusedStreamId,
   onRefreshStatuses,
   onAddStream,
@@ -64,8 +55,6 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
   onAddMultipleStreams,
   onSelectVillage,
   onClearAll,
-  onToggleMute,
-  onSoloAudio,
   onFocusStream,
   onOpenSuggestChannel,
 }) => {
@@ -446,8 +435,6 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
             const isLive = Boolean(status?.isLive);
             const isKonoha = stream.village === 'konoha';
             const isCustom = stream.village === 'diger';
-            const isMuted = activeId ? mutedStreams.has(activeId) : true;
-            const isSolo = activeId ? soloStreamId === activeId : false;
             const isFocused = activeId ? focusedStreamId === activeId : false;
 
             const handleToggleRow = () => {
@@ -571,40 +558,15 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
                   </p>
                 )}
 
-                {/* Quick Controls for Active Streams */}
+                {/* Quick Controls for Active Streams — Odak only since the
+                    sound controls were removed (2026-12-09): the kick.cx
+                    embed parses no muted param and each embed owns its
+                    volume UI, so app-side mute/solo was fiction. */}
                 {isAdded && activeId && (
                   <div
                     onClick={e => e.stopPropagation()}
                     className="mt-2 pt-1.5 pl-10 border-t border-line/60 flex items-center gap-2"
                   >
-                    <button
-                      type="button"
-                      onClick={() => onSoloAudio(activeId)}
-                      title={isSolo ? 'Tek Ses Aktif' : 'Sesi yalnızca buraya ver'}
-                      className={`flex items-center gap-1 px-2 py-1 rounded text-xs font-semibold border transition-colors ${
-                        isSolo
-                          ? 'bg-orange-500 text-slate-950 border-orange-400'
-                          : 'bg-surface hover:bg-line text-slate-300 border-line'
-                      }`}
-                    >
-                      <Headphones className="w-3 h-3" />
-                      <span>{isSolo ? 'Tek Ses' : 'Solo'}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => onToggleMute(activeId)}
-                      title={isMuted ? 'Sesi aç' : 'Sesi kapat'}
-                      className={`flex items-center gap-1 px-2 py-1 rounded text-xs font-semibold border transition-colors ${
-                        isMuted
-                          ? 'bg-rose-500/15 text-rose-300 border-rose-500/30 hover:bg-rose-500/25'
-                          : 'bg-surface hover:bg-line text-slate-300 border-line'
-                      }`}
-                    >
-                      {isMuted ? <VolumeX className="w-3 h-3" /> : <Volume2 className="w-3 h-3" />}
-                      <span>{isMuted ? 'Sessiz' : 'Sesli'}</span>
-                    </button>
-
                     <button
                       type="button"
                       onClick={() => onFocusStream(activeId, true)}

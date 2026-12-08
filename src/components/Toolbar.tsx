@@ -5,8 +5,6 @@ import {
   LayoutGrid,
   LayoutTemplate,
   Users,
-  Volume2,
-  VolumeX,
   ChevronDown,
   Trash2,
 } from 'lucide-react';
@@ -53,11 +51,8 @@ interface ToolbarProps {
   layoutMode: LayoutMode;
   isChatOpen: boolean;
   isRosterOpen: boolean;
-  isAllMuted: boolean;
   onSelectVillage: (village: 'konoha' | 'suna' | 'all', mode?: VillagePresetMode) => void;
   onChangeLayout: (layout: LayoutMode) => void;
-  onMuteAll: () => void;
-  onUnmuteAll: () => void;
   onToggleChat: () => void;
   onToggleRoster: () => void;
   onShareLink: () => void;
@@ -87,7 +82,7 @@ interface ToolbarProps {
  * Ticket 2 moved the workspace controls 1:1 out of Header (deleted with
  * this ticket): left zone = village presets (live-first chips with
  * live-count badges + the offline-inclusive load-all dropdown), right
- * zone = layout switcher, roster/chat toggles, mute-all/unmute-all,
+ * zone = layout switcher, roster/chat toggles,
  * share. LiveQuickSwitch moved to the roster panel top; clear-all also
  * has a rail-cluster entry now (2026-12-08 user request) while staying in
  * the roster header — same handler, same gate. The cluster staggers in on
@@ -106,11 +101,8 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   layoutMode,
   isChatOpen,
   isRosterOpen,
-  isAllMuted,
   onSelectVillage,
   onChangeLayout,
-  onMuteAll,
-  onUnmuteAll,
   onToggleChat,
   onToggleRoster,
   onShareLink,
@@ -358,24 +350,6 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             </button>
           </Tooltip>
         </div>
-
-        {/* Global Mute / Unmute */}
-        {streamCount > 0 && (
-          <Tooltip label={isAllMuted ? 'Tüm yayınların sesini aç (M)' : 'Tüm yayınları sustur (M)'}>
-            <button
-              type="button"
-              onClick={isAllMuted ? onUnmuteAll : onMuteAll}
-              aria-label={isAllMuted ? 'Tüm yayınların sesini aç' : 'Tüm yayınları sustur'}
-              className={`inline-flex items-center justify-center h-8 w-8 rounded-lg border transition-colors md:h-8 md:w-8 ${
-                isAllMuted
-                  ? 'bg-rose-500/15 border-rose-500/40 text-rose-300 hover:bg-rose-500/25'
-                  : 'bg-page border-line/80 text-slate-400 hover:text-rose-400 hover:border-rose-500/40'
-              }`}
-            >
-              {isAllMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-            </button>
-          </Tooltip>
-        )}
 
         {/* Roster Drawer Toggle */}
         <Tooltip label="Yayıncı kadrosunu aç / kapat">

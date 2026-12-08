@@ -23,7 +23,7 @@ import type { LiveStatusInfo } from '../services/streamStatus';
  * for the roster panel top (pinned by RosterDrawer.test.tsx) and clear-all
  * stays in the roster header (never in the §3.2 toolbar list). What SSR can
  * pin: every control renders with its contract labels/classes, the state
- * flips (mute semantics, 2x2 gate, toggle actives, badge visibility), the
+ * flips (2x2 gate, toggle actives, badge visibility), the
  * dual-orientation classes, and the no-remnant contract — the toolbar is the
  * workspace bar, not the old header (no LQS, no clear-all, no nav). The
  * stagger pins (2026-12-09) are there too — the index.css choreography
@@ -62,11 +62,8 @@ function renderToolbar(overrides: Partial<ToolbarTestProps> = {}) {
     layoutMode: 'auto',
     isChatOpen: false,
     isRosterOpen: false,
-    isAllMuted: false,
     onSelectVillage: noop,
     onChangeLayout: noop,
-    onMuteAll: noop,
-    onUnmuteAll: noop,
     onToggleChat: noop,
     onToggleRoster: noop,
     onShareLink: noop,
@@ -147,7 +144,7 @@ describe('Toolbar (multiwatch workspace bar)', () => {
     expect(html).not.toContain('disabled=""');
   });
 
-  it('keeps the drawer toggles, the single mute-all button and share', () => {
+  it('keeps the drawer toggles and share — sound controls removed', () => {
     const open = renderToolbar({ isChatOpen: true, isRosterOpen: true });
 
     // Both drawer toggles open: aria-expanded flips, active state is the
@@ -157,15 +154,11 @@ describe('Toolbar (multiwatch workspace bar)', () => {
       'bg-orange-600 text-white border-orange-500'
     );
 
-    // Mute-all: one button, semantics per isAllMuted; hidden with an empty
-    // screen. Share copy rides its URL-copy contract.
-    expect(buttonTag(renderToolbar({ isAllMuted: false }), 'Tüm yayınları sustur')).toContain(
-      'text-slate-400'
-    );
-    expect(buttonTag(renderToolbar({ isAllMuted: true }), 'Tüm yayınların sesini aç')).toContain(
-      'bg-rose-500/15 border-rose-500/40 text-rose-300'
-    );
-    expect(renderToolbar({ streams: [] })).not.toContain('Tüm yayınları sustur');
+    // Sound controls are gone for good (2026-12-09): no mute-all button in
+    // any state — the kick.cx embed parses no muted param and each embed
+    // owns its volume UI. Share copy rides its URL-copy contract.
+    expect(open).not.toContain('Tüm yayınları sustur');
+    expect(open).not.toContain('Tüm yayınların sesini aç');
     expect(open).toContain('Yayın düzeni URL bağlantısını kopyala');
 
     // Remove-all (2026-12-08): the rail cluster's entry to the roster
@@ -232,11 +225,12 @@ describe('Toolbar (multiwatch workspace bar)', () => {
     expect(html).toContain('md:hidden');
     expect(html).not.toContain('hidden xl:inline');
     expect(html).not.toContain('hidden lg:inline');
-    // Instant tooltips (2026-12-08): all 12 controls ride a ui/Tooltip
-    // wrapper (village x3, chevron, layout x3, mute-all, kadro, sohbet,
-    // share, remove-all) — CSS-hover display, delay-free — and no native
+    // Instant tooltips (2026-12-08): all 11 controls ride a ui/Tooltip
+    // wrapper (village x3, chevron, layout x3, kadro, sohbet, share,
+    // remove-all — mute-all was removed with the sound controls on
+    // 2026-12-09) — CSS-hover display, delay-free — and no native
     // `title` is left behind to stack an OS-delayed duplicate on top of it.
-    expect(html.split('<span class="relative inline-flex group">').length - 1).toBe(12);
+    expect(html.split('<span class="relative inline-flex group">').length - 1).toBe(11);
     expect(html).toContain('group-hover:block');
     expect(html).not.toContain('title="');
     // The load-all dropdown anchors below its trigger on mobile and to the

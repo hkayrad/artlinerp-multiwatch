@@ -172,14 +172,6 @@ export function useMultiwatch(rosterStreams: StreamItem[] = ALL_CONFIG_STREAMS) 
     }
   }, [layoutMode, streams.length]);
 
-  // Audio state
-  const [mutedStreams, setMutedStreams] = useState<Set<string>>(() => {
-    const initialMuted = new Set<string>();
-    streams.slice(1).forEach(s => initialMuted.add(s.id));
-    return initialMuted;
-  });
-  const [soloStreamId, setSoloStreamId] = useState<string | null>(() => streams[0]?.id || null);
-
   // Toast state — the auto-dismiss lifecycle now belongs to the single
   // <Toast> render site (§6.3, ticket #11), so every surface sharing this
   // state gets the same window. showToast just raises the toast.
@@ -298,29 +290,6 @@ export function useMultiwatch(rosterStreams: StreamItem[] = ALL_CONFIG_STREAMS) 
       );
       setLayoutModeState(safeLayout);
       setFocusedStreamId(state?.focusedStreamId ?? null);
-
-      setMutedStreams(prevMuted => {
-        const nextMuted = new Set<string>();
-        let hasUnmuted = false;
-        restoredStreams.forEach(s => {
-          const wasOpen = streamsRef.current.some(curr => curr.id === s.id);
-          if (wasOpen) {
-            if (prevMuted.has(s.id)) {
-              nextMuted.add(s.id);
-            } else {
-              hasUnmuted = true;
-            }
-          } else if (hasUnmuted) {
-            nextMuted.add(s.id);
-          } else {
-            hasUnmuted = true;
-          }
-        });
-        return nextMuted;
-      });
-      setSoloStreamId(prevSolo =>
-        prevSolo && restoredStreams.some(s => s.id === prevSolo) ? prevSolo : null
-      );
     };
 
     window.addEventListener('popstate', handlePopState);
@@ -361,10 +330,6 @@ export function useMultiwatch(rosterStreams: StreamItem[] = ALL_CONFIG_STREAMS) 
       setLayoutModeState(curr => (curr === '2x2' ? 'auto' : curr));
     }
 
-    const muted = new Set<string>();
-    newStreams.slice(1).forEach(s => muted.add(s.id));
-    setMutedStreams(muted);
-    setSoloStreamId(newStreams[0]?.id || null);
     setFocusedStreamId(newStreams[0]?.id || null);
 
     showToast(
@@ -374,7 +339,7 @@ export function useMultiwatch(rosterStreams: StreamItem[] = ALL_CONFIG_STREAMS) 
     );
   }, [rosterStreams, statuses, isStatusLoading, showToast]);
 
-  // Add single stream (deterministic ID matching config/URL hydration, functional mute update)
+  // Add single stream (deterministic ID matching config/URL hydration)
   const addStream = useCallback((item: Omit<StreamItem, 'id'>) => {
     hasUserInteractedRef.current = true;
     const channelLower = item.channel.toLowerCase();
@@ -404,15 +369,10 @@ export function useMultiwatch(rosterStreams: StreamItem[] = ALL_CONFIG_STREAMS) 
       setLayoutModeState(curr => (curr === '2x2' ? 'auto' : curr));
     }
 
-    // Mute newly added stream if there are already streams open so audio doesn't clash
-    if (current.length > 0) {
-      setMutedStreams(prev => {
-        const next = new Set(prev);
-        next.add(newId);
-        return next;
-      });
-    } else {
-      setSoloStreamId(newId);
+    // The first stream on screen takes focus. There is no app-side audio
+    // model (sound controls removed 2026-12-09): the kick.cx embed parses
+    // no muted param at all and each embed owns its own volume UI.
+    if (current.length === 0) {
       setFocusedStreamId(newId);
     }
 
@@ -428,10 +388,6 @@ export function useMultiwatch(rosterStreams: StreamItem[] = ALL_CONFIG_STREAMS) 
     if (items.length > 4) {
       setLayoutModeState(curr => (curr === '2x2' ? 'auto' : curr));
     }
-    const muted = new Set<string>();
-    items.slice(1).forEach(s => muted.add(s.id));
-    setMutedStreams(muted);
-    setSoloStreamId(items[0]?.id || null);
     setFocusedStreamId(items[0]?.id || null);
     setActiveVillage('custom');
     showToast(`${items.length} canlı yayın ekrana yüklendi`);
@@ -441,12 +397,6 @@ export function useMultiwatch(rosterStreams: StreamItem[] = ALL_CONFIG_STREAMS) 
   const removeStream = useCallback((id: string) => {
     hasUserInteractedRef.current = true;
     setStreams(prev => prev.filter(s => s.id !== id));
-    setMutedStreams(prev => {
-      const next = new Set(prev);
-      next.delete(id);
-      return next;
-    });
-    setSoloStreamId(prev => (prev === id ? null : prev));
     setFocusedStreamId(prev => (prev === id ? null : prev));
   }, []);
 
@@ -454,8 +404,6 @@ export function useMultiwatch(rosterStreams: StreamItem[] = ALL_CONFIG_STREAMS) 
   const clearAllStreams = useCallback(() => {
     hasUserInteractedRef.current = true;
     setStreams([]);
-    setMutedStreams(new Set());
-    setSoloStreamId(null);
     setFocusedStreamId(null);
     setActiveVillage('custom');
     showToast('Tüm yayınlar temizlendi', 'info');
@@ -489,54 +437,6 @@ export function useMultiwatch(rosterStreams: StreamItem[] = ALL_CONFIG_STREAMS) 
     setStreams(prev => swapStreamsById(prev, sourceId, targetId));
   }, []);
 
-  // Toggle single stream mute
-  const toggleMute = useCallback((id: string) => {
-    setMutedStreams(prev => {
-      const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
-      return next;
-    });
-    setSoloStreamId(null);
-  }, []);
-
-  // Solo audio
-  const soloAudio = useCallback((id: string) => {
-    if (soloStreamId === id) {
-      setSoloStreamId(null);
-      return;
-    }
-
-    setSoloStreamId(id);
-    const nextMuted = new Set<string>();
-    streams.forEach(s => {
-      if (s.id !== id) {
-        nextMuted.add(s.id);
-      }
-    });
-    setMutedStreams(nextMuted);
-    const target = streams.find(s => s.id === id);
-    showToast(`Ses yalnızca "${target?.name || 'seçili yayın'}" kanalına verildi`);
-  }, [soloStreamId, streams, showToast]);
-
-  // Mute all
-  const muteAll = useCallback(() => {
-    const allIds = new Set(streams.map(s => s.id));
-    setMutedStreams(allIds);
-    setSoloStreamId(null);
-    showToast('Tüm yayınların sesi kapatıldı');
-  }, [streams, showToast]);
-
-  // Unmute all
-  const unmuteAll = useCallback(() => {
-    setMutedStreams(new Set());
-    setSoloStreamId(null);
-    showToast('Tüm yayınların sesi açıldı');
-  }, [showToast]);
-
   // Share link
   const shareLink = useCallback(() => {
     const url = window.location.href;
@@ -554,10 +454,6 @@ export function useMultiwatch(rosterStreams: StreamItem[] = ALL_CONFIG_STREAMS) 
     return new Set(streams.map(s => s.channel.toLowerCase()));
   }, [streams]);
 
-  const isAllMuted = useMemo(() => {
-    return streams.length > 0 && streams.every(s => mutedStreams.has(s.id));
-  }, [streams, mutedStreams]);
-
   return {
     streams,
     statuses,
@@ -567,12 +463,9 @@ export function useMultiwatch(rosterStreams: StreamItem[] = ALL_CONFIG_STREAMS) 
     layoutMode,
     isChatOpen,
     isRosterOpen,
-    mutedStreams,
-    soloStreamId,
     focusedStreamId,
     toast,
     existingStreamChannels,
-    isAllMuted,
     chatWidth,
     chatHeight,
     setChatWidth,
@@ -590,10 +483,6 @@ export function useMultiwatch(rosterStreams: StreamItem[] = ALL_CONFIG_STREAMS) 
     addMultipleStreams,
     removeStream,
     clearAllStreams,
-    toggleMute,
-    soloAudio,
-    muteAll,
-    unmuteAll,
     shareLink,
   };
 }
