@@ -199,7 +199,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
             ? 'border-0 rounded-none shadow-none'
             : `border rounded-xl shadow-lg ${
                 isDropTarget
-                  ? 'ring-2 ring-sky-400 border-sky-400/70'
+                  ? 'ring-2 ring-orange-400 border-orange-400/70'
                   : isFocused
                   ? 'ring-2 ring-orange-500 border-orange-500/60'
                   : isSolo
@@ -425,8 +425,8 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
           )}
 
           {isDropTarget && (
-            <div className="absolute inset-0 bg-sky-500/15 backdrop-blur-[1px] flex items-center justify-center pointer-events-none">
-              <span className="px-3 py-1.5 rounded-full bg-page/90 border border-sky-400/70 text-sky-300 text-xs font-bold shadow-lg">
+            <div className="absolute inset-0 bg-orange-500/15 backdrop-blur-[1px] flex items-center justify-center pointer-events-none">
+              <span className="px-3 py-1.5 rounded-full bg-page/90 border border-orange-400/70 text-orange-300 text-xs font-bold shadow-lg">
                 Yer değiştirmek için bırakın
               </span>
             </div>
