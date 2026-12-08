@@ -55,8 +55,10 @@ export async function fetchChannelStatus(
 
   if (stream.platform === 'kick') {
     try {
+      // kick.com sends no CORS headers and rate-limits browser polling, so the
+      // fetch goes through the same-origin api/kick.php relay (same pattern as ozet).
       const response = await fetch(
-        `https://kick.com/api/v2/channels/${encodeURIComponent(channelLower)}`,
+        `/api/kick.php?channel=${encodeURIComponent(channelLower)}`,
         {
           headers: { Accept: 'application/json' },
         }

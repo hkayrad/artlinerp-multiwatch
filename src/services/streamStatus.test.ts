@@ -67,6 +67,19 @@ describe('streamStatus', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it('fetches Kick status through the same-origin relay, never kick.com directly', async () => {
+    // Regression: kick.com sends no CORS headers and rate-limits browser
+    // polling (429), so a direct cross-origin fetch breaks live status.
+    const fetchMock = vi.fn().mockResolvedValue({ ok: false });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await fetchChannelStatus(kickStream);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url] = fetchMock.mock.calls[0] as [string];
+    expect(url).toBe('/api/kick.php?channel=testkick');
+    expect(url).not.toContain('kick.com');
+  });
+
   it('returns offline safely when Kick fetch fails or returns non-ok', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }));
     const res = await fetchChannelStatus(kickStream);
