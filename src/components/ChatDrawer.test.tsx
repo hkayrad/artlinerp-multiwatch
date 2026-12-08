@@ -214,9 +214,11 @@ describe('ChatDrawer restyle discipline', () => {
 
   it('lifts the cramped controls to un-cramped hit targets (§4.5)', () => {
     const html = renderChat();
-    // Mode toggle pill: the px-2 py-1 cluster lifts to the roster pill size.
+    // Mode toggle pill: the px-2 py-1 cluster lifts to the roster pill size;
+    // the ticket-6 type pass lifts the label off the 11px floor exception to
+    // the comfortable text-xs (same move as the roster controls).
     expect(buttonTag(html, 'Çoklu sohbet moduna geç')).toContain(
-      'px-2.5 py-1.5 rounded-lg text-[11px]'
+      'px-2.5 py-1.5 rounded-lg text-xs'
     );
     // Channel tabs: py-1 lifts to py-1.5 like the village tabs.
     expect(buttonTag(html, 'aria-pressed="true"')).toContain(

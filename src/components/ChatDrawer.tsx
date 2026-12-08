@@ -158,7 +158,7 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
               title={chatMode === 'multi' ? 'Tekli sohbet moduna geç' : 'Çoklu sohbet moduna geç'}
               aria-label={chatMode === 'multi' ? 'Tekli sohbet moduna geç' : 'Çoklu sohbet moduna geç'}
               aria-pressed={chatMode === 'multi'}
-              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-colors ${
+              className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                 chatMode === 'multi'
                   ? 'bg-orange-500/20 text-orange-300 border border-orange-500/40 hover:bg-orange-500/30'
                   : 'text-slate-400 hover:text-slate-100 hover:bg-raised'
@@ -266,7 +266,7 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
                       stream.platform === 'kick' ? 'bg-kick' : 'bg-twitch'
                     }`}
                   />
-                  <span className="text-[11px] font-semibold text-slate-200 truncate">
+                  <span className="text-xs font-semibold text-slate-200 truncate">
                     {stream.name || stream.channel}
                   </span>
                 </div>
