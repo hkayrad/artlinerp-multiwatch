@@ -100,7 +100,8 @@ function buttonTag(html: string, needle: string) {
 
 describe('RosterDrawer on DrawerShell', () => {
   it('mounts the open drawer as a DrawerShell panel with enter animation and responsive width', () => {
-    const tag = panelTag(renderRoster());
+    const html = renderRoster();
+    const tag = panelTag(html);
 
     // The landmark label rides the primitive's ariaLabel prop.
     expect(tag).toContain('aria-label="Yayıncı Kadrosu"');
@@ -120,6 +121,9 @@ describe('RosterDrawer on DrawerShell', () => {
     // the panel transitions its own width with the house easing; the inline
     // width-0 gate is client-side and SSR-unobservable.
     expect(tag).toContain('md:transition-[width] md:duration-300');
+    // Inner layout wrapper (2026-12-09): content keeps its final width while
+    // the collapsing panel clips around it — rows never squish mid-animation.
+    expect(html).toContain('absolute inset-y-0 left-0 w-full md:w-auto');
   });
 
   it('renders nothing when closed — the mount/unmount lifecycle belongs to DrawerShell', () => {

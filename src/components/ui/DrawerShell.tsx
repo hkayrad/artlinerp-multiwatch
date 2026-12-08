@@ -23,13 +23,21 @@ interface DrawerShellProps {
  *
  * At md+ the panel is an in-flow flex child, so its width appearing or
  * vanishing used to reflow the tile grid in a single jump. Since 2026-12-09
- * the shell collapses/expands the panel's own width over 300ms with the house
- * easing (double-rAF gate on enter, inline width 0 on exit), so the streams
- * resize smoothly in step with the drawer; the md+ exit unmounts on the width
- * `transitionend` instead of the slide's `animationend`. Below md the overlay
- * lifecycle (slide keyframes, animationend unmount) is untouched. The global
+ * the shell collapses/expands the panel's own width over 300ms (double-rAF
+ * gate on enter, inline width 0 on exit), so the streams resize smoothly in
+ * step with the drawer; the md+ exit unmounts on the width `transitionend`
+ * instead of the slide's `animationend`. The width move uses a symmetric
+ * ease-in-out — the house expo-out curve spends half its distance in the
+ * first ~60ms, which read as a snap on a 300-400px move; the curve stays on
+ * the 16px slide/fade family. Below md the overlay lifecycle (slide
+ * keyframes, animationend unmount) is untouched. The global
  * prefers-reduced-motion kill switch (index.css) zeroes transition-duration,
  * so the collapse degrades to a snap there.
+ *
+ * The panel's width animation must not squish its content: children live in
+ * an inner wrapper that carries the same responsive width classes and is
+ * absolutely positioned, so the content stays laid out at its final width
+ * from the first frame while the panel clips around it (2026-12-09).
  */
 export const DrawerShell: React.FC<DrawerShellProps> = ({
   isOpen,
@@ -92,7 +100,7 @@ export const DrawerShell: React.FC<DrawerShellProps> = ({
       className={[
         'fixed inset-0 z-40 md:relative md:inset-auto md:z-auto w-full',
         'bg-surface flex flex-col shrink-0 select-none overflow-hidden',
-        'md:transition-[width] md:duration-300 md:ease-[cubic-bezier(0.16,1,0.3,1)]',
+        'md:transition-[width] md:duration-300 md:ease-in-out',
         isLeft ? 'border-r border-line/80' : 'border-l border-line/80',
         isClosing ? exitClass : enterClass,
         className,
@@ -121,7 +129,21 @@ export const DrawerShell: React.FC<DrawerShellProps> = ({
         setIsMounted(false);
       }}
     >
-      {children}
+      {/* Inner layout wrapper (2026-12-09): same responsive width classes as
+          the panel (which owns the in-flow space), absolutely positioned so
+          the content is laid out at its final width from the first frame and
+          the collapsing panel clips around it instead of squishing rows.
+          Full-width overlay below md, where the width classes are md-scoped. */}
+      <div
+        className={[
+          'absolute inset-y-0 left-0 w-full md:w-auto flex flex-col min-h-0',
+          className,
+        ]
+          .filter(Boolean)
+          .join(' ')}
+      >
+        {children}
+      </div>
     </aside>
   );
 };

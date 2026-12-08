@@ -76,7 +76,8 @@ function anchorTag(html: string, needle: string) {
 
 describe('ChatDrawer on DrawerShell', () => {
   it('mounts the open drawer as a DrawerShell panel with enter animation and responsive width', () => {
-    const tag = panelTag(renderChat());
+    const html = renderChat();
+    const tag = panelTag(html);
 
     // The landmark label rides the primitive's ariaLabel prop — the legacy
     // self-managed aside had none.
@@ -91,9 +92,12 @@ describe('ChatDrawer on DrawerShell', () => {
     expect(tag).toContain('animate-slide-in-right');
     expect(tag).toContain('bg-surface');
     expect(tag).toContain('border-l border-line/80');
-    // The md+ width (and the legacy min-h-0) ride the className prop.
+    // The md+ width (and the legacy min-h-0) ride the className prop — on the
+    // panel for in-flow space and, since 2026-12-09, on the inner layout
+    // wrapper so content never squishes mid-collapse.
     expect(tag).toContain('md:w-80 xl:w-96');
     expect(tag).toContain('min-h-0');
+    expect(html).toContain('absolute inset-y-0 left-0 w-full md:w-auto');
   });
 
   it('renders nothing when closed — the mount/unmount lifecycle belongs to DrawerShell', () => {
