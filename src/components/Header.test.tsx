@@ -16,9 +16,9 @@ import type { LiveStatusInfo } from '../services/streamStatus';
  * (`hidden lg:flex`) and the mobile menu (`lg:hidden`). Server-rendered
  * markup is the only observable surface without jsdom, so these tests pin
  * what it can show: route gating, the repaired labels, the single-sourced
- * controls, the brand button's dual-behavior titles, and the overflow
- * trigger on every route. The overflow panel's contents are pinned by
- * HeaderOverflowMenu.test.tsx.
+ * controls, the narrow-width reachability net, the brand button's
+ * dual-behavior titles, and the overflow trigger on every route. The
+ * overflow panel's contents are pinned by HeaderOverflowMenu.test.tsx.
  */
 
 type HeaderTestProps = ComponentProps<typeof Header>;
@@ -32,6 +32,14 @@ const oneStream: StreamItem = {
   platform: 'kick',
   village: 'konoha',
 };
+
+// Layout-switcher aria-labels (Header.tsx), asserted verbatim by several
+// tests — one definition each so a label change updates them all at once.
+const LAYOUT_LABELS = {
+  auto: 'Otomatik Izgara düzeni',
+  grid2x2: '2x2 Izgara düzeni',
+  theatre: 'Tiyatro düzeni',
+} as const;
 
 function renderHeader(overrides: Partial<HeaderTestProps> = {}) {
   const props: HeaderTestProps = {
@@ -81,8 +89,10 @@ describe('Header', () => {
     // Spec §3: multiwatch-only controls render on the multiwatch route only —
     // fanart must not show village presets, layout, audio, share or quick switch.
     expect(fanart).not.toContain('Konoha');
-    expect(fanart).not.toContain('aria-label="Otomatik Izgara düzeni"');
-    expect(fanart).not.toContain('Kadro');
+    expect(fanart).not.toContain(`aria-label="${LAYOUT_LABELS.auto}"`);
+    // Precise roster marker: bare 'Kadro' also occurs inside the overflow
+    // menu's 'Kadroya Kanal Öner' item, so it can't pin this control alone.
+    expect(fanart).not.toContain('Yayıncı kadrosunu aç / kapat');
     expect(fanart).not.toContain('Sohbeti');
     expect(fanart).not.toContain('Yayın düzeni URL bağlantısını');
     expect(fanart).not.toContain('Tüm yayınları sustur');
@@ -94,9 +104,9 @@ describe('Header', () => {
 
     expect(multiwatch).toContain('Konohagakure canlı POV yayınlarını aç'); // village presets
     expect(multiwatch).toContain('Sunagakure canlı POV yayınlarını aç');
-    expect(multiwatch).toContain('aria-label="Otomatik Izgara düzeni"');
-    expect(multiwatch).toContain('aria-label="2x2 Izgara düzeni"');
-    expect(multiwatch).toContain('aria-label="Tiyatro düzeni"');
+    expect(multiwatch).toContain(`aria-label="${LAYOUT_LABELS.auto}"`);
+    expect(multiwatch).toContain(`aria-label="${LAYOUT_LABELS.grid2x2}"`);
+    expect(multiwatch).toContain(`aria-label="${LAYOUT_LABELS.theatre}"`);
     expect(multiwatch).toContain('Tüm yayınları sustur'); // mute-all, streams > 0
     expect(multiwatch).toContain('Tüm yayınları ekrandan kaldır'); // clear-all
     expect(multiwatch).toContain('Kadro');
@@ -127,19 +137,37 @@ describe('Header', () => {
     expect(html).toContain('>5<'); // Tümü live count
   });
 
-  it('single-sources the layout switcher without viewport-only gating', () => {
+  it('single-sources the layout switcher and keeps controls reachable at narrow widths', () => {
     const html = renderHeader();
 
-    // One definition rendered at all widths. The old rule sets — desktop-only
-    // `hidden lg:flex` for layout and `hidden md:/sm:inline-flex` fallbacks
-    // into the mobile menu for mute/clear/share — are gone; the menu
-    // duplicates no longer exist, so each control renders once, everywhere.
+    // Single source: each layout control renders exactly once. The old
+    // duplication — desktop-only `hidden lg:flex` bar copy vs `lg:hidden`
+    // mobile-menu copy — is what this guards against; counting the rendered
+    // aria-labels pins "exactly once" without coupling to any one class
+    // string that could legitimately appear for unrelated reasons.
+    const occurrences = (needle: string) => html.split(needle).length - 1;
+    expect(occurrences(`aria-label="${LAYOUT_LABELS.auto}"`)).toBe(1);
+    expect(occurrences(`aria-label="${LAYOUT_LABELS.grid2x2}"`)).toBe(1);
+    expect(occurrences(`aria-label="${LAYOUT_LABELS.theatre}"`)).toBe(1);
+
+    // The old viewport-only rule sets stay gone: the desktop-only layout
+    // gate and the mute/clear/share fallbacks that used to live in the
+    // mobile menu. Each control renders once, everywhere, at every width.
     expect(html).not.toContain('hidden lg:flex');
     expect(html).not.toContain('hidden md:inline-flex');
     expect(html).not.toContain('hidden sm:inline-flex');
-    expect(html).toContain('aria-label="Otomatik Izgara düzeni"');
-    expect(html).toContain('aria-label="2x2 Izgara düzeni"');
-    expect(html).toContain('aria-label="Tiyatro düzeni"');
+
+    // Narrow-width contract (spec §2 "nothing broken at mobile widths"): the
+    // single-sourced bar's min-content (~800px+ at 360–414px) exceeds the
+    // viewport and body/App clip overflow, so the row must scroll instead —
+    // `overflow-x-auto` is the width-agnostic safety net. Zones must not
+    // collapse into it: `min-w-0` on the left zone shrank it to 0 while its
+    // shrink-0 children overlapped the other zones, making controls
+    // unreachable. (The dropdown panels escape the scroller by anchoring to
+    // <header>; see the comments in Header.tsx / LiveQuickSwitch.tsx /
+    // HeaderOverflowMenu.tsx.)
+    expect(html).toContain('overflow-x-auto');
+    expect(html).not.toContain('min-w-0');
   });
 
   it('mounts the overflow menu trigger on every route', () => {
