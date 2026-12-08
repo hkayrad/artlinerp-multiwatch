@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { ALL_CONFIG_STREAMS, StreamItem } from './config/siteConfig';
 import { fetchStreamers } from './services/streamerService';
 import { useMultiwatch } from './hooks/useMultiwatch';
@@ -61,6 +61,11 @@ export const App: React.FC = () => {
     unmuteAll,
     shareLink,
   } = useMultiwatch(rosterStreams);
+
+  // Stable close for the Toast lifecycle: the auto-dismiss effect keys on
+  // onClose identity, so App re-renders (status polling, drawer toggles)
+  // must not re-arm the window. setToast is a stable state setter.
+  const closeToast = useCallback(() => setToast(null), [setToast]);
 
   useEffect(() => {
     if (route !== 'multiwatch') return;
@@ -251,7 +256,7 @@ export const App: React.FC = () => {
       )}
 
       {/* Notifications */}
-      <Toast toast={toast} onClose={() => setToast(null)} />
+      <Toast toast={toast} onClose={closeToast} />
     </div>
   );
 };
