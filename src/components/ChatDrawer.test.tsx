@@ -139,9 +139,11 @@ describe('ChatDrawer feature parity', () => {
     expect(html).toContain('>Tekli<');
     expect(html).toContain('title="Şu an: Tekli — Çoklu sohbet moduna geç"');
     expect(html).toContain('aria-pressed="false"');
-    // Popout + close keep their labels.
-    expect(html).toContain('title="Sohbeti ayrı pencerede aç"');
-    expect(html).toContain('title="Sohbeti gizle (C)"');
+    // Popout + close keep their labels — friction pass C3 moves them from
+    // native titles to the rail's instant ui/Tooltip (the `>label<` needles
+    // pin the tooltip text; the aria-labels are unchanged).
+    expect(html).toContain('>Sohbeti ayrı pencerede aç<');
+    expect(html).toContain('>Sohbeti gizle (C)<');
   });
 
   it('hides the mode toggle with a single stream', () => {

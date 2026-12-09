@@ -22,6 +22,7 @@ import { VILLAGE_META } from '../utils/villageMeta';
 import { KonohaEmblem, SunaEmblem, AllVillagesEmblem, VillageEmblem } from './VillageEmblems';
 import { LiveQuickSwitch } from './LiveQuickSwitch';
 import { DrawerShell } from './ui/DrawerShell';
+import { Tooltip } from './ui/Tooltip';
 
 interface RosterDrawerProps {
   isOpen: boolean;
@@ -167,37 +168,45 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
           </span>
         </div>
 
+        {/* Friction pass C3 (finding #8): icon-only header controls ride
+            the instant ui/Tooltip instead of native titles. placement
+            "left" — the panel is overflow-hidden and these sit at its
+            right edge, so right placement would clip. aria-labels
+            (the accessible names) are unchanged. */}
         <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={onRefreshStatuses}
-            disabled={isStatusLoading}
-            title="Canlı yayın durumlarını yenile"
-            aria-label="Canlı yayın durumlarını yenile"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-raised transition-colors disabled:opacity-50"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isStatusLoading ? 'animate-spin' : ''}`} />
-          </button>
-          {activeStreams.length > 0 && (
+          <Tooltip placement="left" label="Canlı yayın durumlarını yenile">
             <button
               type="button"
-              onClick={onClearAll}
-              title="Ekrandaki tüm yayınları temizle"
-              aria-label="Ekrandaki tüm yayınları temizle"
-              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+              onClick={onRefreshStatuses}
+              disabled={isStatusLoading}
+              aria-label="Canlı yayın durumlarını yenile"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-raised transition-colors disabled:opacity-50"
             >
-              <Trash2 className="w-3.5 h-3.5" />
+              <RefreshCw className={`w-3.5 h-3.5 ${isStatusLoading ? 'animate-spin' : ''}`} />
             </button>
+          </Tooltip>
+          {activeStreams.length > 0 && (
+            <Tooltip placement="left" label="Ekrandaki tüm yayınları temizle">
+              <button
+                type="button"
+                onClick={onClearAll}
+                aria-label="Ekrandaki tüm yayınları temizle"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </Tooltip>
           )}
-          <button
-            type="button"
-            onClick={onClose}
-            title="Kadroyu kapat (Esc)"
-            aria-label="Kadroyu kapat"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-raised transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <Tooltip placement="left" label="Kadroyu kapat (Esc)">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Kadroyu kapat"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-raised transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </Tooltip>
         </div>
       </div>
 

@@ -3,6 +3,7 @@ import { X, MessageSquare, ExternalLink, ChevronLeft, ChevronRight, Layers } fro
 import { StreamItem } from '../config/siteConfig';
 import { getParentDomain } from '../utils/streamUtils';
 import { DrawerShell } from './ui/DrawerShell';
+import { Tooltip } from './ui/Tooltip';
 
 interface ChatDrawerProps {
   isOpen: boolean;
@@ -373,15 +374,21 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
             <MessageSquare className="w-4 h-4 text-orange-400" />
             <span>Canlı Sohbet</span>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            title="Sohbeti gizle (C)"
-            aria-label="Sohbeti gizle"
-            className="p-1.5 text-slate-400 hover:text-slate-100 rounded-lg hover:bg-raised transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          {/* Friction pass C3 (finding #8): icon-only controls ride the
+              instant ui/Tooltip instead of native titles. placement
+              "left" — the panel is overflow-hidden and these sit at its
+              right edge, so right placement would clip. aria-labels
+              (the accessible names) are unchanged. */}
+          <Tooltip placement="left" label="Sohbeti gizle (C)">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Sohbeti gizle"
+              className="p-1.5 text-slate-400 hover:text-slate-100 rounded-lg hover:bg-raised transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </Tooltip>
         </div>
         <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-slate-400 text-xs">
           <span>Sohbetini görüntülemek için en az bir yayın ekleyin.</span>
@@ -475,26 +482,28 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
             </button>
           )}
           {!isMulti && (
-            <a
-              href={getPopoutUrl(activeStreams[0])}
-              target="_blank"
-              rel="noopener noreferrer"
-              title="Sohbeti ayrı pencerede aç"
-              aria-label="Sohbeti ayrı pencerede aç"
-              className="p-1.5 text-slate-400 hover:text-slate-100 rounded-lg hover:bg-raised transition-colors"
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
+            <Tooltip placement="left" label="Sohbeti ayrı pencerede aç">
+              <a
+                href={getPopoutUrl(activeStreams[0])}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Sohbeti ayrı pencerede aç"
+                className="p-1.5 text-slate-400 hover:text-slate-100 rounded-lg hover:bg-raised transition-colors"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            </Tooltip>
           )}
-          <button
-            type="button"
-            onClick={onClose}
-            title="Sohbeti gizle (C)"
-            aria-label="Sohbeti gizle"
-            className="p-1.5 text-slate-400 hover:text-rose-400 rounded-lg hover:bg-raised transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <Tooltip placement="left" label="Sohbeti gizle (C)">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Sohbeti gizle"
+              className="p-1.5 text-slate-400 hover:text-rose-400 rounded-lg hover:bg-raised transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </Tooltip>
         </div>
       </div>
 
@@ -583,26 +592,30 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
                     {stream.name || stream.channel}
                   </span>
                 </div>
+                {/* Friction pass C3: icon-only pane controls ride the
+                    instant ui/Tooltip (placement "left" — panel edge). */}
                 <div className="flex items-center gap-1 shrink-0">
-                  <a
-                    href={getPopoutUrl(stream)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title="Sohbeti ayrı pencerede aç"
-                    aria-label={`${stream.name || stream.channel} sohbetini ayrı pencerede aç`}
-                    className="p-1.5 text-slate-400 hover:text-slate-100 rounded hover:bg-raised transition-colors"
-                  >
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => handleTabClick(stream.id)}
-                    title="Bu sohbeti kapat"
-                    aria-label={`${stream.name || stream.channel} sohbetini kapat`}
-                    className="p-1.5 text-slate-400 hover:text-rose-400 rounded hover:bg-raised transition-colors"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
+                  <Tooltip placement="left" label="Sohbeti ayrı pencerede aç">
+                    <a
+                      href={getPopoutUrl(stream)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${stream.name || stream.channel} sohbetini ayrı pencerede aç`}
+                      className="p-1.5 text-slate-400 hover:text-slate-100 rounded hover:bg-raised transition-colors"
+                    >
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </Tooltip>
+                  <Tooltip placement="left" label="Bu sohbeti kapat">
+                    <button
+                      type="button"
+                      onClick={() => handleTabClick(stream.id)}
+                      aria-label={`${stream.name || stream.channel} sohbetini kapat`}
+                      className="p-1.5 text-slate-400 hover:text-rose-400 rounded hover:bg-raised transition-colors"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </Tooltip>
                 </div>
               </div>
             )}

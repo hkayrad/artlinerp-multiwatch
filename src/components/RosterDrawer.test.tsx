@@ -140,8 +140,13 @@ describe('RosterDrawer feature parity', () => {
     expect(html).toContain('>Kadro<');
     expect(html).toContain('>1 açık<');
     expect(html).toContain('aria-label="Canlı yayın durumlarını yenile"');
-    expect(html).toContain('title="Ekrandaki tüm yayınları temizle"'); // activeStreams > 0
-    expect(html).toContain('title="Kadroyu kapat (Esc)"');
+    // Friction pass C3: the header's icon-only controls ride the rail's
+    // instant ui/Tooltip instead of native titles — the `>label<` needles
+    // pin the tooltip text (aria-labels unchanged; the refresh label also
+    // rides its aria above). activeStreams > 0 for the trash.
+    expect(html).toContain('>Canlı yayın durumlarını yenile<');
+    expect(html).toContain('>Ekrandaki tüm yayınları temizle<');
+    expect(html).toContain('>Kadroyu kapat (Esc)<');
     expect(html).toContain('aria-label="Kadroyu kapat"');
 
     // Refresh spins while statuses load; clear-all hides with an empty screen.

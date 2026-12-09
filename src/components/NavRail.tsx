@@ -79,41 +79,46 @@ export const NavRail: React.FC<NavRailProps> = ({
           request ("2 square, normal size icons ... not one small icon") —
           column in the md+ rail, row in the mobile bar; navigates to
           multiwatch. Replaces the shrunken 20/16 stack. */}
-      <button
-        type="button"
-        onClick={() => onNavigateRoute('multiwatch')}
-        title={`${siteConfig.serverName} — Yayınlara dön`}
-        aria-label={siteConfig.serverName}
-        className="shrink-0 flex items-center justify-center rounded-lg p-1 hover:bg-raised transition-colors duration-150"
-      >
-        <span className="flex flex-row md:flex-col items-center gap-1">
-          <img
-            src={siteConfig.serverLogo}
-            alt={siteConfig.serverName}
-            width={40}
-            height={40}
-            decoding="async"
-            className="h-10 w-10 object-contain rounded-md"
-            onError={(e) => {
-              (e.target as HTMLElement).style.display = 'none';
-            }}
-          />
-          <span aria-hidden="true" className="text-xs leading-none text-slate-500">
-            ×
+      {/* Friction pass C3 (finding #8): the brand is icon-only, so its
+          label rides the rail's instant ui/Tooltip like every other rail
+          control — the native title's OS delay is gone. The aria-label
+          (the accessible name) is unchanged. */}
+      <Tooltip label={`${siteConfig.serverName} — Yayınlara dön`}>
+        <button
+          type="button"
+          onClick={() => onNavigateRoute('multiwatch')}
+          aria-label={siteConfig.serverName}
+          className="shrink-0 flex items-center justify-center rounded-lg p-1 hover:bg-raised transition-colors duration-150"
+        >
+          <span className="flex flex-row md:flex-col items-center gap-1">
+            <img
+              src={siteConfig.serverLogo}
+              alt={siteConfig.serverName}
+              width={40}
+              height={40}
+              decoding="async"
+              className="h-10 w-10 object-contain rounded-md"
+              onError={(e) => {
+                (e.target as HTMLElement).style.display = 'none';
+              }}
+            />
+            <span aria-hidden="true" className="text-xs leading-none text-slate-500">
+              ×
+            </span>
+            <img
+              src={siteConfig.creatorLogo}
+              alt={siteConfig.creatorName}
+              width={40}
+              height={40}
+              decoding="async"
+              className="h-10 w-10 object-contain rounded-md"
+              onError={(e) => {
+                (e.target as HTMLElement).style.display = 'none';
+              }}
+            />
           </span>
-          <img
-            src={siteConfig.creatorLogo}
-            alt={siteConfig.creatorName}
-            width={40}
-            height={40}
-            decoding="async"
-            className="h-10 w-10 object-contain rounded-md"
-            onError={(e) => {
-              (e.target as HTMLElement).style.display = 'none';
-            }}
-          />
-        </span>
-      </button>
+        </button>
+      </Tooltip>
 
       {/* Server status (feat/server-status): one chip per village with live
           ozet data — village-tinted chip, green/red open-state dot, mono

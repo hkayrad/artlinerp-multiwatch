@@ -50,9 +50,10 @@ describe('NavRail', () => {
 
     // Brand = lockup button → multiwatch (spec §3.1, 2026-12-08): two equal
     // square marks at the rail's normal button scale with an × between —
-    // not one shrunken stack; the title is the markup-observable half of
-    // the navigation contract.
-    expect(html).toContain(`title="${siteConfig.serverName} — Yayınlara dön"`);
+    // not one shrunken stack; the label is the markup-observable half of
+    // the navigation contract (friction pass C3: the native title joined
+    // the rail's instant ui/Tooltip pattern).
+    expect(html).toContain(`${siteConfig.serverName} — Yayınlara dön`);
     expect(html).toContain(`src="${siteConfig.serverLogo}"`);
     expect(html).toContain(`alt="${siteConfig.serverName}"`);
     expect(html).toContain(`src="${siteConfig.creatorLogo}"`);
@@ -82,12 +83,14 @@ describe('NavRail', () => {
     // 40×40 hit area, icon buttons.
     const yayinlar = buttonTag(html, 'aria-label="Yayınlar — Kadro');
     expect(yayinlar).toContain('h-10 w-10');
-    // Instant ui/Tooltip on both page links plus the overflow trigger
-    // (RailOverflowMenu renders its own wrapper) — three wrappers total —
-    // and no native title left on the routes (2026-12-08).
-    expect(html.split('<span class="relative inline-flex group">').length - 1).toBe(3);
+    // Instant ui/Tooltip on the brand (friction pass C3), both page links
+    // plus the overflow trigger (RailOverflowMenu renders its own wrapper)
+    // — four wrappers total — and no native title left on the routes
+    // (2026-12-08) or the brand (C3).
+    expect(html.split('<span class="relative inline-flex group">').length - 1).toBe(4);
     expect(html).not.toContain('title="Yayınlar"');
     expect(html).not.toContain('title="Fanart"');
+    expect(html).not.toContain(`title="${siteConfig.serverName}`);
   });
 
   it('tints the active route orange-family and leaves the other muted', () => {
