@@ -133,9 +133,11 @@ describe('ChatDrawer feature parity', () => {
     expect(html).toContain('>Canlı Sohbet<');
     // Single mode: the meta chip shows the active stream's platform.
     expect(html).toContain('>twitch<');
-    // Mode toggle (streams > 1): aria-pressed reflects the single mode.
+    // Mode toggle (streams > 1): aria-pressed reflects the single mode. The
+    // tooltip/aria states the CURRENT mode and the action together (friction
+    // pass A2) — the visible label alone contradicted the action before.
     expect(html).toContain('>Tekli<');
-    expect(html).toContain('title="Çoklu sohbet moduna geç"');
+    expect(html).toContain('title="Şu an: Tekli — Çoklu sohbet moduna geç"');
     expect(html).toContain('aria-pressed="false"');
     // Popout + close keep their labels.
     expect(html).toContain('title="Sohbeti ayrı pencerede aç"');

@@ -259,7 +259,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             >
               <span className="flex items-center gap-2">
                 <KonohaEmblem className={`w-3.5 h-3.5 ${VILLAGE_META.konoha.accentTextClass}`} />
-                {VILLAGE_META.konoha.label} ({VILLAGE_META.all.label})
+                {VILLAGE_META.konoha.label}
               </span>
               <span className="font-mono text-[11px] text-slate-400">
                 {konohaStreams.length}
@@ -275,7 +275,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             >
               <span className="flex items-center gap-2">
                 <SunaEmblem className={`w-3.5 h-3.5 ${VILLAGE_META.suna.accentTextClass}`} />
-                {VILLAGE_META.suna.label} ({VILLAGE_META.all.label})
+                {VILLAGE_META.suna.label}
               </span>
               <span className="font-mono text-[11px] text-slate-400">
                 {sunaStreams.length}
@@ -291,7 +291,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             >
               <span className="flex items-center gap-2">
                 <AllVillagesEmblem className="w-3.5 h-3.5 text-orange-400" />
-                Tüm Köyler ({VILLAGE_META.all.label})
+                Tüm Köyler
               </span>
               <span className="font-mono text-[11px] text-slate-400">
                 {allConfigStreams.length}
@@ -352,12 +352,12 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         </div>
 
         {/* Roster Drawer Toggle */}
-        <Tooltip label="Yayıncı kadrosunu aç / kapat">
+        <Tooltip label="Yayıncı kadrosunu aç / kapat (R)">
           <button
             type="button"
             onClick={onToggleRoster}
             aria-expanded={isRosterOpen}
-            aria-label="Yayıncı kadrosunu aç / kapat"
+            aria-label="Yayıncı kadrosunu aç / kapat (R)"
             className={`flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold border transition-colors md:relative md:h-8 md:w-8 md:justify-center md:px-0 md:gap-0 ${
               isRosterOpen
                 ? 'bg-orange-600 text-white border-orange-500'

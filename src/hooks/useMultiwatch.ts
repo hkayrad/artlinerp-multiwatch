@@ -318,7 +318,10 @@ export function useMultiwatch(rosterStreams: StreamItem[] = ALL_CONFIG_STREAMS) 
       if (isStatusLoading) {
         showToast('Canlı yayın durumları kontrol ediliyor, lütfen bekleyin.', 'info');
       } else {
-        showToast(`${villageLabel} için şu anda canlı yayın yok. Menüden "Tüm Kayıtlılar"ı açabilirsiniz.`, 'info');
+        showToast(
+          `${villageLabel} için şu anda canlı yayın yok. Hepsini yüklemek için köy seçicideki "Çevrimdışı Dahil Tümünü Yükle" menüsünü kullanabilirsiniz.`,
+          'info'
+        );
       }
       return;
     }

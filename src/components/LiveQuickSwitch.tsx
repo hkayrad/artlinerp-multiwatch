@@ -256,7 +256,7 @@ export const LiveQuickSwitch: React.FC<LiveQuickSwitchProps> = ({
 
           {/* Popover Footer */}
           <div className="px-3 py-2 border-t border-line/80 bg-page/60 flex items-center justify-between text-[11px] text-slate-400">
-            <span>{activeStreams.length} yayın aktif</span>
+            <span>{activeStreams.length} açık</span>
             {onOpenRoster && (
               <button
                 type="button"

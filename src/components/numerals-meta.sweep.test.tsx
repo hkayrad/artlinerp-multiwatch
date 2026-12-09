@@ -158,7 +158,9 @@ describe('§4.2 numerals/meta mono scoping', () => {
   it('keeps the roster row handle and viewer count on the mono face', () => {
     const html = renderRoster();
     expect(html).toContain('<span class="font-mono truncate">@hokage</span>');
-    expect(html).toContain('<span class="font-mono text-[10px] text-slate-300 shrink-0">• 1.234</span>');
+    // Friction pass A5 adds the "İzleyici" label to the viewer count; the
+    // §4.2 mono scoping this pin guards is unchanged (title rides alongside).
+    expect(html).toContain('<span title="İzleyici" class="font-mono text-[10px] text-slate-300 shrink-0">• 1.234</span>');
   });
 
   it('guards the LiveQuickSwitch trigger count chip (open-panel rows are state-gated)', () => {

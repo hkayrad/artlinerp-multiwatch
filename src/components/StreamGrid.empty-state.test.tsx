@@ -85,8 +85,10 @@ describe('StreamGrid empty-state showcase', () => {
   it('falls back to the offline panel with all-member counts, or the loading notice', () => {
     const offline = renderGrid();
     expect(offline).toContain('Şu Anda Aktif Canlı Yayın Bulunmuyor');
-    expect(offline).toContain('Konoha Tümü (2)');
-    expect(offline).toContain('Suna Tümü (1)');
+    // Offline-inclusive fallback reads "çevrimdışı dahil", not the juxtaposed
+    // "Konoha Tümü" (friction pass A4 — two nouns side by side read as a bug).
+    expect(offline).toContain('Konoha — çevrimdışı dahil (2)');
+    expect(offline).toContain('Suna — çevrimdışı dahil (1)');
 
     const loading = renderGrid({ isStatusLoading: true });
     expect(loading).toContain('Yayıncı Durumları Kontrol Ediliyor...');

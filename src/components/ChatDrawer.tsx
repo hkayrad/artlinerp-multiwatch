@@ -448,8 +448,8 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
             <button
               type="button"
               onClick={handleToggleMode}
-              title={chatMode === 'multi' ? 'Tekli sohbet moduna geç' : 'Çoklu sohbet moduna geç'}
-              aria-label={chatMode === 'multi' ? 'Tekli sohbet moduna geç' : 'Çoklu sohbet moduna geç'}
+              title={chatMode === 'multi' ? 'Şu an: Çoklu — Tekli sohbet moduna geç' : 'Şu an: Tekli — Çoklu sohbet moduna geç'}
+              aria-label={chatMode === 'multi' ? 'Şu an: Çoklu — Tekli sohbet moduna geç' : 'Şu an: Tekli — Çoklu sohbet moduna geç'}
               aria-pressed={chatMode === 'multi'}
               className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                 chatMode === 'multi'

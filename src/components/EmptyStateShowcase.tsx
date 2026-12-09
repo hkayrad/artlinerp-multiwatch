@@ -295,7 +295,7 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
                 <span>
                   {konohaLiveCount > 0
                     ? `${VILLAGE_META.konoha.label} Canlı (${konohaLiveCount})`
-                    : `${VILLAGE_META.konoha.label} ${VILLAGE_META.all.label} (${konohaStreams.length})`}
+                    : `${VILLAGE_META.konoha.label} — çevrimdışı dahil (${konohaStreams.length})`}
                 </span>
               </button>
 
@@ -308,7 +308,7 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
                 <span>
                   {sunaLiveCount > 0
                     ? `${VILLAGE_META.suna.label} Canlı (${sunaLiveCount})`
-                    : `${VILLAGE_META.suna.label} ${VILLAGE_META.all.label} (${sunaStreams.length})`}
+                    : `${VILLAGE_META.suna.label} — çevrimdışı dahil (${sunaStreams.length})`}
                 </span>
               </button>
             </div>
