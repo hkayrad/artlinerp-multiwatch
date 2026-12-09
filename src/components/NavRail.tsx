@@ -54,7 +54,8 @@ const ROUTES: { route: AppRoute; label: string; Icon: React.FC<{ className?: str
  * route is already active: clicking it there toggles the kadro sidebar
  * instead of re-navigating (2026-12-08 user request, toggle semantics
  * confirmed same day, matching the R shortcut and the toolbar toggle); from
- * other routes it navigates as usual.
+ * other routes it navigates as usual. While active, its tooltip/aria-label
+ * states the dual role (friction pass C1, finding #3).
  * The overflow cluster is `RailOverflowMenu` (repurposed from the old header
  * menu); its open state lives here.
  */
@@ -151,8 +152,15 @@ export const NavRail: React.FC<NavRailProps> = ({
       {/* Routes */}
       {ROUTES.map(({ route, label, Icon }) => {
         const isActive = activeRoute === route;
+        // Friction pass C1 (finding #3): while multiwatch is active this
+        // button toggles the roster instead of navigating (settled
+        // 2026-12-08, spec §3.1) — the label states the dual role so the
+        // silent role-switch stops being silent. Label-only; the click
+        // behavior below is unchanged.
+        const routeLabel =
+          isActive && route === 'multiwatch' ? `${label} — Kadro'yu aç/kapat` : label;
         return (
-          <Tooltip key={route} label={label}>
+          <Tooltip key={route} label={routeLabel}>
             <button
               type="button"
               onClick={() => {
@@ -164,7 +172,7 @@ export const NavRail: React.FC<NavRailProps> = ({
                 }
                 onNavigateRoute(route);
               }}
-              aria-label={label}
+              aria-label={routeLabel}
               className={`h-10 w-10 shrink-0 flex items-center justify-center rounded-lg transition-colors duration-150 ${
                 isActive
                   ? 'bg-orange-500/15 text-orange-400'

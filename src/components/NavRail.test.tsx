@@ -19,7 +19,8 @@ import { siteConfig } from '../config/siteConfig';
  * popover's contents are pinned by RailOverflowMenu.test.tsx. The TV icon's
  * active-route secondary action (toggle the kadro sidebar instead of
  * re-navigating) is a runtime click contract — no DOM test env exists in
- * this repo, so it is verified in the browser, not pinned here.
+ * this repo, so it is verified in the browser; friction pass C1 pins its
+ * contextual label (the DOM-observable half of the contract).
  */
 
 type RailProps = ComponentProps<typeof NavRail>;
@@ -69,10 +70,17 @@ describe('NavRail', () => {
   it('renders both route buttons with instant tooltip labels', () => {
     const html = renderRail();
 
-    expect(html).toContain('aria-label="Yayınlar"');
+    // Friction pass C1 (finding #3): the default render is the multiwatch
+    // route, where the TV button toggles the kadro instead of navigating —
+    // the label states the dual role (SSR escapes the apostrophe to &#x27;).
+    expect(html).toContain('aria-label="Yayınlar — Kadro&#x27;yu aç/kapat"');
     expect(html).toContain('aria-label="Fanart"');
+    // Off-route the label stays plain — the dual-role phrasing is
+    // multiwatch-active-only.
+    const fanart = renderRail({ activeRoute: 'fanart' });
+    expect(fanart).toContain('aria-label="Yayınlar"');
     // 40×40 hit area, icon buttons.
-    const yayinlar = buttonTag(html, 'aria-label="Yayınlar"');
+    const yayinlar = buttonTag(html, 'aria-label="Yayınlar — Kadro');
     expect(yayinlar).toContain('h-10 w-10');
     // Instant ui/Tooltip on both page links plus the overflow trigger
     // (RailOverflowMenu renders its own wrapper) — three wrappers total —
@@ -84,7 +92,7 @@ describe('NavRail', () => {
 
   it('tints the active route orange-family and leaves the other muted', () => {
     const multiwatch = renderRail({ activeRoute: 'multiwatch' });
-    const activeYayinlar = buttonTag(multiwatch, 'aria-label="Yayınlar"');
+    const activeYayinlar = buttonTag(multiwatch, 'aria-label="Yayınlar — Kadro');
     expect(activeYayinlar).toContain('bg-orange-500/15 text-orange-400');
     const inactiveFanart = buttonTag(multiwatch, 'aria-label="Fanart"');
     expect(inactiveFanart).not.toContain('bg-orange-500/15');
@@ -176,7 +184,7 @@ describe('NavRail', () => {
     // buttons — below the brand lockup, above the routes.
     const brandIdx = html.indexOf(siteConfig.serverName);
     const chipIdx = html.indexOf('Konoha —');
-    const routesIdx = html.indexOf('aria-label="Yayınlar"');
+    const routesIdx = html.indexOf('aria-label="Yayınlar — Kadro');
     expect(chipIdx).toBeGreaterThan(brandIdx);
     expect(chipIdx).toBeLessThan(routesIdx);
   });
