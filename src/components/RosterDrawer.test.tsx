@@ -226,6 +226,19 @@ describe('RosterDrawer feature parity', () => {
     expect(html).toContain('title="Yayından kaldır"');
   });
 
+  it('makes the labeled pill the sole add/remove target — the row body is inert', () => {
+    // Friction pass C2 (finding #4): the whole row used to be an unmarked
+    // add/remove toggle (role="button" + row onClick/keyboard) — a stray
+    // click on the row body, including the live-title preview users
+    // naturally click, removed a stream. The pill is now the sole target;
+    // the row is inert (cursor-default, no role, no tab stop). Keyboard
+    // users keep both paths through the pill button itself.
+    const html = renderRoster();
+    expect(html).not.toContain('role="button"');
+    expect(html).not.toContain('tabindex="0"');
+    expect(html).toContain('cursor-default');
+  });
+
   it('keeps the row quick controls (Odak only) for added streams — sound controls removed', () => {
     const html = renderRoster();
     // The added (on-screen) row carries the quick-control strip...

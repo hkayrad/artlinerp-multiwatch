@@ -399,9 +399,18 @@ export function useMultiwatch(rosterStreams: StreamItem[] = ALL_CONFIG_STREAMS) 
   // Remove stream
   const removeStream = useCallback((id: string) => {
     hasUserInteractedRef.current = true;
+    // Friction pass C2 (finding #4): removal was the one screen mutation
+    // without a toast (add/load/clear all raise one) — and with the row's
+    // stray-click removal gone, the labeled "Kaldır" pill is the only
+    // removal path. Mirrors the add toast's shape; streamsRef is
+    // render-synced, so the lookup is current.
+    const removed = streamsRef.current.find(s => s.id === id);
     setStreams(prev => prev.filter(s => s.id !== id));
     setFocusedStreamId(prev => (prev === id ? null : prev));
-  }, []);
+    if (removed) {
+      showToast(`"${removed.name}" yayından kaldırıldı`);
+    }
+  }, [showToast]);
 
   // Clear all streams
   const clearAllStreams = useCallback(() => {

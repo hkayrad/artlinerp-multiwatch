@@ -437,33 +437,25 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
             const isCustom = stream.village === 'diger';
             const isFocused = activeId ? focusedStreamId === activeId : false;
 
-            const handleToggleRow = () => {
-              if (isAdded && activeId) {
-                onRemoveStream(activeId);
-              } else {
-                onAddStream({
-                  name: stream.name,
-                  channel: stream.channel,
-                  platform: stream.platform,
-                  village: stream.village,
-                  roleTag: stream.roleTag,
-                });
-              }
+            // Friction pass C2 (finding #4): the row is no longer an
+            // add/remove toggle — the labeled pill is the sole target (a
+            // stray row click used to remove a stream). The pill renders
+            // "Ekle" only for non-added streams, so this handler is add-only
+            // now; the old remove branch died with the row-level click.
+            const handleAddRow = () => {
+              onAddStream({
+                name: stream.name,
+                channel: stream.channel,
+                platform: stream.platform,
+                village: stream.village,
+                roleTag: stream.roleTag,
+              });
             };
 
             return (
               <div
                 key={stream.id}
-                onClick={handleToggleRow}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    handleToggleRow();
-                  }
-                }}
-                className={`group px-2.5 py-2 rounded-lg border transition-colors cursor-pointer ${
+                className={`group px-2.5 py-2 rounded-lg border transition-colors cursor-default ${
                   isAdded
                     ? 'bg-raised/80 border-orange-500/50 hover:border-orange-400'
                     : isLive
@@ -527,7 +519,7 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
                   </div>
 
                   {/* Right Action Pill */}
-                  <div className="shrink-0" onClick={e => e.stopPropagation()}>
+                  <div className="shrink-0">
                     {isAdded && activeId ? (
                       <button
                         type="button"
@@ -543,7 +535,7 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
                     ) : (
                       <button
                         type="button"
-                        onClick={handleToggleRow}
+                        onClick={handleAddRow}
                         className="flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-semibold bg-orange-600 hover:bg-orange-500 text-white transition-colors"
                         title="Yayına ekle"
                       >
@@ -566,10 +558,7 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
                     embed parses no muted param and each embed owns its
                     volume UI, so app-side mute/solo was fiction. */}
                 {isAdded && activeId && (
-                  <div
-                    onClick={e => e.stopPropagation()}
-                    className="mt-2 pt-1.5 pl-10 border-t border-line/60 flex items-center gap-2"
-                  >
+                  <div className="mt-2 pt-1.5 pl-10 border-t border-line/60 flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => onFocusStream(activeId, true)}
