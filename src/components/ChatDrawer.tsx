@@ -299,8 +299,16 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
         onPointerUp={handleResizeEnd}
         onPointerCancel={handleResizeEnd}
         onKeyDown={handleResizeKey('width')}
-        className="hidden md:block absolute inset-y-0 left-0 w-1.5 z-10 cursor-col-resize touch-none hover:bg-orange-400/30"
-      />
+        className="hidden md:block absolute inset-y-0 left-0 w-1.5 z-10 cursor-col-resize touch-none hover:bg-orange-400/30 group"
+      >
+        {/* Friction pass B3 (finding #11): persistent low-opacity grip so the
+            edge reads as resizable at rest — the 6px strip used to paint only
+            on hover. Purely visual; all resize mechanics unchanged. */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-0.5 h-3 rounded-full bg-slate-400/20 group-hover:bg-orange-400/60 transition-colors"
+        />
+      </div>
       {/* Height: bottom-edge separator; the panel docks top with a gap below. */}
       <div
         role="separator"
@@ -313,8 +321,13 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
         onPointerUp={handleResizeEnd}
         onPointerCancel={handleResizeEnd}
         onKeyDown={handleResizeKey('height')}
-        className="hidden md:block absolute bottom-0 inset-x-0 h-1.5 z-10 cursor-row-resize touch-none hover:bg-orange-400/30"
-      />
+        className="hidden md:block absolute bottom-0 inset-x-0 h-1.5 z-10 cursor-row-resize touch-none hover:bg-orange-400/30 group"
+      >
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-3 h-0.5 rounded-full bg-slate-400/20 group-hover:bg-orange-400/60 transition-colors"
+        />
+      </div>
     </>
   );
 
@@ -616,8 +629,13 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
                 onPointerUp={handleResizeEnd}
                 onPointerCancel={handleResizeEnd}
                 onKeyDown={handlePaneResizeKey(stream.id, neighborId)}
-                className="hidden md:block absolute bottom-0 inset-x-0 h-1.5 z-10 cursor-row-resize touch-none hover:bg-orange-400/30"
-              />
+                className="hidden md:block absolute bottom-0 inset-x-0 h-1.5 z-10 cursor-row-resize touch-none hover:bg-orange-400/30 group"
+              >
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-3 h-0.5 rounded-full bg-slate-400/20 group-hover:bg-orange-400/60 transition-colors"
+                />
+              </div>
             )}
           </div>
           );

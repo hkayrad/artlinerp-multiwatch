@@ -154,6 +154,18 @@ describe('Toolbar (multiwatch workspace bar)', () => {
       'bg-orange-600 text-white border-orange-500'
     );
 
+    // Closed state mirrors the chat toggle's neutral treatment (friction
+    // pass B1): the old bg-orange-600/90 closed state sat ~10% opacity away
+    // from open, so no user could perceive which state the roster toggle was
+    // in. Open stays solid orange.
+    const closed = renderToolbar();
+    expect(buttonTag(closed, 'Yayıncı kadrosunu aç / kapat')).toContain(
+      'bg-page text-slate-300 border-line/80'
+    );
+    expect(buttonTag(closed, 'Sohbeti göster')).toContain(
+      'bg-page text-slate-300 border-line/80'
+    );
+
     // Sound controls are gone for good (2026-12-09): no mute-all button in
     // any state — the kick.cx embed parses no muted param and each embed
     // owns its volume UI. Share copy rides its URL-copy contract.

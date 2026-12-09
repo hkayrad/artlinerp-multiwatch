@@ -113,6 +113,22 @@ describe('StreamPlayer slim bar (persistent controls)', () => {
     }
   });
 
+  it('gives the offline state a muted dot, distinct from no-status-yet', () => {
+    // Friction pass B2 (finding #5): offline / still-loading / fetch-failure
+    // all rendered as "no dot" — identical. streamStatus.ts collapses fetch
+    // failures into isLive:false (the precise distinction is deferred as
+    // #29), so the muted dot's title hedges rather than over-claiming.
+    const offline = renderPlayer({ liveStatus: { channel: 'hokage', isLive: false } });
+    const dot = offline.match(/<span[^>]*bg-slate-500[^>]*>/)?.[0];
+    expect(dot).toBeTruthy();
+    expect(dot).toContain('Yayın kapalı veya durum bilgisi yok');
+    expect(offline).not.toContain('Canlı yayında');
+
+    // Still-loading / never-fetched (no liveStatus): no dot at all — the
+    // muted dot is distinguishable from "no status yet".
+    expect(renderPlayer()).not.toContain('Yayın kapalı veya durum bilgisi yok');
+  });
+
   it('keeps the bar pointer-transparent except its controls, leaving the native strip clear', () => {
     const html = renderPlayer({ liveStatus, slotNumber: 1, canDrag: true });
     // The bar is the only h-8 div that is pointer-transparent (the hover

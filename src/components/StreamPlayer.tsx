@@ -292,6 +292,18 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
                 title="Canlı yayında"
               />
             )}
+            {/* Friction pass B2 (finding #5): a known-offline stream gets a
+                muted dot instead of the live dot's silence — offline,
+                still-loading and fetch-failure used to render identically.
+                The title hedges because streamStatus.ts collapses fetch
+                failures into isLive:false (the precise distinction is
+                deferred as #29). No liveStatus at all stays dot-less. */}
+            {liveStatus && !liveStatus.isLive && (
+              <span
+                className="w-1.5 h-1.5 rounded-full bg-slate-500 shrink-0"
+                title="Yayın kapalı veya durum bilgisi yok"
+              />
+            )}
             <span
               title={liveStatus?.title || stream.name || stream.channel}
               className="pointer-events-auto font-semibold text-xs text-slate-100 truncate"

@@ -361,7 +361,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             className={`flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold border transition-colors md:relative md:h-8 md:w-8 md:justify-center md:px-0 md:gap-0 ${
               isRosterOpen
                 ? 'bg-orange-600 text-white border-orange-500'
-                : 'bg-orange-600/90 hover:bg-orange-500 text-white border-orange-500/60'
+                : 'bg-page text-slate-300 border-line/80 hover:text-white hover:bg-raised'
             }`}
           >
             <Users className="w-3.5 h-3.5" />
