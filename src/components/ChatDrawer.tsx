@@ -440,6 +440,13 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
     el.scrollBy({ left: delta, behavior: 'smooth' });
   };
 
+  // Mode-toggle label, computed once: title and aria-label mirror the same
+  // string (A2's "Şu an: …" wording; code-review dedup, 2026-12-10).
+  const modeToggleLabel =
+    chatMode === 'multi'
+      ? 'Şu an: Çoklu — Tekli sohbet moduna geç'
+      : 'Şu an: Tekli — Çoklu sohbet moduna geç';
+
   return (
     <DrawerShell
       isOpen={isOpen}
@@ -468,8 +475,8 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
             <button
               type="button"
               onClick={handleToggleMode}
-              title={chatMode === 'multi' ? 'Şu an: Çoklu — Tekli sohbet moduna geç' : 'Şu an: Tekli — Çoklu sohbet moduna geç'}
-              aria-label={chatMode === 'multi' ? 'Şu an: Çoklu — Tekli sohbet moduna geç' : 'Şu an: Tekli — Çoklu sohbet moduna geç'}
+              title={modeToggleLabel}
+              aria-label={modeToggleLabel}
               aria-pressed={chatMode === 'multi'}
               className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                 chatMode === 'multi'
