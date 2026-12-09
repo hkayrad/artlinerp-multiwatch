@@ -129,27 +129,37 @@ export async function fetchChannelStatus(
   }
 }
 
+// Firing every channel at once (28+ parallel requests per 45s poll, per
+// tab) bursts the shared relay IP into Kick's rate limiter, which 502s
+// the relay for everyone and blanks all online channels — so fan out in
+// small batches instead.
+const FETCH_CONCURRENCY = 6;
+
 /**
- * Fetches live statuses for multiple channels concurrently.
+ * Fetches live statuses for multiple channels, in bounded concurrent batches.
  */
 export async function fetchMultipleStreamStatuses(
   streams: StreamItem[],
   options: FetchStatusOptions = {}
 ): Promise<Record<string, LiveStatusInfo>> {
-  const results = await Promise.allSettled(
-    streams.map(async stream => {
-      const status = await fetchChannelStatus(stream, options);
-      return { id: stream.id, status };
-    })
-  );
-
   const statusMap: Record<string, LiveStatusInfo> = {};
-  results.forEach(res => {
-    if (res.status === 'fulfilled') {
-      statusMap[res.value.id] = res.value.status;
-      statusMap[res.value.status.channel.toLowerCase()] = res.value.status;
-    }
-  });
+
+  for (let i = 0; i < streams.length; i += FETCH_CONCURRENCY) {
+    const batch = streams.slice(i, i + FETCH_CONCURRENCY);
+    const results = await Promise.allSettled(
+      batch.map(async stream => {
+        const status = await fetchChannelStatus(stream, options);
+        return { id: stream.id, status };
+      })
+    );
+
+    results.forEach(res => {
+      if (res.status === 'fulfilled') {
+        statusMap[res.value.id] = res.value.status;
+        statusMap[res.value.status.channel.toLowerCase()] = res.value.status;
+      }
+    });
+  }
 
   return statusMap;
 }

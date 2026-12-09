@@ -128,4 +128,37 @@ describe('streamStatus', () => {
     expect(map['kick-test']).toEqual({ channel: 'TestKick', isLive: false });
     expect(map['testkick']).toEqual({ channel: 'TestKick', isLive: false });
   });
+
+  it('bounds concurrent fetches so polling bursts do not trip Kick rate limiting', async () => {
+    // Regression (2026-12-09): fanning all channels out at once sent 28+
+    // parallel requests per 45s poll per tab at the shared relay IP; Kick
+    // rate-limited the burst, the relay 502ed, and every online channel
+    // blanked out. Fan-out must stay parallel but capped.
+    const streams: StreamItem[] = Array.from({ length: 13 }, (_, i) => ({
+      id: `k${i}`,
+      name: `Stream ${i}`,
+      channel: `chan${i}`,
+      platform: 'kick',
+      village: 'konoha',
+    }));
+
+    let inFlight = 0;
+    let maxInFlight = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        inFlight += 1;
+        maxInFlight = Math.max(maxInFlight, inFlight);
+        await new Promise(resolve => setTimeout(resolve, 5));
+        inFlight -= 1;
+        return { ok: true, json: async () => ({ livestream: { is_live: false } }) };
+      })
+    );
+
+    const map = await fetchMultipleStreamStatuses(streams);
+
+    expect(Object.keys(map)).toHaveLength(26); // id + lowercase channel keys
+    expect(maxInFlight).toBeGreaterThan(1); // batches still overlap
+    expect(maxInFlight).toBeLessThanOrEqual(6); // ...but never exceed the cap
+  });
 });
