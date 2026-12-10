@@ -68,18 +68,21 @@ describe('NavRail', () => {
     expect(brand).toContain('flex-row md:flex-col');
   });
 
-  it('renders both route buttons with instant tooltip labels', () => {
+  it('renders exactly two route buttons — Yayınlar + Medya — with instant tooltip labels', () => {
     const html = renderRail();
 
     // Friction pass C1 (finding #3): the default render is the multiwatch
     // route, where the TV button toggles the kadro instead of navigating —
     // the label states the dual role (SSR escapes the apostrophe to &#x27;).
     expect(html).toContain('aria-label="Yayınlar — Kadro&#x27;yu aç/kapat"');
-    expect(html).toContain('aria-label="Fanart"');
+    expect(html).toContain('aria-label="Medya"');
+    // #40 (D1): the Fanart button is absorbed into Medya — exactly the two
+    // route buttons remain, no fanart rail entry left behind.
+    expect(html).not.toContain('aria-label="Fanart"');
     // Off-route the label stays plain — the dual-role phrasing is
     // multiwatch-active-only.
-    const fanart = renderRail({ activeRoute: 'fanart' });
-    expect(fanart).toContain('aria-label="Yayınlar"');
+    const medya = renderRail({ activeRoute: 'medya' });
+    expect(medya).toContain('aria-label="Yayınlar"');
     // 40×40 hit area, icon buttons.
     const yayinlar = buttonTag(html, 'aria-label="Yayınlar — Kadro');
     expect(yayinlar).toContain('h-10 w-10');
@@ -89,7 +92,7 @@ describe('NavRail', () => {
     // (2026-12-08) or the brand (C3).
     expect(html.split('<span class="relative inline-flex group">').length - 1).toBe(4);
     expect(html).not.toContain('title="Yayınlar"');
-    expect(html).not.toContain('title="Fanart"');
+    expect(html).not.toContain('title="Medya"');
     expect(html).not.toContain(`title="${siteConfig.serverName}`);
   });
 
@@ -97,16 +100,16 @@ describe('NavRail', () => {
     const multiwatch = renderRail({ activeRoute: 'multiwatch' });
     const activeYayinlar = buttonTag(multiwatch, 'aria-label="Yayınlar — Kadro');
     expect(activeYayinlar).toContain('bg-orange-500/15 text-orange-400');
-    const inactiveFanart = buttonTag(multiwatch, 'aria-label="Fanart"');
-    expect(inactiveFanart).not.toContain('bg-orange-500/15');
+    const inactiveMedya = buttonTag(multiwatch, 'aria-label="Medya"');
+    expect(inactiveMedya).not.toContain('bg-orange-500/15');
 
-    const fanart = renderRail({ activeRoute: 'fanart' });
-    expect(buttonTag(fanart, 'aria-label="Fanart"')).toContain('bg-orange-500/15 text-orange-400');
-    expect(buttonTag(fanart, 'aria-label="Yayınlar"')).not.toContain('bg-orange-500/15');
+    const medya = renderRail({ activeRoute: 'medya' });
+    expect(buttonTag(medya, 'aria-label="Medya"')).toContain('bg-orange-500/15 text-orange-400');
+    expect(buttonTag(medya, 'aria-label="Yayınlar"')).not.toContain('bg-orange-500/15');
   });
 
   it('mounts the overflow trigger on every route — including admin, where no route button is active', () => {
-    for (const route of ['multiwatch', 'fanart', 'admin'] as const) {
+    for (const route of ['multiwatch', 'medya', 'admin'] as const) {
       const html = renderRail({ activeRoute: route });
       expect(html).toContain('Diğer seçenekler ve kısayollar');
       expect(html).toContain('aria-expanded="false"');
@@ -116,7 +119,7 @@ describe('NavRail', () => {
     // active tint there.
     const admin = renderRail({ activeRoute: 'admin' });
     expect(buttonTag(admin, 'aria-label="Yayınlar"')).not.toContain('bg-orange-500/15');
-    expect(buttonTag(admin, 'aria-label="Fanart"')).not.toContain('bg-orange-500/15');
+    expect(buttonTag(admin, 'aria-label="Medya"')).not.toContain('bg-orange-500/15');
   });
 
   it('keeps the mobile top-bar adaptation: a wrapping 48px-min row that becomes a 56px column at md+', () => {
@@ -142,17 +145,17 @@ describe('NavRail', () => {
     // The multiwatch Toolbar rides in the rail via the children slot; other
     // routes pass nothing (App gates it on the route).
     expect(html).toContain('RAIL-SLOT');
-    const fanartIdx = html.indexOf('aria-label="Fanart"');
+    const medyaIdx = html.indexOf('aria-label="Medya"');
     const slotIdx = html.indexOf('RAIL-SLOT');
     const overflowIdx = html.indexOf('Diğer seçenekler ve kısayollar');
-    expect(slotIdx).toBeGreaterThan(fanartIdx);
+    expect(slotIdx).toBeGreaterThan(medyaIdx);
     expect(slotIdx).toBeLessThan(overflowIdx);
     // Centering contract (2026-12-08): two flex-1 spacers bracket the slot
     // so the controls sit vertically centered — links pinned top, overflow
     // pinned bottom.
     expect(html.match(/<div class="flex-1"><\/div>/g)?.length).toBe(2);
     const spacers = html.split('<div class="flex-1"></div>');
-    expect(spacers[0]).toContain('aria-label="Fanart"');
+    expect(spacers[0]).toContain('aria-label="Medya"');
     expect(spacers[1]).toContain('RAIL-SLOT');
     expect(spacers[2]).toContain('Diğer seçenekler ve kısayollar');
   });

@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-export type AppRoute = 'multiwatch' | 'fanart' | 'admin';
+export type AppRoute = 'multiwatch' | 'medya' | 'admin';
 
 export function parseAppRoute(pathname: string): AppRoute {
   const normalized = pathname.replace(/\/+$/, '') || '/';
-  if (normalized === '/fanart') return 'fanart';
+  if (normalized === '/medya') return 'medya';
+  // Dev-server alias (#40, D1): production 301s /fanart → /medya via Apache;
+  // the vite dev server has no redirect layer, so it parses to medya too.
+  if (normalized === '/fanart') return 'medya';
   if (normalized === '/admin') return 'admin';
   return 'multiwatch';
 }
 
 export function routeToPath(route: AppRoute): string {
-  if (route === 'fanart') return '/fanart';
+  if (route === 'medya') return '/medya';
   if (route === 'admin') return '/admin';
   return '/';
 }

@@ -14,13 +14,13 @@ import { App } from './App';
  * fade by the discrete-transition trick) before hiding, so the stream
  * iframes and their audio survive the trip.
  *
- * The hidden/visible swap, the enter-class replay, and the fanart/admin
+ * The hidden/visible swap, the enter-class replay, and the medya/admin
  * wrappers are route-state-driven client behavior that needs a DOM to
  * observe; this repo's logic-only (server-rendered) setup pins the
  * always-visible surface: on the default route the workspace wrapper IS
  * the page-in animated, in-flow element, and the hidden-state classes are
  * absent. The lifecycle itself (workspace node identity across
- * multiwatch→fanart→multiwatch, iframe survival, reduced-motion zeroing)
+ * multiwatch→medya→multiwatch, iframe survival, reduced-motion zeroing)
  * is browser-probe-proven, per the repo's precedent for DOM lifecycle
  * (DrawerShell, b66bbd1).
  */

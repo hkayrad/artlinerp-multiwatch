@@ -9,7 +9,7 @@ import { Toolbar } from './components/Toolbar';
 import { RosterDrawer } from './components/RosterDrawer';
 import { StreamGrid } from './components/StreamGrid';
 import { ChatDrawer } from './components/ChatDrawer';
-import { FanartPage } from './components/FanartPage';
+import { MedyaPage } from './components/MedyaPage';
 import { AdminPage } from './components/AdminPage';
 import { ChannelSuggestModal } from './components/ChannelSuggestModal';
 import { Toast } from './components/Toast';
@@ -260,9 +260,9 @@ export const App: React.FC = () => {
           />
         </div>
 
-        {route === 'fanart' && (
+        {route === 'medya' && (
           <div className="flex-1 min-h-0 min-w-0 flex flex-col animate-page-in">
-            <FanartPage onNotify={setToast} />
+            <MedyaPage />
           </div>
         )}
 

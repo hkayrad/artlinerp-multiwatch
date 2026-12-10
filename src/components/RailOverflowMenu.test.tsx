@@ -87,12 +87,12 @@ describe('RailOverflowMenu', () => {
     const multiwatch = renderMenu({ activeRoute: 'multiwatch' });
     expect(multiwatch).toContain('Klavye Kısayolları');
 
-    const fanart = renderMenu({ activeRoute: 'fanart' });
-    expect(fanart).not.toContain('Klavye Kısayolları');
+    const medya = renderMenu({ activeRoute: 'medya' });
+    expect(medya).not.toContain('Klavye Kısayolları');
     // The other four items are route-independent.
-    expect(fanart).toContain('Kadroya Kanal Öner');
-    expect(fanart).toContain('Artline Discord');
-    expect(fanart).toContain('>Kopyala<');
-    expect(fanart).toContain('aria-label="Yönetici Paneli"');
+    expect(medya).toContain('Kadroya Kanal Öner');
+    expect(medya).toContain('Artline Discord');
+    expect(medya).toContain('>Kopyala<');
+    expect(medya).toContain('aria-label="Yönetici Paneli"');
   });
 });

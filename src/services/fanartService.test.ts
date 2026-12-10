@@ -79,10 +79,14 @@ describe('fanartService helpers', () => {
 });
 
 describe('useAppRoute path helpers', () => {
-  it('parses root, /fanart, and /admin including trailing slashes', () => {
+  it('parses root, /medya, the /fanart alias, and /admin including trailing slashes', () => {
+    // #40 (D1): /medya is the canonical media route; /fanart is a dev-server
+    // alias for it (production 301s /fanart → /medya via Apache).
     expect(parseAppRoute('/')).toBe('multiwatch');
-    expect(parseAppRoute('/fanart')).toBe('fanart');
-    expect(parseAppRoute('/fanart/')).toBe('fanart');
+    expect(parseAppRoute('/medya')).toBe('medya');
+    expect(parseAppRoute('/medya/')).toBe('medya');
+    expect(parseAppRoute('/fanart')).toBe('medya');
+    expect(parseAppRoute('/fanart/')).toBe('medya');
     expect(parseAppRoute('/admin')).toBe('admin');
     expect(parseAppRoute('/admin/')).toBe('admin');
     expect(parseAppRoute('/unknown')).toBe('multiwatch');
@@ -90,7 +94,7 @@ describe('useAppRoute path helpers', () => {
 
   it('maps routes back to canonical paths', () => {
     expect(routeToPath('multiwatch')).toBe('/');
-    expect(routeToPath('fanart')).toBe('/fanart');
+    expect(routeToPath('medya')).toBe('/medya');
     expect(routeToPath('admin')).toBe('/admin');
   });
 });
