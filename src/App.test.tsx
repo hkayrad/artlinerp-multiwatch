@@ -41,9 +41,9 @@ describe('App page transition (logic-only surface)', () => {
 
     // Always-visible footer carries Privacy Policy, Terms of Service, YouTube ToS, and YouTube branding.
     expect(html).toContain('href="/privacy"');
-    expect(html).toContain('Gizlilik Politikası');
+    expect(html).toContain('Privacy Policy');
     expect(html).toContain('href="/terms"');
-    expect(html).toContain('Kullanım Şartları');
+    expect(html).toContain('Terms of Service');
     expect(html).toContain('href="https://www.youtube.com/t/terms"');
     expect(html).toContain('href="https://www.youtube.com"');
     expect(html).toContain('#FF0000');

@@ -290,7 +290,7 @@ export const App: React.FC = () => {
               rel="noopener noreferrer"
               className="hover:text-slate-100 underline underline-offset-2 transition-colors"
             >
-              Gizlilik Politikası
+              Gizlilik Politikası (Privacy Policy)
             </a>
             <a
               href="/terms"
@@ -298,7 +298,7 @@ export const App: React.FC = () => {
               rel="noopener noreferrer"
               className="hover:text-slate-100 underline underline-offset-2 transition-colors"
             >
-              Kullanım Şartları
+              Kullanım Şartları (Terms of Service)
             </a>
             <a
               href="https://www.youtube.com/t/terms"
@@ -306,7 +306,7 @@ export const App: React.FC = () => {
               rel="noopener noreferrer"
               className="hover:text-slate-100 underline underline-offset-2 transition-colors"
             >
-              YouTube Hizmet Şartları
+              YouTube Terms of Service
             </a>
           </div>
           <YouTubeBadge
