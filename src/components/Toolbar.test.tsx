@@ -160,10 +160,10 @@ describe('Toolbar (multiwatch workspace bar)', () => {
     // in. Open stays solid orange.
     const closed = renderToolbar();
     expect(buttonTag(closed, 'Yayıncı kadrosunu aç / kapat')).toContain(
-      'bg-page text-slate-300 border-line/80'
+      'border-transparent text-slate-400'
     );
     expect(buttonTag(closed, 'Sohbeti göster')).toContain(
-      'bg-page text-slate-300 border-line/80'
+      'border-transparent text-slate-400'
     );
 
     // Sound controls are gone for good (2026-12-09): no mute-all button in
@@ -207,7 +207,7 @@ describe('Toolbar (multiwatch workspace bar)', () => {
     // units themselves stay shrink-0 so the rail's wrap decides placement,
     // not a min-w-0 collapse.
     expect(html).toContain('flex items-center shrink-0 relative'); // village unit
-    expect(html).toContain('flex items-center gap-1.5 shrink-0 md:flex-col md:gap-1.5'); // right unit
+    expect(html).toContain('flex items-center gap-1.5 shrink-0 md:flex-col md:gap-1'); // right unit
     expect(html).not.toContain('min-w-0');
   });
 
@@ -229,7 +229,7 @@ describe('Toolbar (multiwatch workspace bar)', () => {
     // Vertical stack inside the rail at md+: the right unit turns vertical
     // and the buttons go icon-only squares; village labels and the Kadro
     // label hide at md+; the xl/lg-only label spans are gone entirely.
-    expect(html).toContain('md:flex-col md:gap-1.5');
+    expect(html).toContain('md:flex-col md:gap-1');
     // Compact 32px control squares at md+ — the nav links keep 40px, so the
     // centered cluster does not read as page links (2026-12-08).
     expect(html).toContain('md:h-8 md:w-8');

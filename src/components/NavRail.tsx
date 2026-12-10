@@ -82,7 +82,7 @@ export const NavRail: React.FC<NavRailProps> = ({
   return (
     <nav
       aria-label="Site gezinmesi"
-      className="h-auto min-h-12 md:h-full w-full md:w-14 shrink-0 bg-surface border-b md:border-b-0 md:border-r border-line flex flex-row flex-wrap md:flex-nowrap md:flex-col items-center gap-1 px-2 md:px-0 md:py-2 select-none"
+      className="h-auto min-h-12 md:h-full w-full md:w-14 shrink-0 bg-surface border-b md:border-b-0 md:border-r border-line/60 flex flex-row flex-wrap md:flex-nowrap md:flex-col items-center gap-1 px-2 md:px-0 md:py-2.5 select-none"
     >
       {/* Brand — Artline × HKD lockup (2026-12-08): two equal square marks at
           the rail's normal button scale with an × between them, per user
@@ -100,28 +100,28 @@ export const NavRail: React.FC<NavRailProps> = ({
           aria-label={siteConfig.serverName}
           className="shrink-0 flex items-center justify-center rounded-lg p-1 hover:bg-raised transition-colors duration-150"
         >
-          <span className="flex flex-row md:flex-col items-center gap-1">
+          <span className="flex flex-row md:flex-col items-center gap-0.5">
             <img
               src={siteConfig.serverLogo}
               alt={siteConfig.serverName}
-              width={40}
-              height={40}
+              width={32}
+              height={32}
               decoding="async"
-              className="h-10 w-10 object-contain rounded-md"
+              className="h-8 w-8 object-contain rounded-md"
               onError={(e) => {
                 (e.target as HTMLElement).style.display = 'none';
               }}
             />
-            <span aria-hidden="true" className="text-xs leading-none text-slate-500">
+            <span aria-hidden="true" className="text-[10px] leading-none text-slate-600">
               ×
             </span>
             <img
               src={siteConfig.creatorLogo}
               alt={siteConfig.creatorName}
-              width={40}
-              height={40}
+              width={32}
+              height={32}
               decoding="async"
-              className="h-10 w-10 object-contain rounded-md"
+              className="h-8 w-8 object-contain rounded-md"
               onError={(e) => {
                 (e.target as HTMLElement).style.display = 'none';
               }}
@@ -164,6 +164,8 @@ export const NavRail: React.FC<NavRailProps> = ({
         </span>
       )}
 
+      <span className="hidden md:block w-6 h-px bg-line/50 my-0.5 shrink-0" aria-hidden="true" />
+
       {/* Routes */}
       {ROUTES.map(({ route, label, Icon }) => {
         const isActive = activeRoute === route;
@@ -188,13 +190,13 @@ export const NavRail: React.FC<NavRailProps> = ({
                 onNavigateRoute(route);
               }}
               aria-label={routeLabel}
-              className={`h-10 w-10 shrink-0 flex items-center justify-center rounded-lg transition-colors duration-150 ${
+              className={`h-9 w-9 shrink-0 flex items-center justify-center rounded-lg transition-colors duration-150 ${
                 isActive
                   ? 'bg-orange-500/15 text-orange-400'
                   : 'text-slate-500 hover:text-slate-200 hover:bg-raised'
               }`}
             >
-              <Icon className="w-5 h-5" />
+              <Icon className="w-[18px] h-[18px]" />
             </button>
           </Tooltip>
         );

@@ -157,9 +157,9 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
         {onlineStreams.length > 0 ? (
           <section className="space-y-4">
             {/* Section Header */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-line/70">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-line/40">
               <div className="space-y-1">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2.5">
                   <span className="relative flex h-2.5 w-2.5">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75" />
                     <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500" />
@@ -167,7 +167,7 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
                   <h1 className="text-lg sm:text-2xl font-bold text-slate-100 naruto-title">
                     Şu Anda Canlı Yayında
                   </h1>
-                  <span className="font-mono text-xs px-2 py-0.5 rounded bg-raised text-slate-300 border border-line">
+                  <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-raised/80 text-slate-300">
                     {onlineStreams.length} POV
                   </span>
                 </div>
@@ -210,7 +210,7 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
                         roleTag: stream.roleTag,
                       })
                     }
-                    className="group text-left bg-surface border border-line/80 hover:border-orange-500/70 rounded-xl overflow-hidden flex flex-col transition-colors focus-visible:ring-2 focus-visible:ring-orange-500"
+                    className="group text-left bg-surface border border-line/50 hover:border-orange-500/50 rounded-xl overflow-hidden flex flex-col transition-colors focus-visible:ring-2 focus-visible:ring-orange-500"
                   >
                     <div className="relative aspect-video w-full bg-page overflow-hidden">
                       {status?.thumbnail ? (
@@ -247,7 +247,7 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
                           CANLI
                         </span>
                         {typeof status?.viewers === 'number' && (
-                          <span className="flex items-center gap-1 px-2 py-0.5 rounded bg-black/80 text-slate-200 font-mono text-[10px] font-semibold border border-white/10">
+                          <span className="flex items-center gap-1 px-2 py-0.5 rounded bg-black/75 backdrop-blur-sm text-slate-200 font-mono text-[10px] font-semibold">
                             <Users className="w-3 h-3 text-slate-400" />
                             {status.viewers.toLocaleString('tr-TR')}
                           </span>
@@ -258,7 +258,7 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
                         {isFavorite && (
                           <span
                             title="Favori yayıncı"
-                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/80 text-orange-400 border border-orange-500/40 text-[10px] font-semibold"
+                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/75 backdrop-blur-sm text-orange-400 text-[10px] font-semibold"
                           >
                             <Star className="w-2.5 h-2.5 fill-orange-400" />
                             <span>Favori</span>
@@ -276,39 +276,32 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
                       </div>
                     </div>
 
-                    <div className="p-3.5 flex-1 w-full flex flex-col justify-between gap-3">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-1.5">
-                          <span
-                            className={
-                              isKonoha
-                                ? VILLAGE_META.konoha.accentTextClass
-                                : VILLAGE_META.suna.accentTextClass
-                            }
-                          >
-                            <VillageEmblem village={stream.village} className="w-3.5 h-3.5" />
+                    <div className="p-3.5 flex-1 w-full flex flex-col gap-1.5">
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={
+                            isKonoha
+                              ? VILLAGE_META.konoha.accentTextClass
+                              : VILLAGE_META.suna.accentTextClass
+                          }
+                        >
+                          <VillageEmblem village={stream.village} className="w-3.5 h-3.5" />
+                        </span>
+                        <span className="font-bold text-sm text-slate-100 group-hover:text-orange-300 truncate transition-colors">
+                          {stream.name}
+                        </span>
+                        {stream.roleTag && (
+                          <span className="text-[11px] text-slate-500 truncate ml-auto">
+                            {stream.roleTag}
                           </span>
-                          <span className="font-bold text-sm text-slate-100 truncate">
-                            {stream.name}
-                          </span>
-                          {stream.roleTag && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-raised text-slate-400 border border-line font-medium truncate">
-                              {stream.roleTag}
-                            </span>
-                          )}
-                        </div>
-
-                        {status?.title && (
-                          <p className="text-xs text-slate-400 line-clamp-2 leading-relaxed">
-                            {status.title}
-                          </p>
                         )}
                       </div>
 
-                      <div className="w-full py-2 px-3 rounded-lg bg-raised group-hover:bg-orange-600 text-slate-100 group-hover:text-white border border-line group-hover:border-orange-500 font-semibold text-xs flex items-center justify-center gap-2 transition-colors">
-                        <Play className="w-3.5 h-3.5 fill-current" />
-                        <span>İzlemeye Başla</span>
-                      </div>
+                      {status?.title && (
+                        <p className="text-xs text-slate-400 line-clamp-2 leading-relaxed">
+                          {status.title}
+                        </p>
+                      )}
                     </div>
                   </button>
                 );
@@ -316,20 +309,20 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
             </div>
           </section>
         ) : (
-          <section className="py-10 px-4 rounded-2xl bg-surface border border-line/80 flex flex-col items-center text-center">
-            <div className="flex items-center gap-2.5 mb-4">
+          <section className="py-10 sm:py-12 px-4 flex flex-col items-center text-center">
+            <div className="flex items-center gap-3 mb-5">
               <img
                 src={siteConfig.serverLogo}
                 alt={siteConfig.serverName}
                 width={44}
                 height={44}
                 decoding="async"
-                className="w-11 h-11 rounded-xl bg-page border border-orange-500/40 p-1 object-contain"
+                className="w-11 h-11 rounded-xl object-contain"
                 onError={(e) => {
                   (e.target as HTMLElement).style.display = 'none';
                 }}
               />
-              <span className="text-sm font-bold text-slate-500" aria-hidden="true">
+              <span className="text-sm font-medium text-slate-600" aria-hidden="true">
                 ×
               </span>
               <img
@@ -338,28 +331,28 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
                 width={44}
                 height={44}
                 decoding="async"
-                className="w-11 h-11 rounded-xl bg-page border border-orange-500/40 p-1 object-contain"
+                className="w-11 h-11 rounded-xl object-contain"
                 onError={(e) => {
                   (e.target as HTMLElement).style.display = 'none';
                 }}
               />
             </div>
-            <h1 className="text-lg sm:text-xl font-bold text-slate-100 naruto-title mb-1.5">
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-100 naruto-title mb-2">
               {isStatusLoading
                 ? 'Yayıncı Durumları Kontrol Ediliyor...'
                 : 'Şu Anda Aktif Canlı Yayın Bulunmuyor'}
             </h1>
-            <p className="text-xs sm:text-sm text-slate-400 max-w-md">
+            <p className="text-xs sm:text-sm text-slate-400 max-w-md leading-relaxed">
               Aşağıdan özel bir kanal linki ekleyebilir, köy listelerini yükleyebilir veya sol kadrodan yayıncı seçebilirsiniz.
             </p>
           </section>
         )}
 
         {/* Quick Custom Channel Bar + Village Actions */}
-        <div className="space-y-4 pt-4 border-t border-line/70">
+        <div className="space-y-4 pt-5 border-t border-line/40">
           <form
             onSubmit={onQuickAdd}
-            className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 p-2.5 rounded-xl bg-surface border border-line/80"
+            className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 p-1.5 rounded-xl bg-surface/80 border border-line/50"
           >
             <button
               type="button"
@@ -378,7 +371,7 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
               value={quickInput}
               onChange={e => onQuickInputChange(e.target.value)}
               placeholder="Özel kanal ekle: kick.com/kanal, twitch.tv/kanal veya @kullanici"
-              className="flex-1 min-w-[180px] px-3 py-2 rounded-lg bg-page border border-line/80 focus:border-orange-500 text-xs text-slate-100 placeholder-slate-500 outline-none transition-colors"
+              className="flex-1 min-w-[180px] px-3 py-2 rounded-lg bg-transparent text-xs text-slate-100 placeholder-slate-500 outline-none"
             />
             <button
               type="submit"
@@ -395,7 +388,7 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
               <button
                 type="button"
                 onClick={() => onLoadVillage('konoha', konohaLiveCount > 0 ? 'live' : 'all')}
-                className={`flex items-center gap-2 px-3.5 py-2 rounded-lg border font-semibold text-xs transition-colors ${VILLAGE_META.konoha.chipClass} ${VILLAGE_META.konoha.chipHoverClass}`}
+                className={`flex items-center gap-2 px-3.5 py-2 rounded-lg border font-medium text-xs transition-colors ${VILLAGE_META.konoha.chipClass} ${VILLAGE_META.konoha.chipHoverClass}`}
               >
                 <KonohaEmblem className="w-3.5 h-3.5" />
                 <span>
@@ -408,7 +401,7 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
               <button
                 type="button"
                 onClick={() => onLoadVillage('suna', sunaLiveCount > 0 ? 'live' : 'all')}
-                className={`flex items-center gap-2 px-3.5 py-2 rounded-lg border font-semibold text-xs transition-colors ${VILLAGE_META.suna.chipClass} ${VILLAGE_META.suna.chipHoverClass}`}
+                className={`flex items-center gap-2 px-3.5 py-2 rounded-lg border font-medium text-xs transition-colors ${VILLAGE_META.suna.chipClass} ${VILLAGE_META.suna.chipHoverClass}`}
               >
                 <SunaEmblem className="w-3.5 h-3.5" />
                 <span>
@@ -423,7 +416,7 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
               <button
                 type="button"
                 onClick={onOpenSuggestChannel}
-                className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-orange-600/15 hover:bg-orange-600/25 border border-orange-500/40 text-orange-300 font-semibold text-xs transition-colors"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-orange-300 hover:bg-orange-500/10 font-medium text-xs transition-colors"
               >
                 <Sparkles className="w-3.5 h-3.5 text-orange-400" />
                 <span>Kanal Öner</span>
@@ -432,9 +425,9 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
               <button
                 type="button"
                 onClick={onOpenRoster}
-                className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-raised hover:bg-line border border-line text-slate-200 font-semibold text-xs transition-colors"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-slate-300 hover:text-white hover:bg-raised font-medium text-xs transition-colors"
               >
-                <Users className="w-3.5 h-3.5 text-orange-400" />
+                <Users className="w-3.5 h-3.5 text-slate-400" />
                 <span>Tüm Yayıncı Kadrosunu Aç</span>
               </button>
             </div>
@@ -443,9 +436,9 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
 
         {/* Featured Community Media Strip (below live POVs) */}
         {featuredMedia.length > 0 && onOpenFeaturedMedia && (
-          <section className="pt-4 border-t border-line/70 space-y-3">
-            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-orange-400">
-              <Star className="w-3.5 h-3.5 fill-orange-400" />
+          <section className="pt-5 border-t border-line/40 space-y-3">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-300">
+              <Star className="w-3.5 h-3.5 fill-orange-400 text-orange-400" />
               <span>Öne Çıkan Topluluk Medyası</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -454,9 +447,9 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
                   key={`${item.route}-${item.id}`}
                   type="button"
                   onClick={() => onOpenFeaturedMedia(item.route, item.id)}
-                  className="group flex items-center gap-3 p-2.5 rounded-xl bg-surface border border-line/80 hover:border-orange-500/70 text-left transition-colors"
+                  className="group flex items-center gap-3 p-2.5 rounded-xl bg-surface/80 border border-line/50 hover:border-orange-500/50 text-left transition-colors"
                 >
-                  <div className="w-16 h-12 rounded-lg bg-page overflow-hidden shrink-0 flex items-center justify-center border border-line/70">
+                  <div className="w-16 h-12 rounded-lg bg-page overflow-hidden shrink-0 flex items-center justify-center">
                     {item.thumbnailUrl ? (
                       <OptimizedImage
                         src={item.thumbnailUrl}
@@ -469,10 +462,10 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="text-[10px] font-semibold text-orange-400 uppercase tracking-wide">
+                    <div className="text-[11px] font-medium text-orange-400">
                       {item.routeLabel}
                     </div>
-                    <div className="text-xs font-bold text-slate-100 group-hover:text-orange-300 truncate transition-colors">
+                    <div className="text-xs font-semibold text-slate-100 group-hover:text-orange-300 truncate transition-colors">
                       {item.title}
                     </div>
                     <div className="text-[11px] text-slate-400 truncate">{item.creator}</div>

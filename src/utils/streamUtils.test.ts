@@ -9,6 +9,7 @@ import {
   selectVillagePresetStreams,
   moveStreamByDirection,
   swapStreamsById,
+  clampTheatreMainRatio,
   getTheatreLayoutConfig,
 } from './streamUtils';
 import { StreamItem } from '../config/siteConfig';
@@ -189,10 +190,11 @@ describe('streamUtils', () => {
   });
 
   describe('getTheatreLayoutConfig', () => {
-    it('stacks vertically on narrow widths', () => {
+    it('stacks vertically on narrow widths (< 720px)', () => {
       const cfg = getTheatreLayoutConfig(9, 480);
       expect(cfg.mode).toBe('stack');
       expect(cfg.colsClass).toBe('grid-cols-1');
+      expect(getTheatreLayoutConfig(4, 700).mode).toBe('stack');
     });
 
     it('uses 1 right column with sticky split on medium widths even for 9 streams', () => {
@@ -217,6 +219,27 @@ describe('streamUtils', () => {
       expect(cfg.mode).toBe('split');
       expect(cfg.secCols).toBe(1);
       expect(cfg.secRows).toBe(3);
+    });
+
+    it('computes custom gridTemplateColumns and collapses 2 secondary columns to 1 when remaining width < 520px', () => {
+      expect(clampTheatreMainRatio(0.1)).toBe(0.35);
+      expect(clampTheatreMainRatio(0.95)).toBe(0.82);
+
+      const twoCol = getTheatreLayoutConfig(3, 1200, 0.75);
+      expect(twoCol.colsClass).toBe('');
+      expect(twoCol.gridTemplateColumns).toBe('minmax(0, 0.75fr) minmax(0, 0.25fr)');
+
+      const threeCol = getTheatreLayoutConfig(6, 1500, 0.6);
+      expect(threeCol.secCols).toBe(2);
+      expect(threeCol.gridTemplateColumns).toBe(
+        'minmax(0, 0.6fr) minmax(0, 0.2fr) minmax(0, 0.2fr)'
+      );
+
+      // When mainRatio widens so remaining width drops below 520px, collapse to 1 secondary column.
+      const collapsedToOneSec = getTheatreLayoutConfig(6, 1500, 0.72);
+      expect(collapsedToOneSec.secCols).toBe(1);
+      expect(collapsedToOneSec.secRows).toBe(5);
+      expect(collapsedToOneSec.gridTemplateColumns).toBe('minmax(0, 0.72fr) minmax(0, 0.28fr)');
     });
   });
 });

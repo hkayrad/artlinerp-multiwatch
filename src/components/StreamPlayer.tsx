@@ -222,12 +222,12 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
         className={`relative flex flex-col w-full h-full min-h-0 bg-page overflow-hidden transition-all duration-150 ${
           isSingleStream
             ? 'border-0 rounded-none shadow-none'
-            : `border rounded-xl shadow-lg ${
+            : `border rounded-xl ${
                 isDropTarget
                   ? 'ring-2 ring-orange-400 border-orange-400/70'
                   : isFocused
-                  ? 'ring-2 ring-orange-500 border-orange-500/60'
-                  : 'border-line/80 hover:border-line-soft'
+                  ? 'ring-1 ring-orange-500/25 border-orange-500/45'
+                  : 'border-line/50 hover:border-line/90'
               }`
         } ${isDraggingSelf ? 'opacity-60 scale-[0.99]' : ''}`}
       >
@@ -280,7 +280,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
             )}
             {typeof slotNumber === 'number' && (
               <span
-                className="hidden sm:inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded bg-raised text-[10px] font-bold text-slate-400 border border-line/80 shrink-0"
+                className="hidden sm:inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded bg-black/50 text-[10px] font-bold text-slate-300 shrink-0"
                 title={`Klavye kısayolu: ${slotNumber} (Odakla)`}
               >
                 {slotNumber}
@@ -320,14 +320,14 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
             {liveStatus?.isLive && typeof liveStatus.viewers === 'number' && (
               <span
                 title="İzleyici"
-                className="tile-meta items-center gap-0.5 font-mono text-[10px] px-1.5 py-0.5 rounded bg-raised text-slate-300 border border-line shrink-0"
+                className="tile-meta items-center gap-0.5 font-mono text-[10px] px-1.5 py-0.5 rounded bg-black/50 text-slate-300 shrink-0"
               >
                 <Users className="w-2.5 h-2.5 text-slate-400" />
                 {liveStatus.viewers.toLocaleString('tr-TR')}
               </span>
             )}
             {stream.roleTag && (
-              <span className="tile-meta text-[10px] px-1.5 py-0.5 rounded bg-raised text-slate-400 border border-line truncate">
+              <span className="tile-meta text-[10px] px-1.5 py-0.5 rounded bg-black/45 text-slate-400 truncate">
                 {stream.roleTag}
               </span>
             )}

@@ -123,8 +123,8 @@ const FeaturedMediaStrip: React.FC<{
   if (cards.length === 0) return null;
   return (
     <section className="space-y-2.5">
-      <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-orange-400">
-        <Star className="w-3.5 h-3.5 fill-orange-400" />
+      <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-300">
+        <Star className="w-3.5 h-3.5 fill-orange-400 text-orange-400" />
         <span>Öne Çıkanlar</span>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -133,9 +133,9 @@ const FeaturedMediaStrip: React.FC<{
             key={card.id}
             type="button"
             onClick={() => onOpenItem(card.id)}
-            className="group flex items-center gap-3 p-2.5 rounded-xl bg-surface border border-orange-500/35 hover:border-orange-400 text-left transition-colors"
+            className="group flex items-center gap-3 p-2 rounded-xl bg-surface/80 border border-line/50 hover:border-orange-500/50 text-left transition-colors"
           >
-            <div className="w-16 h-12 rounded-lg bg-page overflow-hidden shrink-0 flex items-center justify-center border border-line/70">
+            <div className="w-16 h-12 rounded-lg bg-page overflow-hidden shrink-0 flex items-center justify-center">
               {card.thumbnailUrl ? (
                 <OptimizedImage
                   src={card.thumbnailUrl}
@@ -231,13 +231,13 @@ export const FanartGallery: React.FC<FanartGalleryProps> = ({
           {Array.from({ length: 8 }).map((_, i) => (
             <div
               key={i}
-              className="h-72 rounded-2xl bg-surface border border-raised animate-pulse"
+              className="h-72 rounded-2xl bg-surface/70 border border-line/30 animate-pulse"
             />
           ))}
         </div>
       ) : filteredItems.length === 0 ? (
-        <div className="py-20 px-6 rounded-2xl bg-surface/60 border border-dashed border-line text-center space-y-4">
-          <ImageIcon className="w-12 h-12 text-slate-500 mx-auto" />
+        <div className="py-20 px-6 text-center space-y-4">
+          <ImageIcon className="w-10 h-10 text-slate-600 mx-auto" />
           <div className="space-y-1.5">
             <h3 className="text-base font-bold text-slate-200">
               {items.length === 0 ? emptyTitle : 'Aramayla eşleşen eser bulunamadı'}
@@ -254,7 +254,7 @@ export const FanartGallery: React.FC<FanartGalleryProps> = ({
             return (
               <article
                 key={item.id}
-                className="group fanart-card-cv bg-surface border border-line/80 hover:border-orange-500/50 rounded-2xl overflow-hidden flex flex-col transition-colors"
+                className="group fanart-card-cv bg-surface/90 border border-line/40 hover:border-orange-500/50 rounded-2xl overflow-hidden flex flex-col transition-colors"
               >
                 <div className="relative aspect-[4/3] bg-page overflow-hidden">
                   <button
@@ -330,7 +330,7 @@ export const FanartGallery: React.FC<FanartGalleryProps> = ({
                     {item.featured && (
                       <span
                         title="Öne çıkan içerik"
-                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-300 border border-orange-500/40 text-[10px] font-bold shrink-0"
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-300 text-[10px] font-semibold shrink-0"
                       >
                         <Star className="w-2.5 h-2.5 fill-orange-400 text-orange-400" />
                         <span>Öne Çıkan</span>
@@ -410,7 +410,7 @@ const VillageFilterBar: React.FC<VillageFilterBarProps> = ({
             className={`h-9 px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
               selectedVillage === 'all'
                 ? VILLAGE_META.all.activeClass
-                : `bg-surface border-line text-slate-300 ${VILLAGE_META.all.hoverTextClass} hover:bg-raised`
+                : `bg-surface/80 border-line/50 text-slate-300 ${VILLAGE_META.all.hoverTextClass} hover:bg-raised`
             }`}
           >
             <span>{VILLAGE_META.all.label}</span>
@@ -428,7 +428,7 @@ const VillageFilterBar: React.FC<VillageFilterBarProps> = ({
                 className={`h-9 px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
                   active
                     ? villageMeta.activeClass
-                    : `bg-surface border-line text-slate-300 ${villageMeta.hoverTextClass ?? ''} hover:bg-raised`
+                    : `bg-surface/80 border-line/50 text-slate-300 ${villageMeta.hoverTextClass ?? ''} hover:bg-raised`
                 }`}
               >
                 <VillageEmblem village={v === 'genel' ? 'all' : v} className="w-3.5 h-3.5" />
@@ -445,7 +445,7 @@ const VillageFilterBar: React.FC<VillageFilterBarProps> = ({
               aria-label="Sıralama"
               value={sortMode}
               onChange={(e) => onSortChange(e.target.value as MediaSortMode)}
-              className="h-10 px-3 rounded-lg bg-surface border border-line text-xs font-semibold text-slate-200 shrink-0"
+              className="h-10 px-3 rounded-lg bg-surface/80 border border-line/50 focus:border-orange-500 text-xs font-medium text-slate-200 outline-none shrink-0 transition-colors"
             >
               {MEDIA_SORT_OPTIONS.map((opt) => (
                 <option key={opt.id} value={opt.id}>
@@ -455,13 +455,13 @@ const VillageFilterBar: React.FC<VillageFilterBarProps> = ({
             </select>
           )}
           <div className="relative flex-1 sm:w-64">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={searchPlaceholder}
-              className="w-full h-10 pl-9 pr-3 rounded-lg bg-surface border border-line text-sm text-slate-100 placeholder:text-slate-500"
+              className="w-full h-10 pl-9 pr-3 rounded-lg bg-surface/80 border border-line/50 focus:border-orange-500 text-sm text-slate-100 placeholder:text-slate-500 outline-none transition-colors"
             />
           </div>
         </div>
@@ -638,7 +638,7 @@ const ImageGallerySection: React.FC<ImageGallerySectionProps> = ({
   return (
     <>
       {/* Top Action & Filter Bar — the dissolved FanartPage header */}
-      <section className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-line/70">
+      <section className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-line/40">
         <div className="space-y-1.5">
           <div className="flex items-center gap-2">
             <ImageIcon className="w-6 h-6 text-orange-400" />
@@ -654,7 +654,7 @@ const ImageGallerySection: React.FC<ImageGallerySectionProps> = ({
             type="button"
             onClick={refreshGallery}
             title="Galeriyi yenile"
-            className="h-10 w-10 rounded-lg bg-surface hover:bg-raised border border-line text-slate-300 hover:text-white inline-flex items-center justify-center transition-colors"
+            className="h-10 w-10 rounded-lg bg-surface/80 hover:bg-raised border border-line/50 text-slate-300 hover:text-white inline-flex items-center justify-center transition-colors"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
@@ -795,13 +795,13 @@ export const VideoGallery: React.FC<VideoGalleryProps> = ({
           {Array.from({ length: 8 }).map((_, i) => (
             <div
               key={i}
-              className="aspect-video rounded-2xl bg-surface border border-raised animate-pulse"
+              className="aspect-video rounded-2xl bg-surface/70 border border-line/30 animate-pulse"
             />
           ))}
         </div>
       ) : filteredItems.length === 0 ? (
-        <div className="py-20 px-6 rounded-2xl bg-surface/60 border border-dashed border-line text-center space-y-4">
-          <Play className="w-12 h-12 text-slate-500 mx-auto" />
+        <div className="py-20 px-6 text-center space-y-4">
+          <Play className="w-10 h-10 text-slate-600 mx-auto" />
           <div className="space-y-1.5">
             <h3 className="text-base font-bold text-slate-200">
               {items.length === 0 ? emptyTitle : 'Aramayla eşleşen video bulunamadı'}
@@ -819,7 +819,7 @@ export const VideoGallery: React.FC<VideoGalleryProps> = ({
             return (
               <article
                 key={item.id}
-                className="group fanart-card-cv bg-surface border border-line/80 hover:border-orange-500/50 rounded-2xl overflow-hidden flex flex-col transition-colors"
+                className="group fanart-card-cv bg-surface/90 border border-line/40 hover:border-orange-500/50 rounded-2xl overflow-hidden flex flex-col transition-colors"
               >
                 <div className="relative aspect-video bg-page overflow-hidden">
                   <button
@@ -896,7 +896,7 @@ export const VideoGallery: React.FC<VideoGalleryProps> = ({
                     {item.featured && (
                       <span
                         title="Öne çıkan video"
-                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-300 border border-orange-500/40 text-[10px] font-bold shrink-0"
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-300 text-[10px] font-semibold shrink-0"
                       >
                         <Star className="w-2.5 h-2.5 fill-orange-400 text-orange-400" />
                         <span>Öne Çıkan</span>
@@ -1061,7 +1061,7 @@ export const VideoSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify })
   return (
     <>
       {/* Top Action Bar — mirrors the image sections' header shape */}
-      <section className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-line/70">
+      <section className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-line/40">
         <div className="space-y-1.5">
           <div className="flex items-center gap-2">
             <VideoIcon className="w-6 h-6 text-orange-400" />
@@ -1084,7 +1084,7 @@ export const VideoSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify })
             type="button"
             onClick={refreshGallery}
             title="Galeriyi yenile"
-            className="h-10 w-10 rounded-lg bg-surface hover:bg-raised border border-line text-slate-300 hover:text-white inline-flex items-center justify-center transition-colors"
+            className="h-10 w-10 rounded-lg bg-surface/80 hover:bg-raised border border-line/50 text-slate-300 hover:text-white inline-flex items-center justify-center transition-colors"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
@@ -1209,13 +1209,13 @@ export const ClipGallery: React.FC<ClipGalleryProps> = ({
           {Array.from({ length: 8 }).map((_, i) => (
             <div
               key={i}
-              className="aspect-video rounded-2xl bg-surface border border-raised animate-pulse"
+              className="aspect-video rounded-2xl bg-surface/70 border border-line/30 animate-pulse"
             />
           ))}
         </div>
       ) : filteredItems.length === 0 ? (
-        <div className="py-20 px-6 rounded-2xl bg-surface/60 border border-dashed border-line text-center space-y-4">
-          <Clapperboard className="w-12 h-12 text-slate-500 mx-auto" />
+        <div className="py-20 px-6 text-center space-y-4">
+          <Clapperboard className="w-10 h-10 text-slate-600 mx-auto" />
           <div className="space-y-1.5">
             <h3 className="text-base font-bold text-slate-200">
               {items.length === 0 ? emptyTitle : 'Aramayla eşleşen klip bulunamadı'}
@@ -1233,7 +1233,7 @@ export const ClipGallery: React.FC<ClipGalleryProps> = ({
             return (
               <article
                 key={item.id}
-                className="group fanart-card-cv bg-surface border border-line/80 hover:border-orange-500/50 rounded-2xl overflow-hidden flex flex-col transition-colors"
+                className="group fanart-card-cv bg-surface/90 border border-line/40 hover:border-orange-500/50 rounded-2xl overflow-hidden flex flex-col transition-colors"
               >
                 <div className="relative aspect-video bg-page overflow-hidden">
                   <button
@@ -1282,7 +1282,7 @@ export const ClipGallery: React.FC<ClipGalleryProps> = ({
                   </Badge>
 
                   {durationText && (
-                    <span className="absolute bottom-2.5 left-2.5 px-1.5 py-0.5 rounded bg-black/75 border border-white/10 font-mono text-[10px] font-semibold text-slate-100">
+                    <span className="absolute bottom-2.5 left-2.5 px-1.5 py-0.5 rounded bg-black/70 backdrop-blur-sm font-mono text-[10px] font-semibold text-slate-100">
                       {durationText}
                     </span>
                   )}
@@ -1293,12 +1293,12 @@ export const ClipGallery: React.FC<ClipGalleryProps> = ({
                         type="button"
                         onClick={() => onFilterCreator(`@${item.channelSlug}`)}
                         title={`@${item.channelSlug} kliplerini filtrele`}
-                        className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-page/90 hover:bg-raised border border-line font-mono text-[10px] font-semibold text-slate-200 transition-colors"
+                        className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/70 hover:bg-raised backdrop-blur-sm font-mono text-[10px] font-semibold text-slate-200 transition-colors"
                       >
                         @{item.channelSlug}
                       </button>
                     ) : (
-                      <span className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-page/90 border border-line font-mono text-[10px] font-semibold text-slate-200">
+                      <span className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/70 backdrop-blur-sm font-mono text-[10px] font-semibold text-slate-200">
                         @{item.channelSlug}
                       </span>
                     ))}
@@ -1318,7 +1318,7 @@ export const ClipGallery: React.FC<ClipGalleryProps> = ({
                     {item.featured && (
                       <span
                         title="Öne çıkan klip"
-                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-300 border border-orange-500/40 text-[10px] font-bold shrink-0"
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-300 text-[10px] font-semibold shrink-0"
                       >
                         <Star className="w-2.5 h-2.5 fill-orange-400 text-orange-400" />
                         <span>Öne Çıkan</span>
@@ -1491,7 +1491,7 @@ export const ClipSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify }) 
 
   return (
     <>
-      <section className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-line/70">
+      <section className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-line/40">
         <div className="space-y-1.5">
           <div className="flex items-center gap-2">
             <Clapperboard className="w-6 h-6 text-orange-400" />
@@ -1507,7 +1507,7 @@ export const ClipSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify }) 
             type="button"
             onClick={refreshGallery}
             title="Galeriyi yenile"
-            className="h-10 w-10 rounded-lg bg-surface hover:bg-raised border border-line text-slate-300 hover:text-white inline-flex items-center justify-center transition-colors"
+            className="h-10 w-10 rounded-lg bg-surface/80 hover:bg-raised border border-line/50 text-slate-300 hover:text-white inline-flex items-center justify-center transition-colors"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
           </button>

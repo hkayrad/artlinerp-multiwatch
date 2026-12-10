@@ -3,11 +3,18 @@ import { Platform, StreamItem } from '../config/siteConfig';
 import { LiveStatusInfo } from '../services/streamStatus';
 import { VillagePresetMode } from '../hooks/useMultiwatch';
 import { AppRoute } from '../hooks/useAppRoute';
-import { getTheatreLayoutConfig, parseChannelInput } from '../utils/streamUtils';
+import { clampTheatreMainRatio, getTheatreLayoutConfig, parseChannelInput } from '../utils/streamUtils';
 import { StreamPlayer } from './StreamPlayer';
 import { EmptyStateShowcase } from './EmptyStateShowcase';
 
 export type LayoutMode = 'auto' | '2x2' | 'theatre';
+
+const THEATRE_MAIN_HEIGHT_MIN = 220;
+
+function clampTheatreMainHeight(height: number, maxHeight: number): number {
+  const ceil = Math.max(THEATRE_MAIN_HEIGHT_MIN, Math.round(maxHeight));
+  return Math.min(Math.max(Math.round(height), THEATRE_MAIN_HEIGHT_MIN), ceil);
+}
 
 interface StreamGridProps {
   streams: StreamItem[];
@@ -26,6 +33,10 @@ interface StreamGridProps {
   onAddMultipleStreams: (streams: StreamItem[]) => void;
   onOpenSuggestChannel: () => void;
   favoriteKeys?: Set<string>;
+  theatreMainRatio?: number | null;
+  theatreMainHeight?: number | null;
+  onTheatreMainRatioChange?: (ratio: number | null) => void;
+  onTheatreMainHeightChange?: (height: number | null) => void;
   onOpenFeaturedMedia?: (route: AppRoute, id: string) => void;
 }
 
@@ -46,13 +57,36 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
   onAddMultipleStreams,
   onOpenSuggestChannel,
   favoriteKeys,
+  theatreMainRatio = null,
+  theatreMainHeight = null,
+  onTheatreMainRatioChange,
+  onTheatreMainHeightChange,
   onOpenFeaturedMedia,
 }) => {
   const [draggingStreamId, setDraggingStreamId] = useState<string | null>(null);
   const [dragOverStreamId, setDragOverStreamId] = useState<string | null>(null);
   const [quickInput, setQuickInput] = useState('');
   const [quickPlatform, setQuickPlatform] = useState<Platform>('kick');
+  const [localTheatreRatio, setLocalTheatreRatio] = useState<number | null>(null);
+  const [localTheatreHeight, setLocalTheatreHeight] = useState<number | null>(null);
+  const activeTheatreRatio = onTheatreMainRatioChange ? theatreMainRatio : localTheatreRatio;
+  const updateTheatreRatio = onTheatreMainRatioChange ?? setLocalTheatreRatio;
+  const activeTheatreHeight = onTheatreMainHeightChange ? theatreMainHeight : localTheatreHeight;
+  const updateTheatreHeight = onTheatreMainHeightChange ?? setLocalTheatreHeight;
+
   const gridWrapperRef = useRef<HTMLDivElement>(null);
+  const gridContainerRef = useRef<HTMLDivElement>(null);
+  const theatreResizeRef = useRef<{
+    axis: 'width' | 'height';
+    startX: number;
+    startY: number;
+    startWidth: number;
+    startHeight: number;
+    trackWidth: number;
+    maxHeight: number;
+  } | null>(null);
+
+  useEffect(() => () => document.body.classList.remove('chat-resize-drag'), []);
   const [containerSize, setContainerSize] = useState<{ width: number; height: number }>(() => ({
     width: typeof window !== 'undefined' ? window.innerWidth : 1280,
     height: typeof window !== 'undefined' ? window.innerHeight - 48 : 800,
@@ -140,14 +174,84 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
 
   const isTheatreMulti = layoutMode === 'theatre' && count > 1;
   const theatreConfig = isTheatreMulti
-    ? getTheatreLayoutConfig(count, settledSize.width)
+    ? getTheatreLayoutConfig(count, settledSize.width, activeTheatreRatio)
     : null;
   const colsClass = theatreConfig?.colsClass ?? '';
   const isSplitTheatre = theatreConfig?.mode === 'split';
+  const defaultSplitHeightPx =
+    settledSize.height > 200 ? Math.floor(settledSize.height) - 17 : null;
+  const maxTheatreHeightPx = isSplitTheatre
+    ? Math.max(THEATRE_MAIN_HEIGHT_MIN, defaultSplitHeightPx ?? 783)
+    : Math.max(THEATRE_MAIN_HEIGHT_MIN, Math.floor(settledSize.height * 0.85));
   const stickyMainHeight =
-    settledSize.height > 200
-      ? `${Math.floor(settledSize.height) - 17}px`
+    activeTheatreHeight != null
+      ? `${clampTheatreMainHeight(activeTheatreHeight, maxTheatreHeightPx)}px`
+      : defaultSplitHeightPx != null
+      ? `${defaultSplitHeightPx}px`
       : 'calc(100dvh - 64px)';
+
+  const handleStartTheatreResize =
+    (axis: 'width' | 'height') => (e: React.PointerEvent<HTMLDivElement>) => {
+      const mainTile = e.currentTarget.parentElement;
+      const gridEl = gridContainerRef.current;
+      if (!mainTile || !gridEl) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const mainRect = mainTile.getBoundingClientRect();
+      const gridRect = gridEl.getBoundingClientRect();
+      const secCols = theatreConfig?.secCols ?? 1;
+      // Subtract grid padding (20px) + column gaps (10px * secCols) so width ratio maps 1:1 to fr tracks.
+      const trackWidth = Math.max(300, gridRect.width - 20 - secCols * 10);
+      theatreResizeRef.current = {
+        axis,
+        startX: e.clientX,
+        startY: e.clientY,
+        startWidth: mainRect.width,
+        startHeight: mainRect.height,
+        trackWidth,
+        maxHeight: maxTheatreHeightPx,
+      };
+      document.body.classList.add('chat-resize-drag');
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // Capture is best-effort; body class already prevents iframe pointer capture.
+      }
+    };
+
+  const handleTheatreResizeMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const origin = theatreResizeRef.current;
+    if (!origin) return;
+    if (origin.axis === 'width') {
+      const nextWidth = origin.startWidth + (e.clientX - origin.startX);
+      updateTheatreRatio(clampTheatreMainRatio(nextWidth / origin.trackWidth));
+    } else {
+      const nextHeight = origin.startHeight + (e.clientY - origin.startY);
+      updateTheatreHeight(clampTheatreMainHeight(nextHeight, origin.maxHeight));
+    }
+  };
+
+  const handleTheatreResizeEnd = () => {
+    theatreResizeRef.current = null;
+    document.body.classList.remove('chat-resize-drag');
+  };
+
+  const handleTheatreResizeKey =
+    (axis: 'width' | 'height') => (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (axis === 'width') {
+        const step = e.key === 'ArrowRight' ? 0.03 : e.key === 'ArrowLeft' ? -0.03 : 0;
+        if (step === 0) return;
+        e.preventDefault();
+        const defaultRatio = theatreConfig?.secCols === 2 ? 2.8 / 4.8 : 2 / 3;
+        updateTheatreRatio(clampTheatreMainRatio((activeTheatreRatio ?? defaultRatio) + step));
+      } else {
+        const step = e.key === 'ArrowDown' ? 24 : e.key === 'ArrowUp' ? -24 : 0;
+        if (step === 0) return;
+        e.preventDefault();
+        const baseHeight = activeTheatreHeight ?? maxTheatreHeightPx;
+        updateTheatreHeight(clampTheatreMainHeight(baseHeight + step, maxTheatreHeightPx));
+      }
+    };
 
   let containerGridClass = '';
   const isScrollableGrid = layoutMode === 'auto' && count > 6;
@@ -176,14 +280,23 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
     }
   }
 
+  const gridStyle: React.CSSProperties | undefined =
+    theatreConfig?.gridTemplateColumns || theatreConfig?.gridTemplateRows
+      ? {
+          ...(theatreConfig.gridTemplateColumns
+            ? { gridTemplateColumns: theatreConfig.gridTemplateColumns }
+            : {}),
+          ...(theatreConfig.gridTemplateRows
+            ? { gridTemplateRows: theatreConfig.gridTemplateRows }
+            : {}),
+        }
+      : undefined;
+
   return (
     <div ref={gridWrapperRef} className="flex-1 h-full w-full min-h-0 min-w-0 overflow-hidden">
       <div
-        style={
-          theatreConfig?.gridTemplateRows
-            ? { gridTemplateRows: theatreConfig.gridTemplateRows }
-            : undefined
-        }
+        ref={gridContainerRef}
+        style={gridStyle}
         className={`h-full w-full min-h-0 min-w-0 grid ${
           isSingleStream ? 'gap-0 p-0' : 'gap-2.5 p-2.5'
         } ${
@@ -217,8 +330,17 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
               }
             } else {
               itemClass += isMain
-                ? ' h-full min-h-[240px] order-first'
+                ? ' relative min-h-[240px] order-first'
                 : ' h-full min-h-[185px] order-none';
+              if (isMain) {
+                itemStyle =
+                  activeTheatreHeight != null
+                    ? { height: `${clampTheatreMainHeight(activeTheatreHeight, maxTheatreHeightPx)}px` }
+                    : undefined;
+                if (activeTheatreHeight == null) {
+                  itemClass += ' h-full';
+                }
+              }
             }
           } else {
             itemClass += ' h-full col-span-1 row-span-1 order-none';
@@ -226,6 +348,54 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
 
           return (
             <div key={stream.id} className={itemClass} style={itemStyle}>
+              {isTheatreMulti && isMain && isSplitTheatre && (
+                <div
+                  role="separator"
+                  aria-label="Ana yayın genişliği"
+                  aria-orientation="vertical"
+                  aria-valuenow={
+                    typeof activeTheatreRatio === 'number'
+                      ? Math.round(activeTheatreRatio * 100)
+                      : undefined
+                  }
+                  tabIndex={0}
+                  title="Sürükleyerek ana yayın genişliğini ayarla (çift tıkla: sıfırla)"
+                  onPointerDown={handleStartTheatreResize('width')}
+                  onPointerMove={handleTheatreResizeMove}
+                  onPointerUp={handleTheatreResizeEnd}
+                  onPointerCancel={handleTheatreResizeEnd}
+                  onDoubleClick={() => updateTheatreRatio(null)}
+                  onKeyDown={handleTheatreResizeKey('width')}
+                  className="hidden sm:block absolute inset-y-0 -right-2.5 w-2.5 z-20 cursor-col-resize touch-none group"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-0.5 h-8 rounded-full bg-slate-400/25 group-hover:bg-orange-400/80 transition-colors"
+                  />
+                </div>
+              )}
+              {isTheatreMulti && isMain && (
+                <div
+                  role="separator"
+                  aria-label="Ana yayın yüksekliği"
+                  aria-orientation="horizontal"
+                  aria-valuenow={activeTheatreHeight ?? undefined}
+                  tabIndex={0}
+                  title="Sürükleyerek ana yayın yüksekliğini ayarla (çift tıkla: sıfırla)"
+                  onPointerDown={handleStartTheatreResize('height')}
+                  onPointerMove={handleTheatreResizeMove}
+                  onPointerUp={handleTheatreResizeEnd}
+                  onPointerCancel={handleTheatreResizeEnd}
+                  onDoubleClick={() => updateTheatreHeight(null)}
+                  onKeyDown={handleTheatreResizeKey('height')}
+                  className="absolute -bottom-2.5 inset-x-0 h-2.5 z-20 cursor-row-resize touch-none group"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-0.5 w-8 rounded-full bg-slate-400/25 group-hover:bg-orange-400/80 transition-colors"
+                  />
+                </div>
+              )}
               <StreamPlayer
                 stream={stream}
                 isSingleStream={isSingleStream}

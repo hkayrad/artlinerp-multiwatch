@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { ALL_CONFIG_STREAMS, Platform, StreamItem, siteConfig } from '../config/siteConfig';
 import { LayoutMode } from '../components/StreamGrid';
 import {
+  clampTheatreMainRatio,
   hydrateStreamsFromQuery,
   moveStreamByDirection,
   selectVillagePresetStreams,
@@ -58,9 +59,11 @@ interface SavedUiPrefs {
   layoutMode?: LayoutMode;
   isRosterOpen?: boolean;
   isChatOpen?: boolean;
-  /** User-resized chat drawer geometry (md+); null = responsive default. */
+  /** User-resized chat drawer width (md+, Çoklu mode); null = responsive default. */
   chatWidth?: number | null;
-  chatHeight?: number | null;
+  /** User-resized theatre main stream geometry; null = responsive default. */
+  theatreMainRatio?: number | null;
+  theatreMainHeight?: number | null;
   notificationsEnabled?: boolean;
   favoriteStreamers?: string[];
   customPresets?: CustomPreset[];
@@ -206,9 +209,15 @@ export function useMultiwatch(
     const saved = loadUiPrefs().chatWidth;
     return typeof saved === 'number' && Number.isFinite(saved) ? saved : null;
   });
-  const [chatHeight, setChatHeightState] = useState<number | null>(() => {
-    const saved = loadUiPrefs().chatHeight;
-    return typeof saved === 'number' && Number.isFinite(saved) ? saved : null;
+  const [theatreMainRatio, setTheatreMainRatioState] = useState<number | null>(() => {
+    const saved = loadUiPrefs().theatreMainRatio;
+    return typeof saved === 'number' && Number.isFinite(saved)
+      ? clampTheatreMainRatio(saved)
+      : null;
+  });
+  const [theatreMainHeight, setTheatreMainHeightState] = useState<number | null>(() => {
+    const saved = loadUiPrefs().theatreMainHeight;
+    return typeof saved === 'number' && Number.isFinite(saved) && saved >= 200 ? saved : null;
   });
   const [notificationsEnabled, setNotificationsEnabled] = useState<boolean>(() =>
     Boolean(loadUiPrefs().notificationsEnabled)
@@ -229,7 +238,8 @@ export function useMultiwatch(
       isRosterOpen,
       isChatOpen,
       chatWidth,
-      chatHeight,
+      theatreMainRatio,
+      theatreMainHeight,
       notificationsEnabled,
       favoriteStreamers,
       customPresets,
@@ -239,7 +249,8 @@ export function useMultiwatch(
     isRosterOpen,
     isChatOpen,
     chatWidth,
-    chatHeight,
+    theatreMainRatio,
+    theatreMainHeight,
     notificationsEnabled,
     favoriteStreamers,
     customPresets,
@@ -249,8 +260,16 @@ export function useMultiwatch(
     setChatWidthState(value);
   }, []);
 
-  const setChatHeight = useCallback((value: number) => {
-    setChatHeightState(value);
+  const setTheatreMainRatio = useCallback((value: number | null) => {
+    setTheatreMainRatioState(
+      typeof value === 'number' && Number.isFinite(value) ? clampTheatreMainRatio(value) : null
+    );
+  }, []);
+
+  const setTheatreMainHeight = useCallback((value: number | null) => {
+    setTheatreMainHeightState(
+      typeof value === 'number' && Number.isFinite(value) ? Math.max(200, Math.round(value)) : null
+    );
   }, []);
 
   // Prevent mobile full-screen drawers from stacking over each other
@@ -773,13 +792,15 @@ export function useMultiwatch(
     toast,
     existingStreamChannels,
     chatWidth,
-    chatHeight,
+    theatreMainRatio,
+    theatreMainHeight,
     notificationsEnabled,
     notificationPermission,
     favoriteKeys,
     customPresets,
     setChatWidth,
-    setChatHeight,
+    setTheatreMainRatio,
+    setTheatreMainHeight,
     setLayoutMode,
     setIsChatOpen,
     setIsRosterOpen,

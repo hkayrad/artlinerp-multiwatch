@@ -113,6 +113,61 @@ describe('StreamGrid theatre layout computation', () => {
     expect(html).toContain('grid-cols-[minmax(0,2.8fr)_minmax(0,1fr)_minmax(0,1fr)]');
     expect(html).not.toContain('grid-template-columns');
   });
+
+  it('renders resize separators on the main stream in theatre mode and applies custom dimensions', () => {
+    const html = renderGrid({
+      layoutMode: 'theatre',
+      streams: streams(3),
+      theatreMainRatio: 0.72,
+      theatreMainHeight: 480,
+      onTheatreMainRatioChange: noop,
+      onTheatreMainHeightChange: noop,
+    });
+
+    expect(html).toContain('grid-template-columns:minmax(0, 0.72fr) minmax(0, 0.28fr)');
+    expect(html).toMatch(/height:\s*480px/);
+
+    const separators = html.match(/<div[^>]*role="separator"[^>]*>/g) ?? [];
+    expect(separators).toHaveLength(2);
+    expect(separators[0]).toContain('aria-label="Ana yayın genişliği"');
+    expect(separators[0]).toContain('aria-valuenow="72"');
+    expect(separators[1]).toContain('aria-label="Ana yayın yüksekliği"');
+    expect(separators[1]).toContain('aria-valuenow="480"');
+  });
+
+  it('renders only the height separator in narrow stack theatre mode', () => {
+    const html = withWindow({ innerWidth: 500, innerHeight: 800 }, () =>
+      renderGrid({
+        layoutMode: 'theatre',
+        streams: streams(3),
+        theatreMainHeight: 320,
+        onTheatreMainHeightChange: noop,
+      })
+    );
+
+    expect(html).toMatch(/height:\s*320px/);
+    const separators = html.match(/<div[^>]*role="separator"[^>]*>/g) ?? [];
+    expect(separators).toHaveLength(1);
+    expect(separators[0]).toContain('aria-label="Ana yayın yüksekliği"');
+
+    const collapsed = withWindow({ innerWidth: 1500, innerHeight: 800 }, () =>
+      renderGrid({
+        layoutMode: 'theatre',
+        streams: streams(6),
+        theatreMainRatio: 0.72,
+        onTheatreMainRatioChange: noop,
+      })
+    );
+    expect(collapsed).toContain('grid-template-columns:minmax(0, 0.72fr) minmax(0, 0.28fr)');
+
+    const narrowStack = withWindow({ innerWidth: 700, innerHeight: 800 }, () =>
+      renderGrid({
+        layoutMode: 'theatre',
+        streams: streams(3),
+      })
+    );
+    expect(narrowStack).toContain('grid-cols-1');
+  });
 });
 
 describe('StreamGrid layout modes and density', () => {

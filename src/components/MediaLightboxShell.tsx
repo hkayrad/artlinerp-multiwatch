@@ -278,7 +278,7 @@ export const MediaLightboxShell: React.FC<MediaLightboxShellProps> = ({
 
         {/* Optional Bottom Thumbnail Filmstrip */}
         {showFilmstrip && filmstripItems && onSelectId && (
-          <div className="px-4 py-2 border-t border-line/70 bg-page/75 backdrop-blur-md shrink-0">
+          <div className="px-4 py-2 border-t border-line/40 bg-page/75 backdrop-blur-md shrink-0">
             <div className="flex items-center justify-start sm:justify-center gap-2 overflow-x-auto py-0.5">
               {filmstripItems.map((entry) => {
                 const isActive = entry.id === itemId;
@@ -320,10 +320,10 @@ export const MediaLightboxShell: React.FC<MediaLightboxShellProps> = ({
       {isPanelOpen && (
         <section
           aria-label="Bilgi paneli"
-          className="w-full lg:w-80 xl:w-[340px] shrink-0 bg-surface border-t lg:border-t-0 lg:border-l border-line/80 flex flex-col max-h-[42dvh] lg:max-h-none"
+          className="w-full lg:w-80 xl:w-[340px] shrink-0 bg-surface border-t lg:border-t-0 lg:border-l border-line/50 flex flex-col max-h-[42dvh] lg:max-h-none"
         >
           {/* Desktop Inspector Header */}
-          <div className="hidden lg:flex items-center justify-between gap-2 px-4 py-3 border-b border-line/80 bg-page/60 shrink-0">
+          <div className="hidden lg:flex items-center justify-between gap-2 px-4 py-3 border-b border-line/50 shrink-0">
             <Badge variant="village" village={village} className="shrink-0">
               <VillageEmblem village={village === 'genel' ? 'all' : village} className="w-3 h-3" />
               {villageMeta.label}
@@ -378,7 +378,7 @@ export const MediaLightboxShell: React.FC<MediaLightboxShellProps> = ({
             <div className="flex flex-wrap items-center gap-2 pt-1">{actions}</div>
 
             {/* Creator / Attribution Card */}
-            <div className="p-3 rounded-xl bg-page/70 border border-line/80 space-y-2 text-xs">
+            <div className="p-3 rounded-xl bg-page/50 border border-line/50 space-y-2 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <span className="text-slate-400">{creatorLabel}: </span>
@@ -428,7 +428,7 @@ export const MediaLightboxShell: React.FC<MediaLightboxShellProps> = ({
           </div>
 
           {/* Inspector Footer: Stepper & Keyboard Hints */}
-          <div className="px-4 py-3 border-t border-line/80 bg-page/60 shrink-0 space-y-2.5">
+          <div className="px-4 py-3 border-t border-line/50 shrink-0 space-y-2.5">
             {(hasPrev || hasNext) && (
               <div className="grid grid-cols-2 gap-2">
                 <button

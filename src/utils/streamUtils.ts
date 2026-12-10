@@ -204,30 +204,50 @@ export function swapStreamsById(
   return copy;
 }
 
+export const THEATRE_MAIN_RATIO_MIN = 0.35;
+export const THEATRE_MAIN_RATIO_MAX = 0.82;
+export const THEATRE_STACK_WIDTH_BREAKPOINT = 720;
+export const THEATRE_SECONDARY_TWO_COL_MIN_WIDTH = 520;
+
+/** Clamps a theatre-mode main-column width ratio into [0.35, 0.82]. */
+export function clampTheatreMainRatio(ratio: number): number {
+  const clamped = Math.min(Math.max(ratio, THEATRE_MAIN_RATIO_MIN), THEATRE_MAIN_RATIO_MAX);
+  return Math.round(clamped * 1000) / 1000;
+}
+
 export interface TheatreLayoutConfig {
   mode: 'stack' | 'split';
   secCols: 1 | 2;
   secRows: number;
   /**
-   * Column tracks are a fixed variant set, so they are static Tailwind
-   * classes (spec §6.2: computed classes where possible). Row tracks
+   * Column tracks are a fixed variant set when using defaults, so they are
+   * static Tailwind classes (spec §6.2). When the user resizes the main
+   * stream (`mainRatio`), `gridTemplateColumns` overrides it inline. Row tracks
    * (`repeat(secRows, …)`) depend on the stream count — genuinely dynamic —
    * so they stay in `gridTemplateRows` for inline consumption.
    */
   colsClass: string;
+  gridTemplateColumns?: string;
   gridTemplateRows?: string;
 }
 
 /**
- * Computes the responsive Theatre mode layout from stream count and measured canvas width.
+ * Computes the responsive Theatre mode layout from stream count, measured canvas
+ * width, and optional user-resized main-column ratio.
+ *
+ * - Below `720px` canvas width, collapses to a single vertical column (`stack`).
+ * - At `>= 1320px` with `>= 5` streams, uses 2 secondary columns unless the
+ *   user-resized main stream leaves less than `520px` for the secondary area,
+ *   in which case the secondary area collapses back to 1 column (`secCols: 1`).
  */
 export function getTheatreLayoutConfig(
   count: number,
-  containerWidth: number
+  containerWidth: number,
+  mainRatio?: number | null
 ): TheatreLayoutConfig {
   const secCount = Math.max(1, count - 1);
 
-  if (containerWidth < 680) {
+  if (containerWidth < THEATRE_STACK_WIDTH_BREAKPOINT) {
     return {
       mode: 'stack',
       secCols: 1,
@@ -236,8 +256,32 @@ export function getTheatreLayoutConfig(
     };
   }
 
-  const secCols: 1 | 2 = containerWidth >= 1320 && count >= 5 ? 2 : 1;
+  const hasCustomRatio = typeof mainRatio === 'number' && Number.isFinite(mainRatio);
+  const clampedRatio = hasCustomRatio ? clampTheatreMainRatio(mainRatio) : null;
+  const remainingWidth =
+    clampedRatio != null ? Math.max(0, containerWidth - 20) * (1 - clampedRatio) : containerWidth;
+  const canFitTwoSecCols =
+    containerWidth >= 1320 &&
+    count >= 5 &&
+    (clampedRatio == null || remainingWidth >= THEATRE_SECONDARY_TWO_COL_MIN_WIDTH);
+  const secCols: 1 | 2 = canFitTwoSecCols ? 2 : 1;
   const secRows = Math.ceil(secCount / secCols);
+
+  if (clampedRatio != null) {
+    const secShare = Math.round(((1 - clampedRatio) / secCols) * 10000) / 10000;
+    const gridTemplateColumns =
+      secCols === 2
+        ? `minmax(0, ${clampedRatio}fr) minmax(0, ${secShare}fr) minmax(0, ${secShare}fr)`
+        : `minmax(0, ${clampedRatio}fr) minmax(0, ${secShare}fr)`;
+    return {
+      mode: 'split',
+      secCols,
+      secRows,
+      colsClass: '',
+      gridTemplateColumns,
+      gridTemplateRows: `repeat(${secRows}, minmax(175px, 1fr))`,
+    };
+  }
 
   return {
     mode: 'split',

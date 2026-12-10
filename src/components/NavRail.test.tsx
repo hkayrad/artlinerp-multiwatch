@@ -59,8 +59,8 @@ describe('NavRail', () => {
     expect(html).toContain(`src="${siteConfig.creatorLogo}"`);
     expect(html).toContain(`alt="${siteConfig.creatorName}"`);
     const brand = buttonTag(html, siteConfig.serverName);
-    // Two equal squares: identical 40px contain boxes.
-    expect(brand.split('h-10 w-10 object-contain').length - 1).toBe(2);
+    // Two equal squares: identical 32px contain boxes.
+    expect(brand.split('h-8 w-8 object-contain').length - 1).toBe(2);
     // The × sits between the marks; column at md+, row below md+.
     const xIdx = brand.indexOf('>×<');
     expect(xIdx).toBeGreaterThan(brand.indexOf(siteConfig.serverLogo));
@@ -85,9 +85,9 @@ describe('NavRail', () => {
     // multiwatch-active-only.
     const klipler = renderRail({ activeRoute: 'klipler' });
     expect(klipler).toContain('aria-label="Yayınlar"');
-    // 40×40 hit area, icon buttons.
+    // 36×36 hit area, icon buttons.
     const yayinlar = buttonTag(html, 'aria-label="Yayınlar — Kadro');
-    expect(yayinlar).toContain('h-10 w-10');
+    expect(yayinlar).toContain('h-9 w-9');
     // Instant ui/Tooltip on the brand, all 5 page links, plus the overflow
     // trigger (RailOverflowMenu renders its own wrapper)
     // — seven wrappers total — and no native title left on the routes

@@ -172,7 +172,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
     >
       {/* Smart Village Presets */}
       <div ref={presetMenuRef} className="rail-controls-presets flex items-center shrink-0 relative">
-        <div className="rail-control flex items-center gap-0.5 bg-page p-0.5 rounded-lg border border-line/80 md:flex-col">
+        <div className="rail-control flex items-center gap-0.5 bg-page/40 p-0.5 rounded-lg md:flex-col">
           <Tooltip label="Konohagakure canlı POV yayınlarını aç">
             <button
               type="button"
@@ -256,8 +256,8 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         </div>
 
         {isPresetMenuOpen && (
-        <div className="absolute left-0 top-full mt-1.5 w-60 bg-surface border border-line rounded-xl p-1.5 z-50 animate-fade-in md:left-full md:ml-2">
-            <div className="px-2.5 py-1.5 text-[11px] font-semibold text-slate-400 border-b border-line/60 mb-1">
+        <div className="absolute left-0 top-full mt-1.5 w-60 bg-surface border border-line/70 rounded-xl p-1.5 z-50 shadow-xl shadow-black/40 animate-fade-in md:left-full md:ml-2">
+            <div className="px-2.5 py-1.5 text-[11px] font-medium text-slate-400 border-b border-line/50 mb-1">
               Çevrimdışı Dahil Tümünü Yükle
             </div>
             <button
@@ -392,10 +392,11 @@ export const Toolbar: React.FC<ToolbarProps> = ({
       </div>
 
       {/* Right: Unified Controls (vertical stack inside the rail at md+) */}
-      <div className="rail-controls-stack flex items-center gap-1.5 shrink-0 md:flex-col md:gap-1.5">
+      <div className="rail-controls-stack flex items-center gap-1.5 shrink-0 md:flex-col md:gap-1">
+        <span className="hidden md:block w-5 h-px bg-line/50 my-0.5 shrink-0" aria-hidden="true" />
         {/* Unified 3-way Layout Switcher — single source, rendered at all
             widths; the mobile-menu duplicate is gone. */}
-        <div className="flex items-center bg-page p-0.5 rounded-lg border border-line/80 md:flex-col">
+        <div className="flex items-center bg-page/40 p-0.5 rounded-lg md:flex-col">
           <Tooltip label="Otomatik Izgara">
             <button
               type="button"
@@ -451,7 +452,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             className={`flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold border transition-colors md:relative md:h-8 md:w-8 md:justify-center md:px-0 md:gap-0 ${
               isRosterOpen
                 ? 'bg-orange-600 text-white border-orange-500'
-                : 'bg-page text-slate-300 border-line/80 hover:text-white hover:bg-raised'
+                : 'border-transparent text-slate-400 hover:text-white hover:bg-raised'
             }`}
           >
             <Users className="w-3.5 h-3.5" />
@@ -473,7 +474,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             className={`flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold border transition-colors md:relative md:h-8 md:w-8 md:justify-center md:px-0 md:gap-0 ${
               isChatOpen
                 ? 'bg-orange-600 text-white border-orange-500'
-                : 'bg-page text-slate-300 border-line/80 hover:text-white hover:bg-raised'
+                : 'border-transparent text-slate-400 hover:text-white hover:bg-raised'
             }`}
           >
             <MessageSquare className="w-3.5 h-3.5" />
@@ -486,7 +487,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             type="button"
             onClick={onShareLink}
             aria-label="Yayın düzeni URL bağlantısını kopyala"
-            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold bg-page hover:bg-raised text-slate-300 border border-line/80 hover:text-white transition-colors md:h-8 md:w-8 md:justify-center md:px-0 md:gap-0"
+            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-semibold text-slate-400 hover:bg-raised hover:text-white transition-colors md:h-8 md:w-8 md:justify-center md:px-0 md:gap-0"
           >
             <Share2 className="w-3.5 h-3.5 text-slate-400" />
           </button>
@@ -501,7 +502,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               type="button"
               onClick={onClearAll}
               aria-label="Ekrandaki tüm yayınları temizle"
-              className="inline-flex items-center justify-center h-8 w-8 rounded-lg border bg-page border-line/80 text-slate-400 hover:text-rose-400 hover:border-rose-500/40 transition-colors md:h-8 md:w-8"
+              className="inline-flex items-center justify-center h-8 w-8 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors md:h-8 md:w-8"
             >
               <Trash2 className="w-4 h-4" />
             </button>

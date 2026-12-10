@@ -167,6 +167,13 @@ describe('RosterDrawer feature parity', () => {
     expect(html.indexOf('Canlı yayıncıları hızlıca aç')).toBeLessThan(
       html.indexOf('İsim, @kanal, rol veya başlık ara')
     );
+    // Anchoring regression guard: LQS shares the top row with Özel, so the
+    // row itself is `relative` (full panel width minus padding) and LQS uses
+    // `static` (`anchorToParent`) so its `left-0 right-0` popover spans the
+    // full drawer instead of shrinking to the trigger button width.
+    expect(html).toContain(
+      '<div class="relative flex items-center justify-between gap-2"><div class="static">'
+    );
     // Roster-local contract: onOpenRoster is not passed here — the
     // redundant "open the roster" affordances inside the popover are
     // hidden (the full list IS the panel). The popover itself is
@@ -261,18 +268,10 @@ describe('RosterDrawer feature parity', () => {
     expect(renderRoster({ focusedStreamId: 'k1' })).toContain('bg-orange-500/20 text-orange-300');
   });
 
-  it('keeps the footer: creator credit, Kanal Öner and the Discord copy button', () => {
+  it('omits the duplicate creator footer (consolidated in RailOverflowMenu)', () => {
     const html = renderRoster();
-    expect(html).toContain('>HKD<');
-    expect(html).toContain('@falconhk');
-    expect(html).toContain(
-      'title="Eklenmesini istediğiniz yayıncı varsa kanal ve oyuncu adlarıyla bana yazabilirsiniz"'
-    );
-    expect(html).toContain('>Kanal Öner<');
-    expect(html).toContain('title="Kadroya yeni yayıncı veya kanal öner"');
-    // Discord copy via the shared hook: idle state shows Kopyala (the timer
-    // contract itself is pinned by useDiscordCopy.test.ts).
-    expect(html).toContain('>Kopyala<');
+    expect(html).not.toContain('Kanal Öner');
+    expect(html).not.toContain('@falconhk');
   });
 
   it('keeps the empty state without a stray filter-reset button', () => {
@@ -302,43 +301,38 @@ describe('RosterDrawer restyle discipline', () => {
     // ticket 2 the LQS trigger precedes it with the same attribute, so the
     // generic needle would grab the wrong button.
     expect(buttonTag(html, 'Kadrodan bağımsız özel Kick veya Twitch kanalı ekle')).toContain(
-      'px-2.5 py-2 rounded-lg'
+      'h-8 px-2.5 rounded-lg'
     );
     expect(buttonTag(html, 'bg-orange-600 text-white font-bold')).toContain(
       'gap-1 py-1.5 px-1.5 rounded-md'
     );
     // Breathing room between the filter-section control groups.
-    // (Ticket 3 airy pass: space-y-2.5 -> space-y-3.)
-    expect(html).toContain('bg-page/40 space-y-3');
+    expect(html).toContain('space-y-2.5 shrink-0');
   });
 
-  it('lifts the filter pills, bulk buttons and row action pills (§4.5)', () => {
+  it('keeps filter pills, bulk buttons and quiet row action pills (§4.5)', () => {
     const html = renderRoster();
     // (Ticket 3 type pass: control labels lift off the 11px floor to the
     // comfortable text-xs; counts/meta/chips keep their micro sizes.)
     expect(buttonTag(html, 'Yalnızca canlı yayındakileri göster')).toContain(
-      'px-2.5 py-1.5 rounded-md border font-semibold'
+      'px-2 py-1 rounded-md border font-medium'
     );
     expect(buttonTag(html, 'Seçili sekmedeki canlı yayınları aç')).toContain(
-      'px-2.5 py-1.5 rounded-md bg-raised'
+      'px-2 py-1 rounded-md bg-raised'
     );
     expect(buttonTag(html, 'Yayına ekle')).toContain(
-      'px-2.5 py-1.5 rounded-md text-xs font-semibold bg-orange-600'
+      'px-2.5 py-1.5 rounded-md text-xs font-medium bg-raised'
     );
     expect(buttonTag(html, 'Yayından kaldır')).toContain(
       'px-2.5 py-1.5 rounded-md text-xs font-semibold'
     );
   });
 
-  it('lifts the row quick controls to the tile-bar control size (§4.5)', () => {
+  it('keeps the row quick controls clean without extra border rules (§4.5)', () => {
     const html = renderRoster();
-    // Odak is the sole quick control now (sound controls removed
-    // 2026-12-09); it rides the StreamPlayer bar's py-1 sizing, and the
-    // ticket-3 type pass lifts the label off the 11px floor to text-xs.
     expect(buttonTag(html, 'Tiyatro modunda ana ekrana al')).toContain(
-      'py-1 rounded text-xs font-semibold border'
+      'py-1 rounded-md text-xs font-medium'
     );
-    expect(html).toContain('border-t border-line/60 flex items-center gap-2');
   });
 
   it('supports favorite streamer sorting, star toggle, and non-input focus container (#28)', () => {
@@ -353,6 +347,11 @@ describe('RosterDrawer restyle discipline', () => {
     });
     expect(html).toContain('tabindex="-1"');
     expect(html).toContain('Favoriler');
+    // Favoriler lives in the h-8 top row above search so toggling a favorite
+    // never wraps or shifts the lower filter row.
+    expect(html.indexOf('Favori yayıncıları aç')).toBeLessThan(
+      html.indexOf('İsim, @kanal, rol veya başlık ara')
+    );
     expect(html).toContain('Gaara POV favorilerden çıkar');
     // Favorite offline stream floats ahead of non-favorite offline stream.
     expect(html.indexOf('Gaara POV')).toBeLessThan(html.indexOf('Hokage POV'));

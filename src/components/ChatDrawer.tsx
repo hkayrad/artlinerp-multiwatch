@@ -9,24 +9,14 @@ interface ChatDrawerProps {
   isOpen: boolean;
   streams: StreamItem[];
   onClose: () => void;
-  /** md+ user-resized width in px (edge-drag, 2026-12-09); null = the
-   * responsive default (md:w-80 xl:w-96). */
+  /** md+ user-resized width in px (edge-drag, Çoklu mode only); null = responsive default (md:w-80 xl:w-96). */
   chatWidth?: number | null;
-  /** md+ docked height in px (bottom-edge drag); null = full-height stretch. */
-  chatHeight?: number | null;
   onChatWidthChange?: (width: number) => void;
-  onChatHeightChange?: (height: number) => void;
 }
 
 // md+ resize bounds (2026-12-09): the width floor keeps the chat legible and
-// the ceiling (half the viewport) keeps room for the grid; the height floor
-// clears header + tabs + one minimum chat pane, the ceiling is the workspace
-// row — the full viewport at md+ (an earlier innerHeight-48 guess sat BELOW
-// the natural full-height panel, so dragging down snapped the panel smaller
-// and froze it there; DrawerShell additionally backs the height with
-// min(Xpx, 100%) for any residual mismatch).
+// the ceiling (half the viewport) keeps room for the grid.
 const CHAT_WIDTH_MIN = 260;
-const CHAT_HEIGHT_MIN = 280;
 
 function clampChatWidth(width: number): number {
   const max =
@@ -34,14 +24,6 @@ function clampChatWidth(width: number): number {
       ? Math.max(CHAT_WIDTH_MIN, Math.floor(window.innerWidth * 0.5))
       : Number.MAX_SAFE_INTEGER;
   return Math.min(Math.max(Math.round(width), CHAT_WIDTH_MIN), max);
-}
-
-function clampChatHeight(height: number): number {
-  const max =
-    typeof window !== 'undefined'
-      ? Math.max(CHAT_HEIGHT_MIN, window.innerHeight)
-      : Number.MAX_SAFE_INTEGER;
-  return Math.min(Math.max(Math.round(height), CHAT_HEIGHT_MIN), max);
 }
 
 // Çoklu-mode pane dividers (2026-12-09): each pane keeps the 180px floor;
@@ -73,9 +55,7 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
   streams,
   onClose,
   chatWidth = null,
-  chatHeight = null,
   onChatWidthChange,
-  onChatHeightChange,
 }) => {
   const [chatMode, setChatMode] = useState<'single' | 'multi'>('single');
   const [selectedStreamIds, setSelectedStreamIds] = useState<string[]>([]);
@@ -83,16 +63,12 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
   const [canScrollRight, setCanScrollRight] = useState(false);
   const tabsRef = useRef<HTMLDivElement>(null);
 
-  // Edge-separator resizing (2026-12-09). The handles are children of
-  // DrawerShell's inner wrapper, whose rect IS the panel's live geometry (the
-  // wrapper mirrors the panel width and fills its height), so drags and
-  // keyboard steps measure from there — no ref plumbing through the shell.
-  const [activeResizeAxis, setActiveResizeAxis] = useState<'width' | 'height' | 'pane' | null>(null);
+  // Edge-separator resizing (Çoklu mode only): the handle is a child of
+  // DrawerShell's inner wrapper, whose rect IS the panel's live geometry.
+  const [activeResizeAxis, setActiveResizeAxis] = useState<'width' | 'pane' | null>(null);
   const resizeOriginRef = useRef<{
     startX: number;
-    startY: number;
     startWidth: number;
-    startHeight: number;
   } | null>(null);
 
   // Çoklu-mode pane dividers (2026-12-09): per-pane heights keyed by stream
@@ -118,31 +94,23 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
     });
   }, [streams]);
 
-  const handleStartResize =
-    (axis: 'width' | 'height') => (e: React.PointerEvent<HTMLDivElement>) => {
-      const wrapper = e.currentTarget.parentElement;
-      if (!wrapper) return;
-      const rect = wrapper.getBoundingClientRect();
-      resizeOriginRef.current = {
-        startX: e.clientX,
-        startY: e.clientY,
-        startWidth: rect.width,
-        startHeight: rect.height,
-      };
-      setActiveResizeAxis(axis);
-      // Keep the pointer flowing across the whole viewport: the Kick/Twitch
-      // embeds are cross-origin, and events over an iframe never reach this
-      // document — the drag would die the moment the pointer crossed one.
-      // The body class zeroes iframe pointer-events for the drag (index.css);
-      // capture then retargets the fall-through events back to the handle.
-      document.body.classList.add('chat-resize-drag');
-      try {
-        e.currentTarget.setPointerCapture(e.pointerId);
-      } catch {
-        // Capture is best-effort; the body class already keeps events in the
-        // parent document (a lost capture only degrades retargeting).
-      }
+  const handleStartWidthResize = (e: React.PointerEvent<HTMLDivElement>) => {
+    const wrapper = e.currentTarget.parentElement;
+    if (!wrapper) return;
+    const rect = wrapper.getBoundingClientRect();
+    resizeOriginRef.current = {
+      startX: e.clientX,
+      startWidth: rect.width,
     };
+    setActiveResizeAxis('width');
+    document.body.classList.add('chat-resize-drag');
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Capture is best-effort; the body class already keeps events in the
+      // parent document (a lost capture only degrades retargeting).
+    }
+  };
 
   const handleResizeMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const origin = resizeOriginRef.current;
@@ -151,8 +119,6 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
       // The panel rides the right edge: dragging its left edge leftward
       // widens it, pushing the grid in step.
       onChatWidthChange(clampChatWidth(origin.startWidth + origin.startX - e.clientX));
-    } else if (activeResizeAxis === 'height' && onChatHeightChange) {
-      onChatHeightChange(clampChatHeight(origin.startHeight + e.clientY - origin.startY));
     }
   };
 
@@ -262,74 +228,39 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
     []
   );
 
-  const handleResizeKey =
-    (axis: 'width' | 'height') => (e: React.KeyboardEvent<HTMLDivElement>) => {
-      const step = 16;
-      let grow = 0;
-      if (axis === 'width') {
-        if (e.key === 'ArrowLeft') grow = step;
-        else if (e.key === 'ArrowRight') grow = -step;
-      } else {
-        if (e.key === 'ArrowDown') grow = step;
-        else if (e.key === 'ArrowUp') grow = -step;
-      }
-      if (grow === 0) return;
-      e.preventDefault();
-      const rect = e.currentTarget.parentElement?.getBoundingClientRect();
-      if (axis === 'width' && onChatWidthChange) {
-        const base = chatWidth ?? Math.round(rect?.width ?? 0);
-        if (base > 0) onChatWidthChange(clampChatWidth(base + grow));
-      } else if (axis === 'height' && onChatHeightChange) {
-        const base = chatHeight ?? Math.round(rect?.height ?? 0);
-        if (base > 0) onChatHeightChange(clampChatHeight(base + grow));
-      }
-    };
+  const handleWidthResizeKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const step = 16;
+    let grow = 0;
+    if (e.key === 'ArrowLeft') grow = step;
+    else if (e.key === 'ArrowRight') grow = -step;
+    if (grow === 0) return;
+    e.preventDefault();
+    const rect = e.currentTarget.parentElement?.getBoundingClientRect();
+    if (onChatWidthChange) {
+      const base = chatWidth ?? Math.round(rect?.width ?? 0);
+      if (base > 0) onChatWidthChange(clampChatWidth(base + grow));
+    }
+  };
 
-  const resizeHandles = (
-    <>
-      {/* Width: left-edge separator, md+ only — the mobile overlay keeps its
-          full-screen geometry. */}
-      <div
-        role="separator"
-        aria-label="Sohbet genişliği"
-        aria-orientation="vertical"
-        aria-valuenow={chatWidth ?? undefined}
-        tabIndex={0}
-        onPointerDown={handleStartResize('width')}
-        onPointerMove={handleResizeMove}
-        onPointerUp={handleResizeEnd}
-        onPointerCancel={handleResizeEnd}
-        onKeyDown={handleResizeKey('width')}
-        className="hidden md:block absolute inset-y-0 left-0 w-1.5 z-10 cursor-col-resize touch-none hover:bg-orange-400/30 group"
-      >
-        {/* Friction pass B3 (finding #11): persistent low-opacity grip so the
-            edge reads as resizable at rest — the 6px strip used to paint only
-            on hover. Purely visual; all resize mechanics unchanged. */}
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-0.5 h-3 rounded-full bg-slate-400/20 group-hover:bg-orange-400/60 transition-colors"
-        />
-      </div>
-      {/* Height: bottom-edge separator; the panel docks top with a gap below. */}
-      <div
-        role="separator"
-        aria-label="Sohbet yüksekliği"
-        aria-orientation="horizontal"
-        aria-valuenow={chatHeight ?? undefined}
-        tabIndex={0}
-        onPointerDown={handleStartResize('height')}
-        onPointerMove={handleResizeMove}
-        onPointerUp={handleResizeEnd}
-        onPointerCancel={handleResizeEnd}
-        onKeyDown={handleResizeKey('height')}
-        className="hidden md:block absolute bottom-0 inset-x-0 h-1.5 z-10 cursor-row-resize touch-none hover:bg-orange-400/30 group"
-      >
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-3 h-0.5 rounded-full bg-slate-400/20 group-hover:bg-orange-400/60 transition-colors"
-        />
-      </div>
-    </>
+  const widthResizeHandle = (
+    <div
+      role="separator"
+      aria-label="Sohbet genişliği"
+      aria-orientation="vertical"
+      aria-valuenow={chatWidth ?? undefined}
+      tabIndex={0}
+      onPointerDown={handleStartWidthResize}
+      onPointerMove={handleResizeMove}
+      onPointerUp={handleResizeEnd}
+      onPointerCancel={handleResizeEnd}
+      onKeyDown={handleWidthResizeKey}
+      className="hidden md:block absolute inset-y-0 left-0 w-1.5 z-10 cursor-col-resize touch-none hover:bg-orange-400/30 group"
+    >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-0.5 h-3 rounded-full bg-slate-400/20 group-hover:bg-orange-400/60 transition-colors"
+      />
+    </div>
   );
 
   useEffect(() => {
@@ -364,12 +295,8 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
         side="right"
         ariaLabel="Canlı Sohbet"
         className="md:w-80 xl:w-96 min-h-0"
-        // Geometry persists across the empty state (no handles here — the
-        // panel is a transient prompt, not a resize surface).
-        customWidth={chatWidth}
-        customHeight={chatHeight}
       >
-        <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-line/80 bg-page/60 shrink-0">
+        <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-line/50 shrink-0">
           <div className="flex items-center gap-2 text-sm font-bold text-slate-100">
             <MessageSquare className="w-4 h-4 text-orange-400" />
             <span>Canlı Sohbet</span>
@@ -453,19 +380,18 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
       side="right"
       ariaLabel="Canlı Sohbet"
       className="md:w-80 xl:w-96 min-h-0"
-      customWidth={chatWidth}
-      customHeight={chatHeight}
+      customWidth={isMulti ? chatWidth : null}
       // 1:1 pointer tracking during a width drag — no 300ms open/close curve.
       suppressWidthTransition={activeResizeAxis === 'width'}
     >
-      {resizeHandles}
+      {isMulti && widthResizeHandle}
 
       {/* Header */}
-      <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-line/80 bg-page/60 shrink-0">
+      <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-line/50 shrink-0">
         <div className="flex items-center gap-2">
           <MessageSquare className="w-4 h-4 text-orange-400" />
           <span className="font-bold text-sm text-slate-100">Canlı Sohbet</span>
-          <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-raised text-slate-300 border border-line uppercase">
+          <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-raised/80 text-slate-400 uppercase">
             {isMulti ? `${activeStreams.length} sohbet` : activeStreams[0].platform}
           </span>
         </div>
@@ -515,7 +441,7 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
       </div>
 
       {/* Scrollable Channel Tabs */}
-      <div className="flex items-center gap-1 p-1.5 bg-page border-b border-line/80 select-none shrink-0">
+      <div className="flex items-center gap-1 p-1.5 border-b border-line/50 select-none shrink-0">
         {canScrollLeft && (
           <button
             type="button"

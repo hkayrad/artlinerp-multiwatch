@@ -107,18 +107,18 @@ export const RailOverflowMenu: React.FC<RailOverflowMenuProps> = ({
           onClick={onToggle}
           aria-expanded={isOpen}
           aria-label="Diğer seçenekler ve kısayollar"
-          className={`flex items-center justify-center h-10 w-10 rounded-lg transition-colors duration-150 ${
+          className={`flex items-center justify-center h-9 w-9 rounded-lg transition-colors duration-150 ${
             isOpen
               ? 'bg-raised text-slate-100'
               : 'text-slate-500 hover:text-slate-200 hover:bg-raised'
           }`}
         >
-          <MoreHorizontal className="w-5 h-5" />
+          <MoreHorizontal className="w-[18px] h-[18px]" />
         </button>
       </Tooltip>
 
       {isOpen && (
-        <div className="absolute z-50 right-0 top-full mt-1.5 md:left-full md:right-auto md:top-auto md:bottom-0 md:mt-0 md:ml-1.5 w-72 bg-surface border border-line rounded-xl p-2 animate-fade-in space-y-2">
+        <div className="absolute z-50 right-0 top-full mt-1.5 md:left-full md:right-auto md:top-auto md:bottom-0 md:mt-0 md:ml-1.5 w-72 bg-surface border border-line/70 rounded-xl p-2 shadow-xl shadow-black/40 animate-fade-in space-y-1.5">
           {/* Suggest Channel */}
           <button
             type="button"
@@ -126,7 +126,7 @@ export const RailOverflowMenu: React.FC<RailOverflowMenuProps> = ({
               onOpenSuggestChannel();
               onClose();
             }}
-            className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg bg-orange-600/15 hover:bg-orange-600/25 text-orange-300 border border-orange-500/35 text-xs font-semibold transition-colors"
+            className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg bg-orange-600/15 hover:bg-orange-600/25 text-orange-300 text-xs font-semibold transition-colors"
           >
             <span className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-orange-400" />
@@ -141,25 +141,25 @@ export const RailOverflowMenu: React.FC<RailOverflowMenuProps> = ({
             href={siteConfig.discordUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg bg-page hover:bg-raised text-slate-200 border border-line/70 text-xs font-semibold transition-colors"
+            className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-slate-200 hover:bg-raised text-xs font-medium transition-colors"
           >
             <span className="flex items-center gap-2">
-              <DiscordIcon className="w-4 h-4" />
+              <DiscordIcon className="w-4 h-4 text-slate-400" />
               <span>Artline Discord</span>
             </span>
-            <ExternalLink className="w-3.5 h-3.5 opacity-80" />
+            <ExternalLink className="w-3.5 h-3.5 text-slate-500" />
           </a>
 
           {/* Legal pages (static /privacy and /terms for visitors & YouTube API audit) */}
-          <div className="grid grid-cols-2 gap-1.5">
+          <div className="grid grid-cols-2 gap-1 pt-1 border-t border-line/50">
             <a
               href="/privacy"
               target="_blank"
               rel="noopener noreferrer"
               onClick={onClose}
-              className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg bg-page hover:bg-raised text-slate-300 hover:text-slate-100 border border-line/70 text-[11px] font-semibold transition-colors"
+              className="flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-raised text-[11px] font-medium transition-colors"
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <ShieldCheck className="w-3.5 h-3.5 text-slate-500 shrink-0" />
               <span>Gizlilik</span>
             </a>
             <a
@@ -167,22 +167,22 @@ export const RailOverflowMenu: React.FC<RailOverflowMenuProps> = ({
               target="_blank"
               rel="noopener noreferrer"
               onClick={onClose}
-              className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg bg-page hover:bg-raised text-slate-300 hover:text-slate-100 border border-line/70 text-[11px] font-semibold transition-colors"
+              className="flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-raised text-[11px] font-medium transition-colors"
             >
-              <FileText className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <FileText className="w-3.5 h-3.5 text-slate-500 shrink-0" />
               <span>Şartlar</span>
             </a>
           </div>
 
           {/* Go-live notifications (#31) */}
           {showNotificationToggle && (
-            <div className="p-2 rounded-lg bg-page border border-line/70 space-y-1">
+            <div className="px-2.5 py-2 pt-2 border-t border-line/50 space-y-1">
               <button
                 type="button"
                 role="switch"
                 aria-checked={notificationsEnabled && notificationPermission !== 'denied'}
                 onClick={onToggleNotifications}
-                className="w-full flex items-center justify-between gap-2 text-xs font-semibold text-slate-200 hover:text-white transition-colors"
+                className="w-full flex items-center justify-between gap-2 text-xs font-medium text-slate-200 hover:text-white transition-colors"
               >
                 <span className="flex items-center gap-2">
                   {notificationPermission === 'denied' ? (
@@ -200,7 +200,7 @@ export const RailOverflowMenu: React.FC<RailOverflowMenuProps> = ({
                   className={`inline-flex items-center w-8 h-4 rounded-full p-0.5 transition-colors ${
                     notificationsEnabled && notificationPermission !== 'denied'
                       ? 'bg-orange-600 justify-end'
-                      : 'bg-raised border border-line justify-start'
+                      : 'bg-raised border border-line/80 justify-start'
                   }`}
                 >
                   <span className="w-3 h-3 rounded-full bg-white" />
@@ -216,30 +216,30 @@ export const RailOverflowMenu: React.FC<RailOverflowMenuProps> = ({
 
           {/* Keyboard Shortcuts (multiwatch only) */}
           {activeRoute === 'multiwatch' && (
-            <div className="p-2 rounded-lg bg-page border border-line/70 space-y-1">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            <div className="px-2.5 py-2 border-t border-line/50 space-y-1.5">
+              <div className="text-[11px] font-semibold text-slate-400">
                 Klavye Kısayolları
               </div>
-              <div className="grid grid-cols-2 gap-x-2 gap-y-1 text-[11px] text-slate-300">
+              <div className="grid grid-cols-3 gap-2 text-[11px] text-slate-300">
                 <div className="flex items-center justify-between gap-1">
                   <span>Kadro</span>
-                  <kbd className="px-1.5 py-0.5 rounded bg-raised border border-line font-mono text-[10px] text-slate-200">R</kbd>
+                  <kbd className="px-1.5 py-0.5 rounded bg-raised/80 border border-line/60 font-mono text-[10px] text-slate-200">R</kbd>
                 </div>
                 <div className="flex items-center justify-between gap-1">
                   <span>Sohbet</span>
-                  <kbd className="px-1.5 py-0.5 rounded bg-raised border border-line font-mono text-[10px] text-slate-200">C</kbd>
+                  <kbd className="px-1.5 py-0.5 rounded bg-raised/80 border border-line/60 font-mono text-[10px] text-slate-200">C</kbd>
                 </div>
                 <div className="flex items-center justify-between gap-1">
                   <span>Odak</span>
-                  <kbd className="px-1.5 py-0.5 rounded bg-raised border border-line font-mono text-[10px] text-slate-200">1-9</kbd>
+                  <kbd className="px-1.5 py-0.5 rounded bg-raised/80 border border-line/60 font-mono text-[10px] text-slate-200">1-9</kbd>
                 </div>
               </div>
             </div>
           )}
 
           {/* Streamer request & Creator credit */}
-          <div className="p-2.5 rounded-lg bg-page border border-line/70 space-y-2">
-            <p className="text-[11px] leading-relaxed text-slate-300">
+          <div className="px-2.5 pt-2 pb-1 border-t border-line/50 space-y-2">
+            <p className="text-[11px] leading-relaxed text-slate-400">
               {siteConfig.requestStreamerNotice}
             </p>
             <div className="flex items-center justify-between gap-2">
@@ -247,17 +247,17 @@ export const RailOverflowMenu: React.FC<RailOverflowMenuProps> = ({
                 <img
                   src={siteConfig.creatorLogo}
                   alt={siteConfig.creatorName}
-                  width={28}
-                  height={28}
+                  width={24}
+                  height={24}
                   loading="lazy"
                   decoding="async"
-                  className="w-7 h-7 rounded-lg bg-surface border border-orange-500/30 p-0.5 object-contain shrink-0"
+                  className="w-6 h-6 rounded-md object-contain shrink-0"
                   onError={(e) => {
                     (e.target as HTMLElement).style.display = 'none';
                   }}
                 />
                 <div className="min-w-0">
-                  <div className="text-[11px] font-bold text-slate-100 truncate">
+                  <div className="text-[11px] font-semibold text-slate-200 truncate">
                     {siteConfig.creatorName}
                   </div>
                   <div className="text-[11px] font-mono text-orange-400 truncate">
@@ -269,7 +269,7 @@ export const RailOverflowMenu: React.FC<RailOverflowMenuProps> = ({
                 <button
                   type="button"
                   onClick={handleCopyDiscord}
-                  className="flex items-center gap-1 px-2 py-1 rounded bg-raised hover:bg-line text-[11px] text-slate-200 transition-colors"
+                  className="flex items-center gap-1 px-2 py-1 rounded-md text-[11px] text-slate-300 hover:text-white hover:bg-raised transition-colors"
                 >
                   {copiedDiscord ? (
                     <>
@@ -291,7 +291,7 @@ export const RailOverflowMenu: React.FC<RailOverflowMenuProps> = ({
                   }}
                   aria-label="Yönetici Paneli"
                   title="Yönetici Paneli"
-                  className="p-1.5 rounded text-slate-600 hover:text-slate-300 hover:bg-raised transition-colors"
+                  className="p-1.5 rounded-md text-slate-600 hover:text-slate-300 hover:bg-raised transition-colors"
                 >
                   <Lock className="w-3 h-3" />
                 </button>

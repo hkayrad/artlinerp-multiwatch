@@ -156,7 +156,7 @@ describe('StreamPlayer tile §4.3 sweep', () => {
     // The tile's sound controls are gone (removed app-wide 2026-12-09);
     // what remains of the tile's color discipline is the state ring,
     // which rides orange.
-    expect(renderPlayer({ isFocused: true })).toContain('ring-2 ring-orange-500 border-orange-500/60');
+    expect(renderPlayer({ isFocused: true })).toContain('ring-1 ring-orange-500/25 border-orange-500/45');
 
     // No emerald may remain on the tile — emerald is village-badge-only.
     expect(renderPlayer()).not.toContain('emerald-');

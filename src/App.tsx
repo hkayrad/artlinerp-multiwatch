@@ -76,13 +76,15 @@ export const App: React.FC = () => {
     focusedStreamId,
     toast,
     chatWidth,
-    chatHeight,
+    theatreMainRatio,
+    theatreMainHeight,
     notificationsEnabled,
     notificationPermission,
     favoriteKeys,
     customPresets,
     setChatWidth,
-    setChatHeight,
+    setTheatreMainRatio,
+    setTheatreMainHeight,
     setLayoutMode,
     setIsChatOpen,
     setIsRosterOpen,
@@ -255,7 +257,6 @@ export const App: React.FC = () => {
             onSelectVillage={selectVillage}
             onClearAll={clearAllStreams}
             onFocusStream={focusStream}
-            onOpenSuggestChannel={() => setIsSuggestModalOpen(true)}
             favoriteKeys={favoriteKeys}
             onToggleFavorite={toggleFavorite}
             onWatchFavorites={watchFavorites}
@@ -279,6 +280,10 @@ export const App: React.FC = () => {
               onAddMultipleStreams={addMultipleStreams}
               onOpenSuggestChannel={() => setIsSuggestModalOpen(true)}
               favoriteKeys={favoriteKeys}
+              theatreMainRatio={theatreMainRatio}
+              theatreMainHeight={theatreMainHeight}
+              onTheatreMainRatioChange={setTheatreMainRatio}
+              onTheatreMainHeightChange={setTheatreMainHeight}
               onOpenFeaturedMedia={(targetRoute, itemId) =>
                 navigate(targetRoute, `?id=${encodeURIComponent(itemId)}`)
               }
@@ -290,9 +295,7 @@ export const App: React.FC = () => {
             streams={streams}
             onClose={() => setIsChatOpen(false)}
             chatWidth={chatWidth}
-            chatHeight={chatHeight}
             onChatWidthChange={setChatWidth}
-            onChatHeightChange={setChatHeight}
           />
         </div>
 
@@ -334,15 +337,15 @@ export const App: React.FC = () => {
         {shouldShowLegalFooter(route, streams.length) && (
           <footer
             aria-label="Yasal bağlantılar ve YouTube bildirimi"
-            className="shrink-0 border-t border-line/70 bg-surface/90 px-3 py-1.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[11px] text-slate-400"
+            className="shrink-0 border-t border-line/40 bg-page/95 px-4 py-1.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[11px] text-slate-500"
           >
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="font-semibold text-slate-300">Artline Naruto RP</span>
+            <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
+              <span className="font-medium text-slate-400">Artline Naruto RP</span>
               <a
                 href="/privacy"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-slate-100 underline underline-offset-2 transition-colors"
+                className="hover:text-slate-200 hover:underline underline-offset-2 transition-colors"
               >
                 Gizlilik Politikası (Privacy Policy)
               </a>
@@ -350,7 +353,7 @@ export const App: React.FC = () => {
                 href="/terms"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-slate-100 underline underline-offset-2 transition-colors"
+                className="hover:text-slate-200 hover:underline underline-offset-2 transition-colors"
               >
                 Kullanım Şartları (Terms of Service)
               </a>
@@ -358,7 +361,7 @@ export const App: React.FC = () => {
                 href="https://www.youtube.com/t/terms"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-slate-100 underline underline-offset-2 transition-colors"
+                className="hover:text-slate-200 hover:underline underline-offset-2 transition-colors"
               >
                 YouTube Terms of Service
               </a>

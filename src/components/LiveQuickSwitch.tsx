@@ -22,6 +22,12 @@ interface LiveQuickSwitchProps {
    * hidden when the prop is absent.
    */
   onOpenRoster?: () => void;
+  /**
+   * When true, omit `relative` on the outer wrapper so the popover anchors to
+   * the nearest positioned ancestor (e.g. a full-width header row shared with
+   * sibling controls) instead of shrinking to the trigger button width.
+   */
+  anchorToParent?: boolean;
 }
 
 export const LiveQuickSwitch: React.FC<LiveQuickSwitchProps> = ({
@@ -34,6 +40,7 @@ export const LiveQuickSwitch: React.FC<LiveQuickSwitchProps> = ({
   onRemoveStream,
   onAddMultipleStreams,
   onOpenRoster,
+  anchorToParent = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -76,18 +83,18 @@ export const LiveQuickSwitch: React.FC<LiveQuickSwitchProps> = ({
   // clips it; the stream list below is a sibling scroller, outside the
   // popover's containing-block chain, so it cannot clip it either.
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className={anchorToParent ? 'static' : 'relative'}>
       <button
         type="button"
         onClick={() => setIsOpen(prev => !prev)}
         aria-expanded={isOpen}
         aria-haspopup="true"
-        className={`flex items-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs font-semibold transition-colors ${
+        className={`flex items-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs font-medium transition-colors ${
           isOpen
-            ? 'bg-raised border-orange-500/60 text-slate-100'
+            ? 'bg-raised border-orange-500/50 text-slate-100'
             : liveStreams.length > 0
-            ? 'bg-raised/80 hover:bg-raised border-line text-slate-200'
-            : 'bg-surface hover:bg-raised border-line/80 text-slate-400'
+            ? 'bg-raised/70 hover:bg-raised border-line/50 text-slate-200'
+            : 'bg-page/50 hover:bg-raised border-line/40 text-slate-400'
         }`}
         title="Canlı yayıncıları hızlıca aç veya değiştir"
       >
@@ -110,9 +117,9 @@ export const LiveQuickSwitch: React.FC<LiveQuickSwitchProps> = ({
       </button>
 
       {isOpen && (
-        <div className="absolute left-0 right-0 top-full mt-1.5 bg-surface border border-line rounded-xl z-50 overflow-hidden animate-fade-in">
+        <div className="absolute left-0 right-0 top-full mt-1.5 bg-surface border border-line/70 rounded-xl shadow-xl shadow-black/40 z-50 overflow-hidden animate-fade-in">
           {/* Popover Header */}
-          <div className="flex items-center justify-between px-3 py-2.5 border-b border-line/80 bg-page/60">
+          <div className="flex items-center justify-between px-3 py-2 border-b border-line/50">
             <div className="flex items-center gap-2">
               <Radio className="w-3.5 h-3.5 text-rose-500" />
               <span className="text-xs font-bold text-slate-100">
@@ -178,15 +185,15 @@ export const LiveQuickSwitch: React.FC<LiveQuickSwitchProps> = ({
                 return (
                   <div
                     key={stream.id}
-                    className={`flex items-center justify-between gap-2.5 p-2 rounded-lg border transition-colors ${
+                    className={`flex items-center justify-between gap-2.5 p-2 rounded-lg transition-colors ${
                       isAdded
-                        ? 'bg-raised/80 border-orange-500/40'
-                        : 'bg-page/50 border-transparent hover:border-line hover:bg-raised/50'
+                        ? 'bg-orange-500/[0.06] ring-1 ring-inset ring-orange-500/20'
+                        : 'hover:bg-raised/60'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span
-                        className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border ${
+                        className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
                           isKonoha
                             ? VILLAGE_META.konoha.chipClass
                             : VILLAGE_META.suna.chipClass
@@ -255,7 +262,7 @@ export const LiveQuickSwitch: React.FC<LiveQuickSwitchProps> = ({
           </div>
 
           {/* Popover Footer */}
-          <div className="px-3 py-2 border-t border-line/80 bg-page/60 flex items-center justify-between text-[11px] text-slate-400">
+          <div className="px-3 py-2 border-t border-line/50 flex items-center justify-between text-[11px] text-slate-400">
             <span>{activeStreams.length} açık</span>
             {onOpenRoster && (
               <button
