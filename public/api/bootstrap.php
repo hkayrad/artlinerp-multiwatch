@@ -1288,6 +1288,27 @@ function normalize_text_field(string $value, int $maxLength): string
     return substr($collapsed, 0, $maxLength);
 }
 
+function normalize_http_url(string $raw, int $maxLength = 300): string
+{
+    $trimmed = trim($raw);
+    if ($trimmed === '') {
+        return '';
+    }
+    if (strlen($trimmed) > $maxLength) {
+        return '';
+    }
+    $parts = @parse_url($trimmed);
+    if (!is_array($parts)) {
+        return '';
+    }
+    $scheme = strtolower((string)($parts['scheme'] ?? ''));
+    $host = (string)($parts['host'] ?? '');
+    if (($scheme !== 'http' && $scheme !== 'https') || $host === '') {
+        return '';
+    }
+    return $trimmed;
+}
+
 function sanitize_slug(string $input): string
 {
     $ascii = @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $input);
@@ -1790,4 +1811,340 @@ function sync_screenshots_gallery(): array
         'screenshots_public_thumb_url',
         'Ekran Görüntüsü'
     );
+}
+
+function compute_uploaded_file_hash(array $file): string
+{
+    $tmpPath = (string)($file['tmp_name'] ?? '');
+    if ($tmpPath === '' || !is_uploaded_file($tmpPath)) {
+        return '';
+    }
+    $hash = @hash_file('sha256', $tmpPath);
+    return is_string($hash) ? $hash : '';
+}
+
+function resolve_item_file_hash(array $item, string $dir): string
+{
+    $stored = (string)($item['fileHash'] ?? '');
+    if ($stored !== '') {
+        return $stored;
+    }
+    $safeName = basename((string)($item['filename'] ?? ''));
+    if ($safeName === '') {
+        return '';
+    }
+    $path = $dir . '/' . $safeName;
+    if (!is_file($path)) {
+        return '';
+    }
+    $hash = @hash_file('sha256', $path);
+    return is_string($hash) ? $hash : '';
+}
+
+function has_duplicate_image_hash(
+    array $gallery,
+    array $pending,
+    string $hash,
+    string $publicDir,
+    string $pendingDir
+): bool {
+    if ($hash === '') {
+        return false;
+    }
+    foreach ($gallery as $item) {
+        if (is_array($item) && resolve_item_file_hash($item, $publicDir) === $hash) {
+            return true;
+        }
+    }
+    foreach ($pending as $item) {
+        if (is_array($item) && resolve_item_file_hash($item, $pendingDir) === $hash) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function video_identity_key(string $rawUrl): string
+{
+    $yt = extract_youtube_id($rawUrl);
+    if ($yt !== null) {
+        return 'yt:' . $yt;
+    }
+    $st = extract_streamable_code($rawUrl);
+    if ($st !== null) {
+        return 'st:' . strtolower($st);
+    }
+    $vm = extract_vimeo_id($rawUrl);
+    if ($vm !== null) {
+        return 'vm:' . $vm;
+    }
+    return 'url:' . strtolower(trim($rawUrl));
+}
+
+function has_duplicate_video_record(array $gallery, array $pending, array $parsedLink): bool
+{
+    $targetKey = video_identity_key((string)($parsedLink['linkUrl'] ?? ''));
+    foreach (array_merge($gallery, $pending) as $item) {
+        if (!is_array($item)) {
+            continue;
+        }
+        $linkUrl = (string)($item['linkUrl'] ?? '');
+        if ($linkUrl !== '' && video_identity_key($linkUrl) === $targetKey) {
+            return true;
+        }
+        $origUrl = (string)($item['originalLinkUrl'] ?? '');
+        if ($origUrl !== '' && video_identity_key($origUrl) === $targetKey) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function has_duplicate_clip_record(array $gallery, array $pending, string $clipId): bool
+{
+    $needle = strtolower(trim($clipId));
+    if ($needle === '') {
+        return false;
+    }
+    foreach (array_merge($gallery, $pending) as $item) {
+        if (!is_array($item)) {
+            continue;
+        }
+        if (strtolower((string)($item['clipId'] ?? '')) === $needle) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function apply_image_metadata_updates(array &$item, array $body): void
+{
+    if (isset($body['title'])) {
+        $t = normalize_text_field((string)$body['title'], 80);
+        if ($t !== '') {
+            $item['title'] = $t;
+        }
+    }
+    if (isset($body['artist'])) {
+        $a = normalize_text_field((string)$body['artist'], 50);
+        if ($a !== '') {
+            $item['artist'] = $a;
+        }
+    }
+    if (isset($body['village'])) {
+        $v = strtolower(trim((string)$body['village']));
+        if (in_array($v, FANART_ALLOWED_VILLAGES, true)) {
+            $item['village'] = $v;
+        }
+    }
+    if (isset($body['description'])) {
+        $item['description'] = normalize_text_field((string)$body['description'], 300);
+    }
+    if (array_key_exists('creatorUrl', $body)) {
+        $url = normalize_http_url((string)$body['creatorUrl']);
+        if ($url !== '') {
+            $item['creatorUrl'] = $url;
+        } else {
+            unset($item['creatorUrl']);
+        }
+    }
+    if (array_key_exists('featured', $body)) {
+        if ($body['featured']) {
+            $item['featured'] = true;
+        } else {
+            unset($item['featured']);
+        }
+    }
+}
+
+function apply_video_metadata_updates(array &$item, array $body, bool $allowSubmittedBy = false): void
+{
+    if (isset($body['title'])) {
+        $t = normalize_text_field((string)$body['title'], 80);
+        if ($t !== '') {
+            $item['title'] = $t;
+        }
+    }
+    if (isset($body['uploader'])) {
+        $u = normalize_text_field((string)$body['uploader'], 50);
+        if ($u !== '') {
+            $item['uploader'] = $u;
+        }
+    }
+    if (isset($body['village'])) {
+        $v = strtolower(trim((string)$body['village']));
+        if (in_array($v, FANART_ALLOWED_VILLAGES, true)) {
+            $item['village'] = $v;
+        }
+    }
+    if (isset($body['description'])) {
+        $item['description'] = normalize_text_field((string)$body['description'], 300);
+    }
+    if (array_key_exists('creatorUrl', $body)) {
+        $url = normalize_http_url((string)$body['creatorUrl']);
+        if ($url !== '') {
+            $item['creatorUrl'] = $url;
+        } else {
+            unset($item['creatorUrl']);
+        }
+    }
+    if ($allowSubmittedBy && array_key_exists('submittedBy', $body)) {
+        $sub = normalize_text_field((string)$body['submittedBy'], 50);
+        if ($sub !== '') {
+            $item['submittedBy'] = $sub;
+        } else {
+            unset($item['submittedBy']);
+        }
+    }
+    if (array_key_exists('featured', $body)) {
+        if ($body['featured']) {
+            $item['featured'] = true;
+        } else {
+            unset($item['featured']);
+        }
+    }
+}
+
+function normalize_bulk_ids(array $body): array
+{
+    $raw = $body['ids'] ?? [];
+    if (!is_array($raw)) {
+        return [];
+    }
+    $seen = [];
+    foreach ($raw as $val) {
+        $id = trim((string)$val);
+        if ($id !== '') {
+            $seen[$id] = true;
+        }
+    }
+    return array_keys($seen);
+}
+
+function handle_image_bulk_moderation(
+    string $action,
+    array $ids,
+    callable $readStore,
+    callable $writeStore,
+    callable $syncGallery,
+    string $pendingDir,
+    string $publicDir,
+    string $pendingThumbsDir,
+    string $publicThumbsDir,
+    callable $publicUrlFn,
+    callable $thumbUrlFn
+): array {
+    $pending = $readStore('pending.json');
+    $idSet = array_flip($ids);
+    $remainingPending = [];
+
+    if ($action === 'bulk_reject') {
+        $deleted = [];
+        foreach ($pending as $item) {
+            $itemId = is_array($item) ? (string)($item['id'] ?? '') : '';
+            if ($itemId !== '' && isset($idSet[$itemId])) {
+                $safeName = basename((string)($item['filename'] ?? ''));
+                if ($safeName !== '' && is_file($pendingDir . '/' . $safeName)) {
+                    @unlink($pendingDir . '/' . $safeName);
+                }
+                $safeThumb = basename((string)($item['thumbFilename'] ?? ''));
+                if ($safeThumb !== '' && is_file($pendingThumbsDir . '/' . $safeThumb)) {
+                    @unlink($pendingThumbsDir . '/' . $safeThumb);
+                }
+                $deleted[] = $itemId;
+            } else {
+                $remainingPending[] = $item;
+            }
+        }
+        $writeStore('pending.json', $remainingPending);
+        return ['deleted' => $deleted];
+    }
+
+    $gallery = $syncGallery();
+    $approved = [];
+    $failed = [];
+    foreach ($pending as $item) {
+        $itemId = is_array($item) ? (string)($item['id'] ?? '') : '';
+        if ($itemId === '' || !isset($idSet[$itemId])) {
+            $remainingPending[] = $item;
+            continue;
+        }
+        $safeName = basename((string)($item['filename'] ?? ''));
+        $srcPath = $pendingDir . '/' . $safeName;
+        $destPath = $publicDir . '/' . $safeName;
+        if ($safeName === '' || !is_file($srcPath) || !@rename($srcPath, $destPath)) {
+            $failed[] = ['id' => $itemId, 'error' => 'Görsel taşınamadı.'];
+            $remainingPending[] = $item;
+            continue;
+        }
+        $item['url'] = $publicUrlFn($safeName);
+        $item['approvedAt'] = gmdate('c');
+        $thumbName = basename((string)($item['thumbFilename'] ?? ''));
+        $pendingThumbPath = $thumbName !== '' ? $pendingThumbsDir . '/' . $thumbName : '';
+        $publicThumbPath = $thumbName !== '' ? $publicThumbsDir . '/' . $thumbName : '';
+        if ($thumbName !== '' && is_file($pendingThumbPath) && @rename($pendingThumbPath, $publicThumbPath)) {
+            $item['thumbFilename'] = $thumbName;
+            $item['thumbUrl'] = $thumbUrlFn($thumbName);
+        } else {
+            $generatedThumb = generate_fanart_thumbnail($destPath, $publicThumbsDir, $safeName);
+            if ($generatedThumb !== null) {
+                $item['thumbFilename'] = $generatedThumb;
+                $item['thumbUrl'] = $thumbUrlFn($generatedThumb);
+            } else {
+                unset($item['thumbFilename'], $item['thumbUrl']);
+            }
+        }
+        array_unshift($gallery, $item);
+        $approved[] = $item;
+    }
+
+    $writeStore('pending.json', $remainingPending);
+    $writeStore('gallery.json', $gallery);
+    return ['approved' => $approved, 'failed' => $failed];
+}
+
+function handle_link_bulk_moderation(
+    string $action,
+    array $ids,
+    callable $readStore,
+    callable $writeStore,
+    ?callable $onApprove = null
+): array {
+    $pending = $readStore('pending.json');
+    $idSet = array_flip($ids);
+    $remainingPending = [];
+
+    if ($action === 'bulk_reject') {
+        $deleted = [];
+        foreach ($pending as $item) {
+            $itemId = is_array($item) ? (string)($item['id'] ?? '') : '';
+            if ($itemId !== '' && isset($idSet[$itemId])) {
+                $deleted[] = $itemId;
+            } else {
+                $remainingPending[] = $item;
+            }
+        }
+        $writeStore('pending.json', $remainingPending);
+        return ['deleted' => $deleted];
+    }
+
+    $gallery = $readStore('gallery.json');
+    $approved = [];
+    foreach ($pending as $item) {
+        $itemId = is_array($item) ? (string)($item['id'] ?? '') : '';
+        if ($itemId === '' || !isset($idSet[$itemId])) {
+            $remainingPending[] = $item;
+            continue;
+        }
+        $item['approvedAt'] = gmdate('c');
+        if ($onApprove !== null) {
+            $item = $onApprove($item);
+        }
+        array_unshift($gallery, $item);
+        $approved[] = $item;
+    }
+
+    $writeStore('pending.json', $remainingPending);
+    $writeStore('gallery.json', $gallery);
+    return ['approved' => $approved, 'failed' => []];
 }

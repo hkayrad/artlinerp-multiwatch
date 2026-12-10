@@ -33,3 +33,26 @@ export async function parseApiResponse<T>(response: Response): Promise<T> {
 
   return payload as T;
 }
+
+export interface BulkModerationResult<T> {
+  approved?: T[];
+  deleted?: string[];
+  failed?: { id: string; error: string }[];
+}
+
+export async function bulkMediaModeration<T>(
+  endpoint: string,
+  action: 'bulk_approve' | 'bulk_reject',
+  ids: string[]
+): Promise<BulkModerationResult<T>> {
+  const response = await fetch(endpoint, {
+    method: 'PATCH',
+    credentials: 'same-origin',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({ action, ids }),
+  });
+  return parseApiResponse<BulkModerationResult<T>>(response);
+}

@@ -104,6 +104,7 @@ if ($method === 'POST') {
     $artist = normalize_text_field((string)($_POST['artist'] ?? ''), 50);
     $village = strtolower(trim((string)($_POST['village'] ?? 'genel')));
     $description = normalize_text_field((string)($_POST['description'] ?? ''), 300);
+    $creatorUrl = normalize_http_url((string)($_POST['creator_url'] ?? ''));
 
     if ($title === '') {
         json_response(['error' => 'Eser başlığı zorunludur.'], 400);
@@ -122,8 +123,11 @@ if ($method === 'POST') {
     }
 
     ensure_fanart_dirs();
-    if ($isAdmin) {
-        $gallery = sync_gallery_folder();
+    $gallery = sync_gallery_folder();
+    $pending = read_json_store('pending.json');
+    $fileHash = compute_uploaded_file_hash($file);
+    if (has_duplicate_image_hash($gallery, $pending, $fileHash, fanart_public_dir(), fanart_pending_dir())) {
+        json_response(['error' => 'Bu görsel zaten galeride veya onay sırasında mevcut.'], 409);
     }
     $destDir = $isAdmin ? fanart_public_dir() : fanart_pending_dir();
     $thumbDir = $isAdmin ? fanart_thumbs_dir() : fanart_pending_thumbs_dir();
@@ -147,6 +151,15 @@ if ($method === 'POST') {
         'createdAt' => $nowIso,
         'uploadedBy' => $isAdmin ? 'admin' : 'visitor',
     ];
+    if ($fileHash !== '') {
+        $record['fileHash'] = $fileHash;
+    }
+    if ($creatorUrl !== '') {
+        $record['creatorUrl'] = $creatorUrl;
+    }
+    if ($isAdmin && !empty($_POST['featured'])) {
+        $record['featured'] = true;
+    }
     if (!empty($stored['thumbFilename'])) {
         $record['thumbFilename'] = $stored['thumbFilename'];
         $record['thumbUrl'] = $isAdmin
@@ -163,7 +176,6 @@ if ($method === 'POST') {
         json_response(['status' => 'approved', 'item' => $record], 201);
     }
 
-    $pending = read_json_store('pending.json');
     array_unshift($pending, $record);
     if (!write_json_store('pending.json', $pending)) {
         json_response(['error' => 'Gönderim sıraya kaydedilemedi.'], 500);
@@ -176,8 +188,30 @@ if ($method === 'PATCH') {
     require_admin($config);
 
     $body = read_json_body();
-    $id = trim((string)($body['id'] ?? ''));
     $action = trim((string)($body['action'] ?? 'update'));
+
+    if ($action === 'bulk_approve' || $action === 'bulk_reject') {
+        $ids = normalize_bulk_ids($body);
+        if ($ids === []) {
+            json_response(['error' => 'Seçili öğe bulunamadı.'], 400);
+        }
+        $result = handle_image_bulk_moderation(
+            $action,
+            $ids,
+            'read_json_store',
+            'write_json_store',
+            'sync_gallery_folder',
+            fanart_pending_dir(),
+            fanart_public_dir(),
+            fanart_pending_thumbs_dir(),
+            fanart_thumbs_dir(),
+            'fanart_public_image_url',
+            'fanart_public_thumb_url'
+        );
+        json_response($result);
+    }
+
+    $id = trim((string)($body['id'] ?? ''));
 
     if ($id === '') {
         json_response(['error' => 'Geçersiz eser kimliği.'], 400);
@@ -209,27 +243,7 @@ if ($method === 'PATCH') {
             json_response(['error' => 'Görsel onay klasörüne taşınamadı.'], 500);
         }
 
-        if (isset($body['title'])) {
-            $t = normalize_text_field((string)$body['title'], 80);
-            if ($t !== '') {
-                $item['title'] = $t;
-            }
-        }
-        if (isset($body['artist'])) {
-            $a = normalize_text_field((string)$body['artist'], 50);
-            if ($a !== '') {
-                $item['artist'] = $a;
-            }
-        }
-        if (isset($body['village'])) {
-            $v = strtolower(trim((string)$body['village']));
-            if (in_array($v, FANART_ALLOWED_VILLAGES, true)) {
-                $item['village'] = $v;
-            }
-        }
-        if (isset($body['description'])) {
-            $item['description'] = normalize_text_field((string)$body['description'], 300);
-        }
+        apply_image_metadata_updates($item, $body);
 
         $item['url'] = fanart_public_image_url($safeName);
         $item['approvedAt'] = gmdate('c');
@@ -266,27 +280,7 @@ if ($method === 'PATCH') {
             if (!is_array($item) || ($item['id'] ?? '') !== $id) {
                 continue;
             }
-            if (isset($body['title'])) {
-                $t = normalize_text_field((string)$body['title'], 80);
-                if ($t !== '') {
-                    $item['title'] = $t;
-                }
-            }
-            if (isset($body['artist'])) {
-                $a = normalize_text_field((string)$body['artist'], 50);
-                if ($a !== '') {
-                    $item['artist'] = $a;
-                }
-            }
-            if (isset($body['village'])) {
-                $v = strtolower(trim((string)$body['village']));
-                if (in_array($v, FANART_ALLOWED_VILLAGES, true)) {
-                    $item['village'] = $v;
-                }
-            }
-            if (isset($body['description'])) {
-                $item['description'] = normalize_text_field((string)$body['description'], 300);
-            }
+            apply_image_metadata_updates($item, $body);
             $updatedItem = $item;
             $found = true;
             break;

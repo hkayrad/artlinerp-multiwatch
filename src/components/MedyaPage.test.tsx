@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ComponentProps } from 'react';
 import {
-  MedyaPage,
   FanartGallery,
   VideoSection,
   VideoGallery,
@@ -12,9 +11,8 @@ import {
   StandaloneClipPage,
   VIDEO_SECTION_COPY,
   CLIP_SECTION_COPY,
-  parseMedyaTab,
-  medyaTabToSearch,
 } from './MedyaPage';
+import { parseAppRoute } from '../hooks/useAppRoute';
 import { MEDYA_SOURCES } from '../utils/medyaSourceMeta';
 import type { FanartItem } from '../types/fanart';
 import type { KickClipItem, VideoItem } from '../types/media';
@@ -50,14 +48,6 @@ function buttonTag(html: string, needle: string) {
   return tags.find(t => t.includes(needle)) ?? '';
 }
 
-/** The opening tag of the button whose text starts right after it. */
-function buttonBeforeLabel(html: string, label: string) {
-  const labelIdx = html.indexOf(`>${label}<`);
-  const tags = [...html.matchAll(/<button[^>]*>/g)];
-  const before = tags.filter(m => (m.index ?? 0) < labelIdx).pop();
-  return before?.[0] ?? '';
-}
-
 function makeItem(overrides: Partial<FanartItem> & Pick<FanartItem, 'id'>): FanartItem {
   return {
     filename: `${overrides.id}.png`,
@@ -72,7 +62,7 @@ function makeItem(overrides: Partial<FanartItem> & Pick<FanartItem, 'id'>): Fana
 }
 
 function renderPage() {
-  return renderToStaticMarkup(<MedyaPage onNotify={noop} />);
+  return renderToStaticMarkup(<StandaloneImagePage source="fanart" onNotify={noop} />);
 }
 
 function renderGallery(overrides: Partial<ComponentProps<typeof FanartGallery>> = {}) {
@@ -89,64 +79,34 @@ function renderGallery(overrides: Partial<ComponentProps<typeof FanartGallery>> 
   return renderToStaticMarkup(<FanartGallery {...props} />);
 }
 
-describe('MedyaPage tab bar & ?tab= sync (#34, D1)', () => {
-  it('renders the three media tabs with Eserler pressed by default', () => {
-    const html = renderPage();
-    expect(html).toContain('aria-label="Medya kategorileri"');
-
-    const tabTags = html.match(/<button[^>]*aria-pressed[^>]*>/g) ?? [];
-    expect(tabTags).toHaveLength(3);
-    // Default tab = Eserler (assumption 1): pressed there, the other two muted.
-    expect(buttonBeforeLabel(html, 'Eserler')).toContain('aria-pressed="true"');
-    expect(buttonBeforeLabel(html, 'Ekran Görüntüleri')).toContain('aria-pressed="false"');
-    expect(buttonBeforeLabel(html, 'Videolar')).toContain('aria-pressed="false"');
-    // The active tab rides the orange accent family (single primary accent).
-    expect(buttonBeforeLabel(html, 'Eserler')).toContain('bg-orange-600 text-white');
+describe('Legacy /medya?tab= route mapping & source copy', () => {
+  it('maps legacy /medya?tab= queries to standalone media routes', () => {
+    expect(parseAppRoute('/medya', '')).toBe('eserler');
+    expect(parseAppRoute('/medya', '?tab=eserler')).toBe('eserler');
+    expect(parseAppRoute('/medya', '?tab=ekran-goruntuleri')).toBe('ekran-goruntuleri');
+    expect(parseAppRoute('/medya', '?tab=videolar')).toBe('videolar');
+    expect(parseAppRoute('/medya', '?tab=klipler')).toBe('klipler');
+    expect(parseAppRoute('/medya', '?tab=bogus')).toBe('eserler');
+    expect(parseAppRoute('/medya', '?tab=')).toBe('eserler');
   });
 
-  it('parses ?tab= to a tab, defaulting unknown/empty to Eserler', () => {
-    // Deep-link + reload restore the tab; anything unrecognized falls back to
-    // the default so a stale query never strands the page on a blank tab.
-    expect(parseMedyaTab('')).toBe('eserler');
-    expect(parseMedyaTab('?tab=eserler')).toBe('eserler');
-    expect(parseMedyaTab('?tab=ekran-goruntuleri')).toBe('ekran-goruntuleri');
-    expect(parseMedyaTab('?tab=videolar')).toBe('videolar');
-    expect(parseMedyaTab('?tab=bogus')).toBe('eserler');
-    expect(parseMedyaTab('?tab=')).toBe('eserler');
-  });
-
-  it('maps the default tab back to a clean URL and others to ?tab=', () => {
-    expect(medyaTabToSearch('eserler')).toBe('');
-    expect(medyaTabToSearch('ekran-goruntuleri')).toBe('?tab=ekran-goruntuleri');
-    expect(medyaTabToSearch('videolar')).toBe('?tab=videolar');
-  });
-
-  it('pins the screenshots source copy until the tab is DOM-reachable', () => {
-    // The screenshots tab's user-visible copy only renders behind the
-    // client-side tab switch — the config is the SSR-reachable surface, so
-    // the mirror copy is pinned here (D4: mirror fanart, same structure).
+  it('pins the screenshots source copy until the route is DOM-reachable', () => {
     expect(MEDYA_SOURCES.screenshots.title).toBe('Artline Ekran Görüntüleri');
     expect(MEDYA_SOURCES.screenshots.submitLabel).toBe('Ekran Görüntüsü Gönder');
     expect(MEDYA_SOURCES.screenshots.emptyTitle).toBe('Henüz yayınlanmış ekran görüntüsü yok');
     expect(MEDYA_SOURCES.screenshots.pendingToast).toContain('Ekran Görüntüsü gönderiniz alındı!');
-    // The fanart source keeps its verbatim vocabulary (§12 — no new terms).
     expect(MEDYA_SOURCES.fanart.title).toBe('Artline Fanart Galerisi');
     expect(MEDYA_SOURCES.fanart.submitLabel).toBe('Fanart Gönder');
-    // Move destinations (#35, D3) name the OPPOSITE tab: a fanart item (the
-    // Eserler tab) moves to Ekran Görüntüleri, and a screenshot moves back
-    // to Eserler. The button label is "Taşı: <moveDestinationLabel>".
     expect(MEDYA_SOURCES.fanart.moveDestinationLabel).toBe('Ekran Görüntüleri');
     expect(MEDYA_SOURCES.screenshots.moveDestinationLabel).toBe('Eserler');
   });
 });
 
-describe('MedyaPage initial state & gating (SSR)', () => {
+describe('StandaloneImagePage initial state & gating (SSR)', () => {
   it('pins the page shell at the comfy whitespace steps', () => {
     const html = renderPage();
-    // Page identity + shell rhythm (p-4 sm:p-6 -> p-6 sm:p-8, space-y-8).
-    expect(html).toContain('Artline Medya');
     expect(html).toContain('p-6 sm:p-8');
-    expect(html).toContain('max-w-7xl mx-auto space-y-8');
+    expect(html).toContain('max-w-7xl mx-auto space-y-6');
   });
 
   it('renders the default image section at its initial loading state', () => {
@@ -157,9 +117,6 @@ describe('MedyaPage initial state & gating (SSR)', () => {
     expect(html).toContain('Topluluğun çizimleri ve RP sahne çalışmaları. Kendi eserini gönder veya galeriyi keşfet.');
     expect(html).toContain('title="Galeriyi yenile"');
 
-    // §4.3: orange is the single primary accent — the CTA rides the shared
-    // primary Button. The tab bar also uses bg-orange-600 (active tab), so
-    // the CTA is pinned by the h-10 lift together with the tint.
     const ctaTag =
       (html.match(/<button[^>]*>/g) ?? []).find(
         t => t.includes('bg-orange-600') && t.includes('h-10')
@@ -549,5 +506,18 @@ describe('ClipGallery & Standalone media pages (#Kick clips standalone pages)', 
     expect(html).toContain('>1:15<');
     expect(html).toContain('>@zade<');
     expect(html).toContain('Konoha Savunması');
+  });
+
+  it('renders Öne Çıkanlar strip and sort control', () => {
+    const featured = makeItem({ id: 'f-star', title: 'Yıldızlı Eser', featured: true });
+    const galleryHtml = renderGallery({ items: [featured], filteredItems: [featured] });
+    expect(galleryHtml).toContain('Öne Çıkanlar');
+    expect(galleryHtml).toContain('Öne Çıkan');
+
+    const pageHtml = renderPage();
+    expect(pageHtml).toContain('aria-label="Sıralama"');
+    expect(pageHtml).toContain('>En Yeni<');
+    expect(pageHtml).toContain('>En Eski<');
+    expect(pageHtml).toContain('>Rastgele<');
   });
 });

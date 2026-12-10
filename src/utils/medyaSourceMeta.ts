@@ -40,6 +40,8 @@ export interface MedyaSourceMeta {
    * and the success toast names the same destination.
    */
   moveDestinationLabel: string;
+  /** Role label for the creator field (Çizer for fanart, Çeken for screenshots). */
+  creatorLabel: string;
 }
 
 export const MEDYA_SOURCES: Record<MedyaImageSource, MedyaSourceMeta> = {
@@ -58,6 +60,7 @@ export const MEDYA_SOURCES: Record<MedyaImageSource, MedyaSourceMeta> = {
     loadErrorFallback: 'Fanart galerisi yüklenirken hata oluştu.',
     // Fanart rides the Eserler tab; its items move to the screenshots store.
     moveDestinationLabel: 'Ekran Görüntüleri',
+    creatorLabel: 'Çizer',
   },
   screenshots: {
     id: 'screenshots',
@@ -75,5 +78,6 @@ export const MEDYA_SOURCES: Record<MedyaImageSource, MedyaSourceMeta> = {
     loadErrorFallback: 'Ekran görüntüleri galerisi yüklenirken hata oluştu.',
     // Screenshots ride the Ekran Görüntüleri tab; their items move to fanart.
     moveDestinationLabel: 'Eserler',
+    creatorLabel: 'Çeken',
   },
 };

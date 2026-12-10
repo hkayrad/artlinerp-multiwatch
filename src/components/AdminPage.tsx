@@ -11,6 +11,7 @@ import {
   RefreshCw,
   Shield,
   Sparkles,
+  Star,
   Trash2,
   Upload,
   Users,
@@ -33,6 +34,7 @@ import {
 } from '../types/media';
 import {
   approveSubmission,
+  bulkModerateFanart,
   deleteFanart,
   fetchGallery,
   fetchPendingSubmissions,
@@ -42,6 +44,7 @@ import {
 } from '../services/fanartService';
 import {
   approveScreenshotSubmission,
+  bulkModerateScreenshots,
   deleteScreenshot,
   fetchPendingScreenshots,
   fetchScreenshotGallery,
@@ -49,6 +52,7 @@ import {
 } from '../services/screenshotService';
 import {
   approveVideo,
+  bulkModerateVideos,
   deleteVideo,
   getPendingVideos,
   getVideoThumbnailUrl,
@@ -59,6 +63,7 @@ import {
 } from '../services/videoService';
 import {
   approveClip,
+  bulkModerateClips,
   deleteClip,
   getPendingClips,
   listClips,
@@ -192,18 +197,21 @@ export const MEDYA_QUEUE_SERVICES = {
     approve: approveSubmission,
     update: updateFanart,
     remove: deleteFanart,
+    bulkModerate: bulkModerateFanart,
   },
   screenshots: {
     fetchPending: fetchPendingScreenshots,
     approve: approveScreenshotSubmission,
     update: updateScreenshot,
     remove: deleteScreenshot,
+    bulkModerate: bulkModerateScreenshots,
   },
   videos: {
     fetchPending: getPendingVideos,
     approve: approveVideo,
     update: updateVideo,
     remove: deleteVideo,
+    bulkModerate: bulkModerateVideos,
     retryMirror: retryVideoMirror,
   },
   clips: {
@@ -211,6 +219,7 @@ export const MEDYA_QUEUE_SERVICES = {
     approve: approveClip,
     update: updateClip,
     remove: deleteClip,
+    bulkModerate: bulkModerateClips,
   },
 } as const;
 
@@ -294,6 +303,8 @@ export const AdminTabBar: React.FC<AdminTabBarProps> = ({
 interface PendingFanartCardProps {
   item: FanartItem;
   busyId: string | null;
+  isSelected?: boolean;
+  onToggleSelect?: (id: string) => void;
   onApprove: (id: string, edits: { title: string; artist: string; village: FanartVillage }) => void;
   onReject: (item: FanartItem) => void;
 }
@@ -301,6 +312,8 @@ interface PendingFanartCardProps {
 const PendingFanartCard: React.FC<PendingFanartCardProps> = ({
   item,
   busyId,
+  isSelected = false,
+  onToggleSelect,
   onApprove,
   onReject,
 }) => {
@@ -310,7 +323,11 @@ const PendingFanartCard: React.FC<PendingFanartCardProps> = ({
   const isBusy = busyId === item.id;
 
   return (
-    <div className="bg-page border border-line/80 rounded-xl overflow-hidden flex flex-col">
+    <div
+      className={`bg-page border rounded-xl overflow-hidden flex flex-col transition-colors ${
+        isSelected ? 'border-orange-500 ring-1 ring-orange-500/40' : 'border-line/80'
+      }`}
+    >
       <div className="relative aspect-[4/3] bg-surface overflow-hidden">
         <OptimizedImage
           src={item.thumbUrl || item.url}
@@ -329,6 +346,17 @@ const PendingFanartCard: React.FC<PendingFanartCardProps> = ({
         <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-orange-500/15 border border-orange-500/40 text-[10px] font-semibold text-orange-300">
           Onay Bekliyor
         </span>
+        {onToggleSelect && (
+          <label className="absolute top-2 right-2 h-6 w-6 rounded-md bg-page/90 border border-line flex items-center justify-center cursor-pointer">
+            <input
+              type="checkbox"
+              checked={isSelected}
+              onChange={() => onToggleSelect(item.id)}
+              aria-label={`${item.title} seç`}
+              className="rounded border-line-soft bg-surface text-orange-500 focus:ring-orange-500"
+            />
+          </label>
+        )}
       </div>
 
       <div className="p-3 space-y-2 flex-1 flex flex-col">
@@ -632,6 +660,28 @@ export const FanartEditModal: React.FC<FanartEditModalProps> = ({
           className="w-full p-2.5 rounded-lg bg-page border border-line text-xs text-slate-100 resize-none"
         />
       </div>
+      <div>
+        <label className="block text-xs font-semibold text-slate-300 mb-1">
+          Bağlantı (İsteğe Bağlı)
+        </label>
+        <input
+          type="url"
+          maxLength={300}
+          value={item.creatorUrl ?? ''}
+          onChange={(e) => onItemChange({ ...item, creatorUrl: e.target.value })}
+          placeholder="https://..."
+          className="w-full h-9 px-3 rounded-lg bg-page border border-line text-xs text-slate-100"
+        />
+      </div>
+      <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+        <input
+          type="checkbox"
+          checked={Boolean(item.featured)}
+          onChange={(e) => onItemChange({ ...item, featured: e.target.checked })}
+          className="rounded border-line-soft bg-surface text-orange-500 focus:ring-orange-500"
+        />
+        <span>Öne Çıkanlar listesinde göster</span>
+      </label>
       <div className="flex justify-end gap-2 pt-1">
         <Button variant="secondary" className="h-9" onClick={onClose}>
           İptal
@@ -647,6 +697,8 @@ export const FanartEditModal: React.FC<FanartEditModalProps> = ({
 interface PendingVideoCardProps {
   item: VideoItem | KickClipItem;
   busyId: string | null;
+  isSelected?: boolean;
+  onToggleSelect?: (id: string) => void;
   onApprove: (id: string, edits: { title: string; uploader: string; village: FanartVillage }) => void;
   onReject: (item: VideoItem | KickClipItem) => void;
 }
@@ -661,6 +713,8 @@ interface PendingVideoCardProps {
 export const PendingVideoCard: React.FC<PendingVideoCardProps> = ({
   item,
   busyId,
+  isSelected = false,
+  onToggleSelect,
   onApprove,
   onReject,
 }) => {
@@ -671,7 +725,11 @@ export const PendingVideoCard: React.FC<PendingVideoCardProps> = ({
   const thumbnailUrl = getVideoThumbnailUrl(item);
 
   return (
-    <div className="bg-page border border-line/80 rounded-xl overflow-hidden flex flex-col">
+    <div
+      className={`bg-page border rounded-xl overflow-hidden flex flex-col transition-colors ${
+        isSelected ? 'border-orange-500 ring-1 ring-orange-500/40' : 'border-line/80'
+      }`}
+    >
       {/* Link preview — thumbnail when available, new tab only, no server-side playback */}
       <div className="relative aspect-video bg-surface overflow-hidden flex flex-col items-center justify-center gap-2 p-3">
         {thumbnailUrl && (
@@ -685,9 +743,22 @@ export const PendingVideoCard: React.FC<PendingVideoCardProps> = ({
             <div className="absolute inset-0 bg-black/55 pointer-events-none" />
           </>
         )}
-        <span className="relative z-10 self-start px-2 py-0.5 rounded-md bg-orange-500/15 border border-orange-500/40 text-[10px] font-semibold text-orange-300 backdrop-blur-sm mb-auto">
-          Onay Bekliyor
-        </span>
+        <div className="relative z-10 w-full flex items-center justify-between mb-auto">
+          <span className="px-2 py-0.5 rounded-md bg-orange-500/15 border border-orange-500/40 text-[10px] font-semibold text-orange-300 backdrop-blur-sm">
+            Onay Bekliyor
+          </span>
+          {onToggleSelect && (
+            <label className="h-6 w-6 rounded-md bg-page/90 border border-line flex items-center justify-center cursor-pointer">
+              <input
+                type="checkbox"
+                checked={isSelected}
+                onChange={() => onToggleSelect(item.id)}
+                aria-label={`${item.title} seç`}
+                className="rounded border-line-soft bg-surface text-orange-500 focus:ring-orange-500"
+              />
+            </label>
+          )}
+        </div>
         <Play className="relative z-10 w-8 h-8 text-slate-200/80" />
         <a
           href={item.linkUrl}
@@ -852,6 +923,44 @@ export const VideoEditModal: React.FC<VideoEditModalProps> = ({
           className="w-full p-2.5 rounded-lg bg-page border border-line text-xs text-slate-100 resize-none"
         />
       </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div>
+          <label className="block text-xs font-semibold text-slate-300 mb-1">
+            Bağlantı (İsteğe Bağlı)
+          </label>
+          <input
+            type="url"
+            maxLength={300}
+            value={item.creatorUrl ?? ''}
+            onChange={(e) => onItemChange({ ...item, creatorUrl: e.target.value })}
+            placeholder="https://..."
+            className="w-full h-9 px-3 rounded-lg bg-page border border-line text-xs text-slate-100"
+          />
+        </div>
+        {!('clipId' in item) && (
+          <div>
+            <label className="block text-xs font-semibold text-slate-300 mb-1">
+              Gönderen (Farklıysa)
+            </label>
+            <input
+              type="text"
+              maxLength={50}
+              value={item.submittedBy ?? ''}
+              onChange={(e) => onItemChange({ ...item, submittedBy: e.target.value })}
+              className="w-full h-9 px-3 rounded-lg bg-page border border-line text-xs text-slate-100"
+            />
+          </div>
+        )}
+      </div>
+      <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+        <input
+          type="checkbox"
+          checked={Boolean(item.featured)}
+          onChange={(e) => onItemChange({ ...item, featured: e.target.checked })}
+          className="rounded border-line-soft bg-surface text-orange-500 focus:ring-orange-500"
+        />
+        <span>Öne Çıkanlar listesinde göster</span>
+      </label>
       <div className="flex justify-end gap-2 pt-1">
         <Button variant="secondary" className="h-9" onClick={onClose}>
           İptal
@@ -869,6 +978,7 @@ interface PublishedVideoCardProps {
   busyId: string | null;
   onEdit: (item: VideoItem | KickClipItem) => void;
   onDelete: (item: VideoItem | KickClipItem) => void;
+  onToggleFeatured?: (item: VideoItem | KickClipItem) => void;
   onRetryMirror?: (item: VideoItem) => void;
 }
 
@@ -942,6 +1052,7 @@ export const PublishedVideoCard: React.FC<PublishedVideoCardProps> = ({
   busyId,
   onEdit,
   onDelete,
+  onToggleFeatured,
   onRetryMirror,
 }) => {
   const villageMeta = VILLAGE_META[item.village] ?? VILLAGE_META.genel;
@@ -1003,6 +1114,22 @@ export const PublishedVideoCard: React.FC<PublishedVideoCardProps> = ({
           </span>
         )}
         <div className="absolute top-2 right-2 flex items-center gap-1">
+          {onToggleFeatured && (
+            <button
+              type="button"
+              disabled={busyId === item.id}
+              onClick={() => onToggleFeatured(item)}
+              title={item.featured ? 'Öne çıkanlardan kaldır' : 'Öne çıkar'}
+              aria-label={item.featured ? `${item.title} öne çıkanlardan kaldır` : `${item.title} öne çıkar`}
+              className={`h-7 w-7 rounded-lg border inline-flex items-center justify-center transition-colors disabled:opacity-40 ${
+                item.featured
+                  ? 'bg-orange-600 border-orange-500 text-white'
+                  : 'bg-page/90 hover:bg-raised border-line text-slate-300'
+              }`}
+            >
+              <Star className={`w-3.5 h-3.5 ${item.featured ? 'fill-current' : ''}`} />
+            </button>
+          )}
           {canTriggerMirror && onRetryMirror && !('clipId' in item) && (
             <button
               type="button"
@@ -1072,6 +1199,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const [galleryClips, setGalleryClips] = useState<KickClipItem[]>([]);
 
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [isBulkBusy, setIsBulkBusy] = useState(false);
+  const [selectedPendingIds, setSelectedPendingIds] = useState<Set<string>>(() => new Set());
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   // The image edit modal is shared by the two image types — the domain is
   // captured when it opens, so switching the type pill mid-edit cannot
@@ -1331,6 +1460,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         artist: item.artist,
         village: item.village,
         description: item.description ?? '',
+        creatorUrl: item.creatorUrl ?? '',
+        featured: Boolean(item.featured),
       });
       if (type === 'screenshots') {
         setGalleryScreenshots((prev) =>
@@ -1345,6 +1476,92 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       notify('error', err instanceof Error ? err.message : 'Güncelleme başarısız.');
     } finally {
       setBusyId(null);
+    }
+  };
+
+  const handleToggleFeaturedMedia = async (
+    type: AdminMediaType,
+    item: FanartItem | VideoItem | KickClipItem
+  ) => {
+    setBusyId(item.id);
+    try {
+      const nextFeatured = !item.featured;
+      if (type === 'fanart' || type === 'screenshots') {
+        const updated = await MEDYA_QUEUE_SERVICES[type].update(item.id, {
+          featured: nextFeatured,
+        });
+        if (type === 'screenshots') {
+          setGalleryScreenshots((prev) => prev.map((g) => (g.id === updated.id ? updated : g)));
+        } else {
+          setGalleryFanart((prev) => prev.map((g) => (g.id === updated.id ? updated : g)));
+        }
+      } else {
+        const updated = await MEDYA_QUEUE_SERVICES[type].update(item.id, {
+          featured: nextFeatured,
+        });
+        if (type === 'clips') {
+          setGalleryClips((prev) =>
+            prev.map((c) => (c.id === updated.id ? (updated as KickClipItem) : c))
+          );
+        } else {
+          setGalleryVideos((prev) =>
+            prev.map((v) => (v.id === updated.id ? (updated as VideoItem) : v))
+          );
+        }
+      }
+      notify('success', nextFeatured ? `"${item.title}" öne çıkarıldı.` : `"${item.title}" öne çıkanlardan kaldırıldı.`);
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'Öne çıkarma güncellenemedi.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const togglePendingSelect = (id: string) => {
+    setSelectedPendingIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const handleBulkModeration = async (action: 'bulk_approve' | 'bulk_reject') => {
+    const ids = Array.from(selectedPendingIds);
+    if (ids.length === 0 || isBulkBusy) return;
+    setIsBulkBusy(true);
+    try {
+      const res = await MEDYA_QUEUE_SERVICES[medyaType].bulkModerate(action, ids);
+      if (action === 'bulk_reject') {
+        const deletedSet = new Set(res.deleted ?? ids);
+        if (medyaType === 'clips') setPendingClips((prev) => prev.filter((p) => !deletedSet.has(p.id)));
+        else if (medyaType === 'videos') setPendingVideos((prev) => prev.filter((p) => !deletedSet.has(p.id)));
+        else if (medyaType === 'screenshots') setPendingScreenshots((prev) => prev.filter((p) => !deletedSet.has(p.id)));
+        else setPendingFanart((prev) => prev.filter((p) => !deletedSet.has(p.id)));
+        notify('info', `${deletedSet.size} bekleyen öğe reddedildi.`);
+      } else {
+        const approvedList = res.approved ?? [];
+        const approvedIds = new Set(approvedList.map((a) => a.id));
+        if (medyaType === 'clips') {
+          setPendingClips((prev) => prev.filter((p) => !approvedIds.has(p.id)));
+          setGalleryClips((prev) => [...(approvedList as KickClipItem[]), ...prev]);
+        } else if (medyaType === 'videos') {
+          setPendingVideos((prev) => prev.filter((p) => !approvedIds.has(p.id)));
+          setGalleryVideos((prev) => [...(approvedList as VideoItem[]), ...prev]);
+        } else if (medyaType === 'screenshots') {
+          setPendingScreenshots((prev) => prev.filter((p) => !approvedIds.has(p.id)));
+          setGalleryScreenshots((prev) => [...(approvedList as FanartItem[]), ...prev]);
+        } else {
+          setPendingFanart((prev) => prev.filter((p) => !approvedIds.has(p.id)));
+          setGalleryFanart((prev) => [...(approvedList as FanartItem[]), ...prev]);
+        }
+        notify('success', `${approvedList.length} bekleyen öğe onaylandı.`);
+      }
+      setSelectedPendingIds(new Set());
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'Toplu işlem başarısız.');
+    } finally {
+      setIsBulkBusy(false);
     }
   };
 
@@ -1372,6 +1589,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         uploader: item.uploader,
         village: item.village,
         description: item.description ?? '',
+        creatorUrl: item.creatorUrl ?? '',
+        featured: Boolean(item.featured),
+        ...(type === 'videos' ? { submittedBy: (item as VideoItem).submittedBy ?? '' } : {}),
       });
       if (type === 'clips') {
         setGalleryClips((prev) =>
@@ -1576,7 +1796,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                     <button
                       key={typeId}
                       type="button"
-                      onClick={() => setMedyaType(typeId)}
+                      onClick={() => {
+                        setMedyaType(typeId);
+                        setSelectedPendingIds(new Set());
+                      }}
                       className={`h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
                         medyaType === typeId
                           ? 'bg-orange-600 text-white'
@@ -1595,10 +1818,53 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               {/* Pending queue for the active type */}
               <section className="p-4 rounded-2xl bg-surface/90 border border-orange-500/30 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-sm font-bold text-slate-100">
-                    {medyaMeta.pendingTitle} ({pendingItems.length})
-                  </h2>
-                  <span className="text-xs text-slate-400">{medyaMeta.pendingHint}</span>
+                  <div>
+                    <h2 className="text-sm font-bold text-slate-100">
+                      {medyaMeta.pendingTitle} ({pendingItems.length})
+                    </h2>
+                    <span className="text-xs text-slate-400">{medyaMeta.pendingHint}</span>
+                  </div>
+                  {pendingItems.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (selectedPendingIds.size === pendingItems.length) {
+                            setSelectedPendingIds(new Set());
+                          } else {
+                            setSelectedPendingIds(new Set(pendingItems.map((i) => i.id)));
+                          }
+                        }}
+                        className="h-8 px-2.5 rounded-lg bg-page hover:bg-raised border border-line text-xs font-semibold text-slate-200 transition-colors"
+                      >
+                        {selectedPendingIds.size === pendingItems.length
+                          ? 'Seçimi Temizle'
+                          : 'Tümünü Seç'}
+                      </button>
+                      {selectedPendingIds.size > 0 && (
+                        <>
+                          <button
+                            type="button"
+                            disabled={isBulkBusy}
+                            onClick={() => handleBulkModeration('bulk_approve')}
+                            className="h-8 px-2.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold inline-flex items-center gap-1 disabled:opacity-40 transition-colors"
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                            <span>Seçilenleri Onayla ({selectedPendingIds.size})</span>
+                          </button>
+                          <Button
+                            variant="danger"
+                            className="h-8"
+                            disabled={isBulkBusy}
+                            onClick={() => handleBulkModeration('bulk_reject')}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Seçilenleri Reddet ({selectedPendingIds.size})</span>
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {pendingItems.length === 0 ? (
@@ -1612,6 +1878,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                         key={item.id}
                         item={item}
                         busyId={busyId}
+                        isSelected={selectedPendingIds.has(item.id)}
+                        onToggleSelect={togglePendingSelect}
                         onApprove={(id, edits) => handleApproveMedia(medyaType, id, edits)}
                         onReject={(target) => handleDeleteMedia(medyaType, target, 'pending')}
                       />
@@ -1624,6 +1892,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                         key={item.id}
                         item={item}
                         busyId={busyId}
+                        isSelected={selectedPendingIds.has(item.id)}
+                        onToggleSelect={togglePendingSelect}
                         onApprove={(id, edits) => handleApproveMedia(medyaType, id, edits)}
                         onReject={(target) => handleDeleteMedia(medyaType, target, 'pending')}
                       />
@@ -1656,6 +1926,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                           })
                         }
                         onDelete={(target) => handleDeleteMedia(medyaType, target, 'approved')}
+                        onToggleFeatured={(target) => handleToggleFeaturedMedia(medyaType, target)}
                         onRetryMirror={isVideoType ? handleRetryVideoMirror : undefined}
                       />
                     ))}
@@ -1696,6 +1967,24 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                               {villageMeta.label}
                             </Badge>
                             <div className="absolute top-2 right-2 flex items-center gap-1">
+                              <button
+                                type="button"
+                                disabled={busyId === item.id}
+                                onClick={() => handleToggleFeaturedMedia(medyaType, item)}
+                                title={item.featured ? 'Öne çıkanlardan kaldır' : 'Öne çıkar'}
+                                aria-label={
+                                  item.featured
+                                    ? `${item.title} öne çıkanlardan kaldır`
+                                    : `${item.title} öne çıkar`
+                                }
+                                className={`h-7 w-7 rounded-lg border inline-flex items-center justify-center transition-colors disabled:opacity-40 ${
+                                  item.featured
+                                    ? 'bg-orange-600 border-orange-500 text-white'
+                                    : 'bg-page/90 hover:bg-raised border-line text-slate-300'
+                                }`}
+                              >
+                                <Star className={`w-3.5 h-3.5 ${item.featured ? 'fill-current' : ''}`} />
+                              </button>
                               <button
                                 type="button"
                                 onClick={() =>

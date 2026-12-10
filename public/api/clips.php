@@ -91,6 +91,7 @@ if ($method === 'POST') {
     );
     $village = strtolower(trim((string)($_POST['village'] ?? 'genel')));
     $description = normalize_text_field((string)($_POST['description'] ?? ''), 300);
+    $creatorUrl = normalize_http_url((string)($_POST['creator_url'] ?? ''));
 
     if ($title === '') {
         json_response(['error' => 'Klip başlığı zorunludur.'], 400);
@@ -103,6 +104,11 @@ if ($method === 'POST') {
     }
 
     ensure_clips_dirs();
+    $gallery = clips_read_store('gallery.json');
+    $pending = clips_read_store('pending.json');
+    if (has_duplicate_clip_record($gallery, $pending, $parsed['clipId'])) {
+        json_response(['error' => 'Bu Kick klibi zaten galeride veya onay sırasında mevcut.'], 409);
+    }
     $nowIso = gmdate('c');
     $id = 'kc-' . bin2hex(random_bytes(6));
 
@@ -123,6 +129,12 @@ if ($method === 'POST') {
         'createdAt' => $nowIso,
         'uploadedBy' => $isAdmin ? 'admin' : 'visitor',
     ];
+    if ($creatorUrl !== '') {
+        $record['creatorUrl'] = $creatorUrl;
+    }
+    if ($isAdmin && !empty($_POST['featured'])) {
+        $record['featured'] = true;
+    }
     if ($channelSlug !== null) {
         $record['channelSlug'] = $channelSlug;
     }
@@ -137,7 +149,6 @@ if ($method === 'POST') {
     }
 
     if ($isAdmin) {
-        $gallery = clips_read_store('gallery.json');
         $record['approvedAt'] = $nowIso;
         array_unshift($gallery, $record);
         if (!clips_write_store('gallery.json', $gallery)) {
@@ -146,7 +157,6 @@ if ($method === 'POST') {
         json_response(['status' => 'approved', 'item' => $record], 201);
     }
 
-    $pending = clips_read_store('pending.json');
     array_unshift($pending, $record);
     if (!clips_write_store('pending.json', $pending)) {
         json_response(['error' => 'Gönderim sıraya kaydedilemedi.'], 500);
@@ -159,35 +169,30 @@ if ($method === 'PATCH') {
     require_admin($config);
 
     $body = read_json_body();
-    $id = trim((string)($body['id'] ?? ''));
     $action = trim((string)($body['action'] ?? ''));
+
+    if ($action === 'bulk_approve' || $action === 'bulk_reject') {
+        $ids = normalize_bulk_ids($body);
+        if ($ids === []) {
+            json_response(['error' => 'Seçili öğe bulunamadı.'], 400);
+        }
+        $result = handle_link_bulk_moderation(
+            $action,
+            $ids,
+            'clips_read_store',
+            'clips_write_store'
+        );
+        json_response($result);
+    }
+
+    $id = trim((string)($body['id'] ?? ''));
 
     if ($id === '') {
         json_response(['error' => 'Geçersiz klip kimliği.'], 400);
     }
 
     $applyUpdates = static function (array &$item, array $body): void {
-        if (isset($body['title'])) {
-            $t = normalize_text_field((string)$body['title'], 80);
-            if ($t !== '') {
-                $item['title'] = $t;
-            }
-        }
-        if (isset($body['uploader'])) {
-            $u = normalize_text_field((string)$body['uploader'], 50);
-            if ($u !== '') {
-                $item['uploader'] = $u;
-            }
-        }
-        if (isset($body['village'])) {
-            $v = strtolower(trim((string)$body['village']));
-            if (in_array($v, FANART_ALLOWED_VILLAGES, true)) {
-                $item['village'] = $v;
-            }
-        }
-        if (isset($body['description'])) {
-            $item['description'] = normalize_text_field((string)$body['description'], 300);
-        }
+        apply_video_metadata_updates($item, $body, false);
     };
 
     if ($action === 'approve') {

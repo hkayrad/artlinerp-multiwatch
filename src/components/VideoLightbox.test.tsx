@@ -154,4 +154,65 @@ describe('VideoLightbox playback contract (#37, D6)', () => {
     expect(html).toContain('href="https://kick.com/zade/clips/clip_01M9G2"');
     expect(html).not.toMatch(/<iframe/);
   });
+
+  it('supports copy deep-link, creatorUrl, submittedBy, and gated admin delete', () => {
+    const visitor = renderLightbox({
+      item: makeVideo({
+        id: 'vd-attr',
+        creatorUrl: 'https://youtube.com/@kanal',
+        submittedBy: '@destekci',
+      }),
+    });
+    expect(visitor).toContain('aria-label="Bağlantıyı kopyala"');
+    expect(visitor).toContain('İçerik sahibi:');
+    expect(visitor).toContain('Gönderen:');
+    expect(visitor).toContain('@destekci');
+    expect(visitor).toContain('href="https://youtube.com/@kanal"');
+    expect(visitor).not.toContain('title="İçeriği sil"');
+
+    const admin = renderLightbox({
+      item: makeVideo({ id: 'vd-del' }),
+      isAdmin: true,
+      onDelete: noop,
+    });
+    expect(admin).toContain('title="İçeriği sil"');
+  });
+
+  it('renders clip duration, featured badge, gallery counter, creator filter, and filmstrip when provided', () => {
+    const clip: KickClipItem = {
+      id: 'kc-2',
+      title: 'Köprü Baskını',
+      uploader: 'Topluluk',
+      village: 'suna',
+      linkUrl: 'https://kick.com/zade/clips/clip_2',
+      sourceType: 'direct',
+      clipId: 'clip_2',
+      channelSlug: 'zade',
+      thumbnailUrl: 'https://clips.kick.com/clips/thumb2.webp',
+      streamUrl: 'https://clips.kick.com/clips/playlist2.m3u8',
+      duration: 95,
+      featured: true,
+      createdAt: '2026-12-10T10:00:00.000Z',
+      uploadedBy: 'visitor',
+    };
+    const html = renderLightbox({
+      item: clip,
+      hasPrev: true,
+      hasNext: false,
+      currentIndex: 1,
+      totalCount: 2,
+      onFilterCreator: noop,
+      onSelectId: noop,
+      filmstripItems: [
+        { id: 'kc-1', title: 'İlk Klip', thumbnailUrl: null },
+        { id: 'kc-2', title: 'Köprü Baskını', thumbnailUrl: 'https://clips.kick.com/clips/thumb2.webp' },
+      ],
+    });
+    expect(html).toContain('1:35');
+    expect(html).toContain('Öne Çıkan');
+    expect(html).toContain('2 / 2');
+    expect(html).toContain('title="Topluluk içeriklerini filtrele"');
+    expect(html).toContain('aria-label="Bilgi panelini gizle"');
+    expect(html).toContain('İlk Klip');
+  });
 });

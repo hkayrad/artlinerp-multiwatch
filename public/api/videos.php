@@ -61,12 +61,14 @@ if ($method === 'POST') {
     $uploader = normalize_text_field((string)($_POST['uploader'] ?? ''), 50);
     $village = strtolower(trim((string)($_POST['village'] ?? 'genel')));
     $description = normalize_text_field((string)($_POST['description'] ?? ''), 300);
+    $creatorUrl = normalize_http_url((string)($_POST['creator_url'] ?? ''));
+    $submittedBy = normalize_text_field((string)($_POST['submitted_by'] ?? ''), 50);
 
     if ($title === '') {
         json_response(['error' => 'Video başlığı zorunludur.'], 400);
     }
     if ($uploader === '') {
-        json_response(['error' => 'Yükleyici adı zorunludur.'], 400);
+        json_response(['error' => 'İçerik sahibi adı zorunludur.'], 400);
     }
     if (!in_array($village, FANART_ALLOWED_VILLAGES, true)) {
         $village = 'genel';
@@ -80,6 +82,11 @@ if ($method === 'POST') {
     }
 
     ensure_videos_dirs();
+    $gallery = videos_read_store('gallery.json');
+    $pending = videos_read_store('pending.json');
+    if (has_duplicate_video_record($gallery, $pending, $link)) {
+        json_response(['error' => 'Bu video bağlantısı zaten galeride veya onay sırasında mevcut.'], 409);
+    }
     $nowIso = gmdate('c');
     $id = 'vd-' . bin2hex(random_bytes(6));
 
@@ -94,6 +101,15 @@ if ($method === 'POST') {
         'createdAt' => $nowIso,
         'uploadedBy' => $isAdmin ? 'admin' : 'visitor',
     ];
+    if ($creatorUrl !== '') {
+        $record['creatorUrl'] = $creatorUrl;
+    }
+    if ($submittedBy !== '') {
+        $record['submittedBy'] = $submittedBy;
+    }
+    if ($isAdmin && !empty($_POST['featured'])) {
+        $record['featured'] = true;
+    }
     if ($link['sourceType'] === 'embed') {
         $record['embedUrl'] = $link['embedUrl'];
     }
@@ -103,7 +119,6 @@ if ($method === 'POST') {
     }
 
     if ($isAdmin) {
-        $gallery = videos_read_store('gallery.json');
         $record['approvedAt'] = $nowIso;
         if (extract_streamable_code($record['linkUrl']) !== null) {
             $record['originalLinkUrl'] = $record['linkUrl'];
@@ -119,7 +134,6 @@ if ($method === 'POST') {
         json_response(['status' => 'approved', 'item' => $record], 201);
     }
 
-    $pending = videos_read_store('pending.json');
     array_unshift($pending, $record);
     if (!videos_write_store('pending.json', $pending)) {
         json_response(['error' => 'Gönderim sıraya kaydedilemedi.'], 500);
@@ -132,8 +146,37 @@ if ($method === 'PATCH') {
     require_admin($config);
 
     $body = read_json_body();
-    $id = trim((string)($body['id'] ?? ''));
     $action = trim((string)($body['action'] ?? ''));
+
+    if ($action === 'bulk_approve' || $action === 'bulk_reject') {
+        $ids = normalize_bulk_ids($body);
+        if ($ids === []) {
+            json_response(['error' => 'Seçili öğe bulunamadı.'], 400);
+        }
+        $result = handle_link_bulk_moderation(
+            $action,
+            $ids,
+            'videos_read_store',
+            'videos_write_store',
+            static function (array $item): array {
+                if (extract_streamable_code((string)($item['linkUrl'] ?? '')) !== null) {
+                    $item['originalLinkUrl'] = $item['linkUrl'];
+                    $item['mirrorStatus'] = 'pending';
+                }
+                return $item;
+            }
+        );
+        if ($action === 'bulk_approve' && !empty($result['approved'])) {
+            foreach ($result['approved'] as $approvedItem) {
+                if (($approvedItem['mirrorStatus'] ?? '') === 'pending') {
+                    notify_mirror_worker($config, $approvedItem);
+                }
+            }
+        }
+        json_response($result);
+    }
+
+    $id = trim((string)($body['id'] ?? ''));
 
     if ($id === '') {
         json_response(['error' => 'Geçersiz video kimliği.'], 400);
@@ -142,27 +185,7 @@ if ($method === 'PATCH') {
     // Shared metadata edits (mirror fanart's approve/update field rules;
     // "artist" becomes "uploader" per D8).
     $applyUpdates = static function (array &$item, array $body): void {
-        if (isset($body['title'])) {
-            $t = normalize_text_field((string)$body['title'], 80);
-            if ($t !== '') {
-                $item['title'] = $t;
-            }
-        }
-        if (isset($body['uploader'])) {
-            $u = normalize_text_field((string)$body['uploader'], 50);
-            if ($u !== '') {
-                $item['uploader'] = $u;
-            }
-        }
-        if (isset($body['village'])) {
-            $v = strtolower(trim((string)$body['village']));
-            if (in_array($v, FANART_ALLOWED_VILLAGES, true)) {
-                $item['village'] = $v;
-            }
-        }
-        if (isset($body['description'])) {
-            $item['description'] = normalize_text_field((string)$body['description'], 300);
-        }
+        apply_video_metadata_updates($item, $body, true);
     };
 
     if ($action === 'approve') {

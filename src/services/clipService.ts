@@ -6,7 +6,7 @@ import {
   VideoMetadataUpdate,
 } from '../types/media';
 import { FanartVillage } from '../types/fanart';
-import { parseApiResponse } from './apiResponse';
+import { bulkMediaModeration, parseApiResponse } from './apiResponse';
 import { filterVideoItems } from './videoService';
 
 export const KICK_CLIP_LINK_ERROR =
@@ -137,6 +137,9 @@ export async function submitClipLink(payload: KickClipPayload): Promise<KickClip
   if (payload.description?.trim()) {
     formData.append('description', payload.description.trim());
   }
+  if (payload.creatorUrl?.trim()) {
+    formData.append('creator_url', payload.creatorUrl.trim());
+  }
   if (payload.website !== undefined) {
     formData.append('website', payload.website);
   }
@@ -197,3 +200,8 @@ export async function deleteClip(
   );
   await parseApiResponse<{ deleted: string }>(response);
 }
+
+export const bulkModerateClips = (
+  action: 'bulk_approve' | 'bulk_reject',
+  ids: string[]
+) => bulkMediaModeration<KickClipItem>('/api/clips.php', action, ids);

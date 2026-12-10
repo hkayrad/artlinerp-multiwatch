@@ -5,7 +5,7 @@ import {
   VideoUploadResult,
 } from '../types/media';
 import { FanartVillage } from '../types/fanart';
-import { parseApiResponse } from './apiResponse';
+import { bulkMediaModeration, parseApiResponse } from './apiResponse';
 
 /**
  * Videos service (#37): client mirror of the videos.php contract (revision 1
@@ -199,7 +199,14 @@ export function detectVideoSource(rawUrl: string): VideoSource | null {
  * (artist→uploader); same village + free-text semantics.
  */
 export function filterVideoItems<
-  T extends { village: FanartVillage; title: string; uploader: string; description?: string }
+  T extends {
+    village: FanartVillage;
+    title: string;
+    uploader: string;
+    description?: string;
+    submittedBy?: string;
+    channelSlug?: string;
+  }
 >(items: T[], village: FanartVillage | 'all', query: string): T[] {
   const q = query.trim().toLowerCase();
   return items.filter(item => {
@@ -210,6 +217,8 @@ export function filterVideoItems<
     return (
       item.title.toLowerCase().includes(q) ||
       item.uploader.toLowerCase().includes(q) ||
+      (item.submittedBy ?? '').toLowerCase().includes(q) ||
+      (item.channelSlug ?? '').toLowerCase().includes(q) ||
       (item.description ?? '').toLowerCase().includes(q)
     );
   });
@@ -250,6 +259,12 @@ export async function submitVideoLink(payload: VideoLinkPayload): Promise<VideoU
   formData.append('village', payload.village);
   if (payload.description?.trim()) {
     formData.append('description', payload.description.trim());
+  }
+  if (payload.creatorUrl?.trim()) {
+    formData.append('creator_url', payload.creatorUrl.trim());
+  }
+  if (payload.submittedBy?.trim()) {
+    formData.append('submitted_by', payload.submittedBy.trim());
   }
   if (payload.website !== undefined) {
     formData.append('website', payload.website);
@@ -325,3 +340,8 @@ export async function deleteVideo(
   );
   await parseApiResponse<{ deleted: string }>(response);
 }
+
+export const bulkModerateVideos = (
+  action: 'bulk_approve' | 'bulk_reject',
+  ids: string[]
+) => bulkMediaModeration<VideoItem>('/api/videos.php', action, ids);

@@ -104,7 +104,9 @@ describe('VideoUploadModal link-only form (#37, revision 1)', () => {
     expect(html).toContain('bg-emerald-500 text-slate-950 font-bold border-emerald-400');
     // D8 vocabulary: the video domain renames artist→uploader.
     expect(html).toContain('Video Başlığı *');
-    expect(html).toContain('Yükleyici *');
+    expect(html).toContain('İçerik Sahibi / Kanal *');
+    expect(html).toContain('İçerik Sahibi Bağlantısı (İsteğe Bağlı)');
+    expect(html).toContain('Gönderen (Farklıysa)');
     expect(html).toContain('Açıklama (İsteğe Bağlı)');
     expect(html).toMatch(/<input[^>]*id="video-title"[^>]*required/);
     expect(html).toMatch(/<input[^>]*id="video-uploader"[^>]*required/);

@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Shield, X, AlertTriangle, LogIn } from 'lucide-react';
+import React, { useState } from 'react';
+import { AlertTriangle, LogIn } from 'lucide-react';
 import { AdminSession } from '../types/fanart';
 import { loginAdmin } from '../services/fanartService';
 import { Button } from './ui/Button';
@@ -102,72 +102,5 @@ export const AdminAuthForm: React.FC<AdminAuthFormProps> = ({
         </Button>
       </div>
     </form>
-  );
-};
-
-interface AdminAuthModalProps {
-  isOpen: boolean;
-  configured: boolean;
-  onClose: () => void;
-  onSuccess: (session: AdminSession) => void;
-}
-
-export const AdminAuthModal: React.FC<AdminAuthModalProps> = ({
-  isOpen,
-  configured,
-  onClose,
-  onSuccess,
-}) => {
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleEsc);
-    return () => window.removeEventListener('keydown', handleEsc);
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="admin-auth-title"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className="w-full max-w-sm bg-surface border border-line rounded-2xl shadow-2xl overflow-hidden">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-line/80 bg-page/60">
-          <div className="flex items-center gap-2">
-            <Shield className="w-4 h-4 text-orange-400" />
-            <h2 id="admin-auth-title" className="text-sm font-bold text-slate-100 naruto-title">
-              Yönetici Girişi
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Kapat"
-            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-raised transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <div className="p-4">
-          <AdminAuthForm
-            configured={configured}
-            onSuccess={(session) => {
-              onSuccess(session);
-              onClose();
-            }}
-            onCancel={onClose}
-          />
-        </div>
-      </div>
-    </div>
   );
 };

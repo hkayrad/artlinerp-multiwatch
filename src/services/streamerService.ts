@@ -1,5 +1,5 @@
 import { ALL_CONFIG_STREAMS, Platform, StreamItem } from '../config/siteConfig';
-import { compareStreamNames } from '../utils/streamUtils';
+import { compareStreamNames, parseChannelInput } from '../utils/streamUtils';
 
 export type StreamerVillage = StreamItem['village'];
 
@@ -30,23 +30,7 @@ export function parseStreamerChannelInput(
   input: string,
   defaultPlatform: Platform = 'kick'
 ): { channel: string; platform: Platform } {
-  const trimmed = input.trim().replace(/^@/, '');
-
-  const twitchMatch = trimmed.match(/(?:https?:\/\/)?(?:www\.)?twitch\.tv\/([a-zA-Z0-9_-]{2,40})/i);
-  if (twitchMatch) {
-    return { channel: twitchMatch[1], platform: 'twitch' };
-  }
-
-  const kickMatch = trimmed.match(/(?:https?:\/\/)?(?:www\.)?kick\.com\/([a-zA-Z0-9_-]{2,40})/i);
-  if (kickMatch) {
-    return { channel: kickMatch[1], platform: 'kick' };
-  }
-
-  const clean = trimmed.replace(/[^a-zA-Z0-9_-]/g, '');
-  return {
-    channel: clean,
-    platform: defaultPlatform,
-  };
+  return parseChannelInput(input, defaultPlatform, { lowercase: false });
 }
 
 export function normalizeStreamerList(raw: unknown): StreamItem[] {

@@ -88,7 +88,7 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
       src={hlsNeeded ? undefined : src}
       aria-label={title}
       onError={() => setHasPlaybackError(true)}
-      className="max-h-full max-w-full rounded-xl border border-line/80 bg-black"
+      className="w-full h-full max-h-full max-w-full object-contain rounded-xl border border-line/80 bg-black"
     />
   );
 };

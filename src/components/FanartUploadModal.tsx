@@ -30,6 +30,7 @@ export const FanartUploadModal: React.FC<FanartUploadModalProps> = ({
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [artist, setArtist] = useState('');
+  const [creatorUrl, setCreatorUrl] = useState('');
   const [village, setVillage] = useState<FanartVillage>('konoha');
   const [description, setDescription] = useState('');
   const [website, setWebsite] = useState(''); // honeypot
@@ -53,6 +54,7 @@ export const FanartUploadModal: React.FC<FanartUploadModalProps> = ({
     setFile(null);
     setTitle('');
     setArtist('');
+    setCreatorUrl('');
     setVillage('konoha');
     setDescription('');
     setWebsite('');
@@ -98,6 +100,7 @@ export const FanartUploadModal: React.FC<FanartUploadModalProps> = ({
         artist,
         village,
         description,
+        creatorUrl,
         website,
       });
       resetForm();
@@ -207,7 +210,7 @@ export const FanartUploadModal: React.FC<FanartUploadModalProps> = ({
 
           <div>
             <label htmlFor="fanart-artist" className="block text-xs font-semibold text-slate-300 mb-1">
-              Çizer / Sanatçı *
+              {source === 'screenshots' ? 'Çeken / Paylaşan *' : 'Çizer / Sanatçı *'}
             </label>
             <input
               id="fanart-artist"
@@ -220,6 +223,21 @@ export const FanartUploadModal: React.FC<FanartUploadModalProps> = ({
               className="w-full h-9 px-3 rounded-lg bg-page border border-line text-xs text-slate-100 placeholder:text-slate-500"
             />
           </div>
+        </div>
+
+        <div>
+          <label htmlFor="fanart-creator-url" className="block text-xs font-semibold text-slate-300 mb-1">
+            {meta.creatorLabel} Bağlantısı (İsteğe Bağlı)
+          </label>
+          <input
+            id="fanart-creator-url"
+            type="url"
+            maxLength={300}
+            value={creatorUrl}
+            onChange={(e) => setCreatorUrl(e.target.value)}
+            placeholder="https://x.com/... veya https://instagram.com/..."
+            className="w-full h-9 px-3 rounded-lg bg-page border border-line text-xs text-slate-100 placeholder:text-slate-500"
+          />
         </div>
 
         <div>

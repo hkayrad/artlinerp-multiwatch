@@ -6,7 +6,7 @@ import {
   FanartUploadResult,
   FanartVillage,
 } from '../types/fanart';
-import { parseApiResponse } from './apiResponse';
+import { bulkMediaModeration, parseApiResponse } from './apiResponse';
 
 export const FANART_MAX_BYTES = 8 * 1024 * 1024;
 export const FANART_ALLOWED_MIME_TYPES = [
@@ -114,6 +114,9 @@ export async function uploadFanart(payload: FanartUploadPayload): Promise<Fanart
   if (payload.description?.trim()) {
     formData.append('description', payload.description.trim());
   }
+  if (payload.creatorUrl?.trim()) {
+    formData.append('creator_url', payload.creatorUrl.trim());
+  }
   if (payload.website !== undefined) {
     formData.append('website', payload.website);
   }
@@ -174,3 +177,8 @@ export async function deleteFanart(
   );
   await parseApiResponse<{ deleted: string }>(response);
 }
+
+export const bulkModerateFanart = (
+  action: 'bulk_approve' | 'bulk_reject',
+  ids: string[]
+) => bulkMediaModeration<FanartItem>('/api/fanart.php', action, ids);

@@ -416,4 +416,30 @@ describe('PublishedVideoCard mirror badges & retry gating', () => {
     expect(html).not.toContain('YouTube aktarımını başlat');
     expect(html).not.toContain('>Streamable<');
   });
+
+  it('supports bulk selection on PendingVideoCard and featured toggle on PublishedVideoCard', () => {
+    const pendingHtml = renderToStaticMarkup(
+      <PendingVideoCard
+        item={baseStreamable}
+        busyId={null}
+        isSelected={true}
+        onToggleSelect={noop}
+        onApprove={noop}
+        onReject={noop}
+      />
+    );
+    expect(pendingHtml).toContain('aria-label="Streamable Klip seç"');
+    expect(pendingHtml).toContain('checked=""');
+
+    const publishedHtml = renderToStaticMarkup(
+      <PublishedVideoCard
+        item={{ ...baseStreamable, featured: true }}
+        busyId={null}
+        onEdit={noop}
+        onDelete={noop}
+        onToggleFeatured={noop}
+      />
+    );
+    expect(publishedHtml).toContain('aria-label="Streamable Klip öne çıkanlardan kaldır"');
+  });
 });

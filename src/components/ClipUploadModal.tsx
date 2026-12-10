@@ -55,6 +55,7 @@ export const ClipUploadModal: React.FC<ClipUploadModalProps> = ({
   const [linkUrl, setLinkUrl] = useState('');
   const [title, setTitle] = useState('');
   const [uploader, setUploader] = useState('');
+  const [creatorUrl, setCreatorUrl] = useState('');
   const [village, setVillage] = useState<FanartVillage>('konoha');
   const [description, setDescription] = useState('');
   const [website, setWebsite] = useState('');
@@ -66,6 +67,7 @@ export const ClipUploadModal: React.FC<ClipUploadModalProps> = ({
     setLinkUrl('');
     setTitle('');
     setUploader('');
+    setCreatorUrl('');
     setVillage('konoha');
     setDescription('');
     setWebsite('');
@@ -123,6 +125,7 @@ export const ClipUploadModal: React.FC<ClipUploadModalProps> = ({
         uploader,
         village,
         description,
+        creatorUrl,
         website,
       });
       resetForm();
@@ -216,7 +219,7 @@ export const ClipUploadModal: React.FC<ClipUploadModalProps> = ({
 
           <div>
             <label htmlFor="clip-uploader" className="block text-xs font-semibold text-slate-300 mb-1">
-              Yükleyici / Klipçi *
+              Klipçi / Yükleyici *
             </label>
             <input
               id="clip-uploader"
@@ -229,6 +232,21 @@ export const ClipUploadModal: React.FC<ClipUploadModalProps> = ({
               className="w-full h-9 px-3 rounded-lg bg-page border border-line text-xs text-slate-100 placeholder:text-slate-500"
             />
           </div>
+        </div>
+
+        <div>
+          <label htmlFor="clip-creator-url" className="block text-xs font-semibold text-slate-300 mb-1">
+            Kanal / Klipçi Bağlantısı (İsteğe Bağlı)
+          </label>
+          <input
+            id="clip-creator-url"
+            type="url"
+            maxLength={300}
+            value={creatorUrl}
+            onChange={(e) => setCreatorUrl(e.target.value)}
+            placeholder="https://kick.com/..."
+            className="w-full h-9 px-3 rounded-lg bg-page border border-line text-xs text-slate-100 placeholder:text-slate-500"
+          />
         </div>
 
         <div>

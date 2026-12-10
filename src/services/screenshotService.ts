@@ -6,7 +6,7 @@ import {
   FanartVillage,
 } from '../types/fanart';
 import { filterFanartItems, validateFanartFile } from './fanartService';
-import { parseApiResponse } from './apiResponse';
+import { bulkMediaModeration, parseApiResponse } from './apiResponse';
 
 /**
  * Screenshots service (#34, D4): the mirror of fanartService against
@@ -59,6 +59,9 @@ export async function uploadScreenshot(payload: FanartUploadPayload): Promise<Fa
   formData.append('village', payload.village);
   if (payload.description?.trim()) {
     formData.append('description', payload.description.trim());
+  }
+  if (payload.creatorUrl?.trim()) {
+    formData.append('creator_url', payload.creatorUrl.trim());
   }
   if (payload.website !== undefined) {
     formData.append('website', payload.website);
@@ -120,3 +123,8 @@ export async function deleteScreenshot(
   );
   await parseApiResponse<{ deleted: string }>(response);
 }
+
+export const bulkModerateScreenshots = (
+  action: 'bulk_approve' | 'bulk_reject',
+  ids: string[]
+) => bulkMediaModeration<FanartItem>('/api/screenshots.php', action, ids);

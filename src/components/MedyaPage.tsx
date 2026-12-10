@@ -1,23 +1,33 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
   Clapperboard,
   Image as ImageIcon,
-  Images,
+  Maximize2,
   Play,
   RefreshCw,
   Search,
+  Star,
   Upload,
   Video as VideoIcon,
+  X,
 } from 'lucide-react';
 import { FanartItem, FanartUploadResult, FanartVillage } from '../types/fanart';
 import { KickClipItem, KickClipUploadResult, VideoItem, VideoUploadResult } from '../types/media';
 import { fetchGallery, filterFanartItems, getAdminSession } from '../services/fanartService';
 import { fetchScreenshotGallery } from '../services/screenshotService';
-import { filterVideoItems, getVideoThumbnailUrl, listVideos } from '../services/videoService';
-import { filterClipItems, listClips } from '../services/clipService';
+import { deleteVideo, filterVideoItems, getVideoThumbnailUrl, listVideos } from '../services/videoService';
+import { deleteClip, filterClipItems, listClips } from '../services/clipService';
 import { moveMediaItem } from '../services/mediaMove';
 import { FANART_VILLAGES, formatFanartDate } from '../utils/fanartMeta';
+import {
+  MEDIA_SORT_OPTIONS,
+  MediaSortMode,
+  formatClipDuration,
+  readMediaDeepLinkId,
+  sortMediaItems,
+  syncMediaDeepLink,
+} from '../utils/mediaGalleryUtils';
 import { MEDYA_SOURCES, MedyaImageSource } from '../utils/medyaSourceMeta';
 import { VILLAGE_META } from '../utils/villageMeta';
 import { Badge } from './ui/Badge';
@@ -31,30 +41,6 @@ import { ClipUploadModal } from './ClipUploadModal';
 import { VideoLightbox } from './VideoLightbox';
 import { OptimizedImage } from './OptimizedImage';
 import { getYouTubeWatchUrl, isYouTubeVideo, YOUTUBE_CHANNEL_URL, YouTubeBadge, YouTubeIcon } from './YouTubeBadge';
-
-export type MedyaTab = 'eserler' | 'ekran-goruntuleri' | 'videolar';
-
-/** The three media categories, in tab order (plan D1). */
-export const MEDYA_TABS: { id: MedyaTab; label: string }[] = [
-  { id: 'eserler', label: 'Eserler' },
-  { id: 'ekran-goruntuleri', label: 'Ekran Görüntüleri' },
-  { id: 'videolar', label: 'Videolar' },
-];
-
-/**
- * ?tab= parsing (#34): the tab state syncs to the query string via
- * history.replaceState, so a reload/deep-link restores the tab. The default
- * (Eserler) maps to a clean URL — no ?tab=eserler noise. Exported for the
- * logic-only test setup; the replaceState call itself needs a DOM.
- */
-export function parseMedyaTab(search: string): MedyaTab {
-  const tab = new URLSearchParams(search).get('tab');
-  return MEDYA_TABS.some(t => t.id === tab) ? (tab as MedyaTab) : 'eserler';
-}
-
-export function medyaTabToSearch(tab: MedyaTab): string {
-  return tab === 'eserler' ? '' : `?tab=${tab}`;
-}
 
 /**
  * Videolar tab copy (#37): the SSR-reachable config surface for the video
@@ -86,12 +72,93 @@ export const VIDEO_SECTION_COPY = {
   loadErrorFallback: 'Video galerisi yüklenirken hata oluştu.',
 } as const;
 
-/** Which image source a tab rides — the video tab rides its own section (#37). */
-function tabToImageSource(tab: MedyaTab): MedyaImageSource | null {
-  if (tab === 'eserler') return 'fanart';
-  if (tab === 'ekran-goruntuleri') return 'screenshots';
-  return null;
+function useDeepLinkedLightbox<T extends { id: string }>(
+  items: T[],
+  isLoading: boolean,
+  notify: (type: ToastMessage['type'], message: string) => void,
+  sharePathname?: string
+) {
+  const [lightboxId, setLightboxIdState] = useState<string | null>(null);
+  const handledInitialRef = useRef(false);
+
+  const setLightboxId = useCallback(
+    (next: string | null | ((prev: string | null) => string | null)) => {
+      setLightboxIdState((prev) => {
+        const resolved = typeof next === 'function' ? next(prev) : next;
+        syncMediaDeepLink(resolved, sharePathname);
+        return resolved;
+      });
+    },
+    [sharePathname]
+  );
+
+  useEffect(() => {
+    if (isLoading || handledInitialRef.current) return;
+    handledInitialRef.current = true;
+    if (typeof window === 'undefined') return;
+    const requestedId = readMediaDeepLinkId(window.location.search);
+    if (!requestedId) return;
+    if (items.some((i) => i.id === requestedId)) {
+      setLightboxIdState(requestedId);
+    } else {
+      syncMediaDeepLink(null, sharePathname);
+      notify('info', 'Bu içerik bulunamadı veya kaldırılmış.');
+    }
+  }, [isLoading, items, notify, sharePathname]);
+
+  return [lightboxId, setLightboxId] as const;
 }
+
+interface FeaturedStripCard {
+  id: string;
+  title: string;
+  creator: string;
+  thumbnailUrl?: string | null;
+}
+
+const FeaturedMediaStrip: React.FC<{
+  cards: FeaturedStripCard[];
+  onOpenItem: (id: string) => void;
+}> = ({ cards, onOpenItem }) => {
+  if (cards.length === 0) return null;
+  return (
+    <section className="space-y-2.5">
+      <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-orange-400">
+        <Star className="w-3.5 h-3.5 fill-orange-400" />
+        <span>Öne Çıkanlar</span>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        {cards.slice(0, 4).map((card) => (
+          <button
+            key={card.id}
+            type="button"
+            onClick={() => onOpenItem(card.id)}
+            className="group flex items-center gap-3 p-2.5 rounded-xl bg-surface border border-orange-500/35 hover:border-orange-400 text-left transition-colors"
+          >
+            <div className="w-16 h-12 rounded-lg bg-page overflow-hidden shrink-0 flex items-center justify-center border border-line/70">
+              {card.thumbnailUrl ? (
+                <OptimizedImage
+                  src={card.thumbnailUrl}
+                  alt={card.title}
+                  className="w-full h-full object-cover"
+                  fallbackNode={<Star className="w-4 h-4 text-orange-400" />}
+                />
+              ) : (
+                <Play className="w-4 h-4 text-orange-400" />
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-xs font-bold text-slate-100 group-hover:text-orange-300 truncate transition-colors">
+                {card.title}
+              </div>
+              <div className="text-[11px] text-orange-400 truncate mt-0.5">{card.creator}</div>
+            </div>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+};
 
 interface FanartGalleryProps {
   isLoading: boolean;
@@ -108,6 +175,7 @@ interface FanartGalleryProps {
    * see the button. The label names the destination category ("Taşı: ...").
    */
   moveControl?: { label: string; onMove: (item: FanartItem) => void };
+  onFilterCreator?: (creator: string) => void;
   onOpenItem: (id: string) => void;
 }
 
@@ -130,10 +198,27 @@ export const FanartGallery: React.FC<FanartGalleryProps> = ({
   emptyTitle,
   emptyHint,
   moveControl,
+  onFilterCreator,
   onOpenItem,
 }) => {
+  const featuredCards = useMemo(
+    () =>
+      items
+        .filter((i) => i.featured)
+        .map((i) => ({
+          id: i.id,
+          title: i.title,
+          creator: i.artist,
+          thumbnailUrl: i.thumbUrl || i.url,
+        })),
+    [items]
+  );
+
   return (
     <>
+      {!loadError && !isLoading && (
+        <FeaturedMediaStrip cards={featuredCards} onOpenItem={onOpenItem} />
+      )}
       {loadError ? (
         <div className="p-8 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-center space-y-3">
           <p className="text-base font-semibold text-rose-300">{loadError}</p>
@@ -195,6 +280,11 @@ export const FanartGallery: React.FC<FanartGalleryProps> = ({
                         }
                       />
                     </div>
+                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center pointer-events-none">
+                      <span className="opacity-0 group-hover:opacity-100 scale-90 group-hover:scale-100 transition-all duration-150 w-10 h-10 rounded-full bg-black/65 border border-white/20 flex items-center justify-center backdrop-blur-sm">
+                        <Maximize2 className="w-4 h-4 text-white" />
+                      </span>
+                    </div>
                   </button>
 
                   <Badge
@@ -227,11 +317,39 @@ export const FanartGallery: React.FC<FanartGalleryProps> = ({
                 </div>
 
                 <div className="p-4 space-y-1.5 flex-1 flex flex-col">
-                  <h3 className="text-sm sm:text-base font-bold text-slate-100 truncate">
-                    {item.title}
-                  </h3>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm sm:text-base font-bold text-slate-100 truncate">
+                      <button
+                        type="button"
+                        onClick={() => onOpenItem(item.id)}
+                        className="text-left hover:text-orange-300 transition-colors truncate max-w-full block"
+                      >
+                        {item.title}
+                      </button>
+                    </h3>
+                    {item.featured && (
+                      <span
+                        title="Öne çıkan içerik"
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-300 border border-orange-500/40 text-[10px] font-bold shrink-0"
+                      >
+                        <Star className="w-2.5 h-2.5 fill-orange-400 text-orange-400" />
+                        <span>Öne Çıkan</span>
+                      </span>
+                    )}
+                  </div>
                   <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="text-orange-400 font-semibold truncate">{item.artist}</span>
+                    {onFilterCreator ? (
+                      <button
+                        type="button"
+                        onClick={() => onFilterCreator(item.artist)}
+                        title={`${item.artist} içeriklerini filtrele`}
+                        className="text-orange-400 hover:text-orange-300 hover:underline font-semibold truncate text-left"
+                      >
+                        {item.artist}
+                      </button>
+                    ) : (
+                      <span className="text-orange-400 font-semibold truncate">{item.artist}</span>
+                    )}
                     <span className="text-slate-500 font-mono shrink-0">
                       {formatFanartDate(item.approvedAt || item.createdAt)}
                     </span>
@@ -258,6 +376,10 @@ interface VillageFilterBarProps {
   searchQuery: string;
   onSearchChange: (query: string) => void;
   searchPlaceholder: string;
+  sortMode?: MediaSortMode;
+  onSortChange?: (mode: MediaSortMode) => void;
+  creatorFilter?: string | null;
+  onClearCreatorFilter?: () => void;
 }
 
 /**
@@ -273,55 +395,91 @@ const VillageFilterBar: React.FC<VillageFilterBarProps> = ({
   searchQuery,
   onSearchChange,
   searchPlaceholder,
+  sortMode = 'newest',
+  onSortChange,
+  creatorFilter,
+  onClearCreatorFilter,
 }) => {
   return (
-    <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => onSelectVillage('all')}
-          className={`h-9 px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
-            selectedVillage === 'all'
-              ? VILLAGE_META.all.activeClass
-              : `bg-surface border-line text-slate-300 ${VILLAGE_META.all.hoverTextClass} hover:bg-raised`
-          }`}
-        >
-          <span>{VILLAGE_META.all.label}</span>
-          <span className="font-mono text-[10px] opacity-80">{villageCounts.all}</span>
-        </button>
+    <section className="space-y-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onSelectVillage('all')}
+            className={`h-9 px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+              selectedVillage === 'all'
+                ? VILLAGE_META.all.activeClass
+                : `bg-surface border-line text-slate-300 ${VILLAGE_META.all.hoverTextClass} hover:bg-raised`
+            }`}
+          >
+            <span>{VILLAGE_META.all.label}</span>
+            <span className="font-mono text-[10px] opacity-80">{villageCounts.all}</span>
+          </button>
 
-        {FANART_VILLAGES.map((v) => {
-          const villageMeta = VILLAGE_META[v];
-          const active = selectedVillage === v;
-          return (
-            <button
-              key={v}
-              type="button"
-              onClick={() => onSelectVillage(v)}
-              className={`h-9 px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
-                active
-                  ? villageMeta.activeClass
-                  : `bg-surface border-line text-slate-300 ${villageMeta.hoverTextClass ?? ''} hover:bg-raised`
-              }`}
+          {FANART_VILLAGES.map((v) => {
+            const villageMeta = VILLAGE_META[v];
+            const active = selectedVillage === v;
+            return (
+              <button
+                key={v}
+                type="button"
+                onClick={() => onSelectVillage(v)}
+                className={`h-9 px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                  active
+                    ? villageMeta.activeClass
+                    : `bg-surface border-line text-slate-300 ${villageMeta.hoverTextClass ?? ''} hover:bg-raised`
+                }`}
+              >
+                <VillageEmblem village={v === 'genel' ? 'all' : v} className="w-3.5 h-3.5" />
+                <span>{villageMeta.label}</span>
+                <span className="font-mono text-[10px] opacity-80">{villageCounts[v]}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          {onSortChange && (
+            <select
+              aria-label="Sıralama"
+              value={sortMode}
+              onChange={(e) => onSortChange(e.target.value as MediaSortMode)}
+              className="h-10 px-3 rounded-lg bg-surface border border-line text-xs font-semibold text-slate-200 shrink-0"
             >
-              <VillageEmblem village={v === 'genel' ? 'all' : v} className="w-3.5 h-3.5" />
-              <span>{villageMeta.label}</span>
-              <span className="font-mono text-[10px] opacity-80">{villageCounts[v]}</span>
-            </button>
-          );
-        })}
+              {MEDIA_SORT_OPTIONS.map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          )}
+          <div className="relative flex-1 sm:w-64">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => onSearchChange(e.target.value)}
+              placeholder={searchPlaceholder}
+              className="w-full h-10 pl-9 pr-3 rounded-lg bg-surface border border-line text-sm text-slate-100 placeholder:text-slate-500"
+            />
+          </div>
+        </div>
       </div>
 
-      <div className="relative w-full sm:w-72">
-        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-        <input
-          type="search"
-          value={searchQuery}
-          onChange={(e) => onSearchChange(e.target.value)}
-          placeholder={searchPlaceholder}
-          className="w-full h-10 pl-9 pr-3 rounded-lg bg-surface border border-line text-sm text-slate-100 placeholder:text-slate-500"
-        />
-      </div>
+      {creatorFilter && onClearCreatorFilter && (
+        <div className="flex items-center gap-2 text-xs">
+          <span className="text-slate-400">Filtre:</span>
+          <button
+            type="button"
+            onClick={onClearCreatorFilter}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-orange-500/15 border border-orange-500/40 text-orange-300 hover:bg-orange-500/25 font-semibold transition-colors"
+          >
+            <span>{creatorFilter}</span>
+            <X className="w-3 h-3" />
+          </button>
+        </div>
+      )}
     </section>
   );
 };
@@ -353,8 +511,10 @@ const ImageGallerySection: React.FC<ImageGallerySectionProps> = ({
 
   const [selectedVillage, setSelectedVillage] = useState<FanartVillage | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [sortMode, setSortMode] = useState<MediaSortMode>('newest');
+  const [randomSeed, setRandomSeed] = useState(1);
+  const [creatorFilter, setCreatorFilter] = useState<string | null>(null);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
-  const [lightboxId, setLightboxId] = useState<string | null>(null);
   const [movingId, setMovingId] = useState<string | null>(null);
 
   const notify = useCallback(
@@ -363,6 +523,21 @@ const ImageGallerySection: React.FC<ImageGallerySectionProps> = ({
     },
     [onNotify, source]
   );
+
+  const sharePathname = source === 'screenshots' ? '/ekran-goruntuleri' : '/eserler';
+  const [lightboxId, setLightboxId] = useDeepLinkedLightbox(
+    items,
+    isLoading,
+    notify,
+    sharePathname
+  );
+
+  const handleSortChange = useCallback((mode: MediaSortMode) => {
+    setSortMode(mode);
+    if (mode === 'random') {
+      setRandomSeed(Date.now());
+    }
+  }, []);
 
   const refreshGallery = useCallback(async () => {
     setIsLoading(true);
@@ -382,10 +557,12 @@ const ImageGallerySection: React.FC<ImageGallerySectionProps> = ({
     refreshGallery();
   }, [refreshGallery]);
 
-  const filteredItems = useMemo(
-    () => filterFanartItems(items, selectedVillage, searchQuery),
-    [items, selectedVillage, searchQuery]
-  );
+  const filteredItems = useMemo(() => {
+    const base = filterFanartItems(items, selectedVillage, searchQuery).filter((item) =>
+      creatorFilter ? item.artist.toLowerCase() === creatorFilter.toLowerCase() : true
+    );
+    return sortMediaItems(base, sortMode, randomSeed);
+  }, [items, selectedVillage, searchQuery, creatorFilter, sortMode, randomSeed]);
 
   const villageCounts = useMemo(() => {
     const counts: Record<FanartVillage | 'all', number> = {
@@ -412,6 +589,15 @@ const ImageGallerySection: React.FC<ImageGallerySectionProps> = ({
     if (lightboxIndex < filteredItems.length - 1) urls.push(filteredItems[lightboxIndex + 1].url);
     return urls;
   }, [filteredItems, lightboxIndex]);
+  const filmstripItems = useMemo(
+    () =>
+      filteredItems.map((i) => ({
+        id: i.id,
+        title: i.title,
+        thumbnailUrl: i.thumbUrl || i.url,
+      })),
+    [filteredItems]
+  );
 
   const handleUploaded = (result: FanartUploadResult) => {
     setIsUploadOpen(false);
@@ -487,7 +673,11 @@ const ImageGallerySection: React.FC<ImageGallerySectionProps> = ({
         villageCounts={villageCounts}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
-        searchPlaceholder="Başlık veya çizer ara..."
+        searchPlaceholder={source === 'screenshots' ? 'Başlık veya çeken ara...' : 'Başlık veya çizer ara...'}
+        sortMode={sortMode}
+        onSortChange={handleSortChange}
+        creatorFilter={creatorFilter}
+        onClearCreatorFilter={() => setCreatorFilter(null)}
       />
 
       {/* Gallery Content */}
@@ -499,6 +689,7 @@ const ImageGallerySection: React.FC<ImageGallerySectionProps> = ({
         emptyTitle={meta.emptyTitle}
         emptyHint={meta.emptyHint}
         moveControl={moveControl}
+        onFilterCreator={setCreatorFilter}
         onOpenItem={setLightboxId}
       />
 
@@ -515,8 +706,18 @@ const ImageGallerySection: React.FC<ImageGallerySectionProps> = ({
         item={lightboxItem}
         hasPrev={lightboxIndex > 0}
         hasNext={lightboxIndex >= 0 && lightboxIndex < filteredItems.length - 1}
+        currentIndex={lightboxIndex}
+        totalCount={filteredItems.length}
+        filmstripItems={filmstripItems}
+        onSelectId={setLightboxId}
+        onFilterCreator={(creator) => {
+          setCreatorFilter(creator);
+          setLightboxId(null);
+        }}
+        sharePathname={sharePathname}
         preloadUrls={lightboxPreloadUrls}
         isAdmin={isAdmin}
+        creatorLabel={meta.creatorLabel}
         moveLabel={moveControl?.label}
         onMove={moveControl?.onMove}
         onClose={() => setLightboxId(null)}
@@ -543,6 +744,7 @@ interface VideoGalleryProps {
   /** Section-specific empty-state copy (VIDEO_SECTION_COPY). */
   emptyTitle: string;
   emptyHint: string;
+  onFilterCreator?: (creator: string) => void;
   onOpenItem: (id: string) => void;
 }
 
@@ -560,10 +762,27 @@ export const VideoGallery: React.FC<VideoGalleryProps> = ({
   filteredItems,
   emptyTitle,
   emptyHint,
+  onFilterCreator,
   onOpenItem,
 }) => {
+  const featuredCards = useMemo(
+    () =>
+      items
+        .filter((i) => i.featured)
+        .map((i) => ({
+          id: i.id,
+          title: i.title,
+          creator: i.uploader,
+          thumbnailUrl: getVideoThumbnailUrl(i),
+        })),
+    [items]
+  );
+
   return (
     <>
+      {!loadError && !isLoading && (
+        <FeaturedMediaStrip cards={featuredCards} onOpenItem={onOpenItem} />
+      )}
       {loadError ? (
         <div className="p-8 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-center space-y-3">
           <p className="text-base font-semibold text-rose-300">{loadError}</p>
@@ -664,11 +883,39 @@ export const VideoGallery: React.FC<VideoGalleryProps> = ({
                 </div>
 
                 <div className="p-4 space-y-1.5 flex-1 flex flex-col">
-                  <h3 className="text-sm sm:text-base font-bold text-slate-100 truncate">
-                    {item.title}
-                  </h3>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm sm:text-base font-bold text-slate-100 truncate">
+                      <button
+                        type="button"
+                        onClick={() => onOpenItem(item.id)}
+                        className="text-left hover:text-orange-300 transition-colors truncate max-w-full block"
+                      >
+                        {item.title}
+                      </button>
+                    </h3>
+                    {item.featured && (
+                      <span
+                        title="Öne çıkan video"
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-300 border border-orange-500/40 text-[10px] font-bold shrink-0"
+                      >
+                        <Star className="w-2.5 h-2.5 fill-orange-400 text-orange-400" />
+                        <span>Öne Çıkan</span>
+                      </span>
+                    )}
+                  </div>
                   <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="text-orange-400 font-semibold truncate">{item.uploader}</span>
+                    {onFilterCreator ? (
+                      <button
+                        type="button"
+                        onClick={() => onFilterCreator(item.uploader)}
+                        title={`${item.uploader} videolarını filtrele`}
+                        className="text-orange-400 hover:text-orange-300 hover:underline font-semibold truncate text-left"
+                      >
+                        {item.uploader}
+                      </button>
+                    ) : (
+                      <span className="text-orange-400 font-semibold truncate">{item.uploader}</span>
+                    )}
                     <span className="text-slate-500 font-mono shrink-0">
                       {formatFanartDate(item.approvedAt || item.createdAt)}
                     </span>
@@ -708,8 +955,10 @@ export const VideoSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify })
 
   const [selectedVillage, setSelectedVillage] = useState<FanartVillage | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [sortMode, setSortMode] = useState<MediaSortMode>('newest');
+  const [randomSeed, setRandomSeed] = useState(1);
+  const [creatorFilter, setCreatorFilter] = useState<string | null>(null);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
-  const [lightboxId, setLightboxId] = useState<string | null>(null);
 
   const notify = useCallback(
     (type: ToastMessage['type'], message: string) => {
@@ -717,6 +966,21 @@ export const VideoSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify })
     },
     [onNotify]
   );
+
+  const sharePathname = '/videolar';
+  const [lightboxId, setLightboxId] = useDeepLinkedLightbox(
+    items,
+    isLoading,
+    notify,
+    sharePathname
+  );
+
+  const handleSortChange = useCallback((mode: MediaSortMode) => {
+    setSortMode(mode);
+    if (mode === 'random') {
+      setRandomSeed(Date.now());
+    }
+  }, []);
 
   const refreshGallery = useCallback(async () => {
     setIsLoading(true);
@@ -734,10 +998,12 @@ export const VideoSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify })
     refreshGallery();
   }, [refreshGallery]);
 
-  const filteredItems = useMemo(
-    () => filterVideoItems(items, selectedVillage, searchQuery),
-    [items, selectedVillage, searchQuery]
-  );
+  const filteredItems = useMemo(() => {
+    const base = filterVideoItems(items, selectedVillage, searchQuery).filter((item) =>
+      creatorFilter ? item.uploader.toLowerCase() === creatorFilter.toLowerCase() : true
+    );
+    return sortMediaItems(base, sortMode, randomSeed);
+  }, [items, selectedVillage, searchQuery, creatorFilter, sortMode, randomSeed]);
 
   const villageCounts = useMemo(() => {
     const counts: Record<FanartVillage | 'all', number> = {
@@ -757,6 +1023,15 @@ export const VideoSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify })
     [filteredItems, lightboxId]
   );
   const lightboxItem = lightboxIndex >= 0 ? filteredItems[lightboxIndex] : null;
+  const videoFilmstripItems = useMemo(
+    () =>
+      filteredItems.map((i) => ({
+        id: i.id,
+        title: i.title,
+        thumbnailUrl: getVideoThumbnailUrl(i),
+      })),
+    [filteredItems]
+  );
 
   const handleUploaded = (result: VideoUploadResult) => {
     setIsUploadOpen(false);
@@ -767,6 +1042,21 @@ export const VideoSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify })
       notify('success', VIDEO_SECTION_COPY.pendingToast);
     }
   };
+
+  const handleDeleteVideo = useCallback(
+    async (item: VideoItem) => {
+      if (!isAdmin) return;
+      try {
+        await deleteVideo(item.id, 'approved');
+        setItems((prev) => prev.filter((i) => i.id !== item.id));
+        setLightboxId((prev) => (prev === item.id ? null : prev));
+        notify('info', `"${item.title}" silindi.`);
+      } catch (err) {
+        notify('error', err instanceof Error ? err.message : 'Video silinemedi.');
+      }
+    },
+    [isAdmin, notify, setLightboxId]
+  );
 
   return (
     <>
@@ -813,6 +1103,10 @@ export const VideoSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify })
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder={VIDEO_SECTION_COPY.searchPlaceholder}
+        sortMode={sortMode}
+        onSortChange={handleSortChange}
+        creatorFilter={creatorFilter}
+        onClearCreatorFilter={() => setCreatorFilter(null)}
       />
 
       {/* Gallery Content */}
@@ -823,6 +1117,7 @@ export const VideoSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify })
         filteredItems={filteredItems}
         emptyTitle={VIDEO_SECTION_COPY.emptyTitle}
         emptyHint={VIDEO_SECTION_COPY.emptyHint}
+        onFilterCreator={setCreatorFilter}
         onOpenItem={setLightboxId}
       />
 
@@ -838,6 +1133,17 @@ export const VideoSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify })
         item={lightboxItem}
         hasPrev={lightboxIndex > 0}
         hasNext={lightboxIndex >= 0 && lightboxIndex < filteredItems.length - 1}
+        currentIndex={lightboxIndex}
+        totalCount={filteredItems.length}
+        filmstripItems={videoFilmstripItems}
+        onSelectId={setLightboxId}
+        onFilterCreator={(creator) => {
+          setCreatorFilter(creator);
+          setLightboxId(null);
+        }}
+        sharePathname={sharePathname}
+        isAdmin={isAdmin}
+        onDelete={isAdmin ? (target) => handleDeleteVideo(target as VideoItem) : undefined}
         onClose={() => setLightboxId(null)}
         onPrev={() => {
           if (lightboxIndex > 0) setLightboxId(filteredItems[lightboxIndex - 1].id);
@@ -859,14 +1165,8 @@ interface ClipGalleryProps {
   filteredItems: KickClipItem[];
   emptyTitle: string;
   emptyHint: string;
+  onFilterCreator?: (creator: string) => void;
   onOpenItem: (id: string) => void;
-}
-
-function formatClipDuration(seconds?: number): string | null {
-  if (!seconds || seconds <= 0) return null;
-  const mins = Math.floor(seconds / 60);
-  const secs = Math.floor(seconds % 60);
-  return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
 
 export const ClipGallery: React.FC<ClipGalleryProps> = ({
@@ -876,10 +1176,27 @@ export const ClipGallery: React.FC<ClipGalleryProps> = ({
   filteredItems,
   emptyTitle,
   emptyHint,
+  onFilterCreator,
   onOpenItem,
 }) => {
+  const featuredCards = useMemo(
+    () =>
+      items
+        .filter((i) => i.featured)
+        .map((i) => ({
+          id: i.id,
+          title: i.title,
+          creator: i.channelSlug ? `@${i.channelSlug} · ${i.uploader}` : i.uploader,
+          thumbnailUrl: i.thumbnailUrl ?? null,
+        })),
+    [items]
+  );
+
   return (
     <>
+      {!loadError && !isLoading && (
+        <FeaturedMediaStrip cards={featuredCards} onOpenItem={onOpenItem} />
+      )}
       {loadError ? (
         <div className="p-8 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-center space-y-3">
           <p className="text-base font-semibold text-rose-300">{loadError}</p>
@@ -970,19 +1287,57 @@ export const ClipGallery: React.FC<ClipGalleryProps> = ({
                     </span>
                   )}
 
-                  {item.channelSlug && (
-                    <span className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-page/90 border border-line font-mono text-[10px] font-semibold text-slate-200">
-                      @{item.channelSlug}
-                    </span>
-                  )}
+                  {item.channelSlug &&
+                    (onFilterCreator ? (
+                      <button
+                        type="button"
+                        onClick={() => onFilterCreator(`@${item.channelSlug}`)}
+                        title={`@${item.channelSlug} kliplerini filtrele`}
+                        className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-page/90 hover:bg-raised border border-line font-mono text-[10px] font-semibold text-slate-200 transition-colors"
+                      >
+                        @{item.channelSlug}
+                      </button>
+                    ) : (
+                      <span className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-page/90 border border-line font-mono text-[10px] font-semibold text-slate-200">
+                        @{item.channelSlug}
+                      </span>
+                    ))}
                 </div>
 
                 <div className="p-4 space-y-1.5 flex-1 flex flex-col">
-                  <h3 className="text-sm sm:text-base font-bold text-slate-100 truncate">
-                    {item.title}
-                  </h3>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm sm:text-base font-bold text-slate-100 truncate">
+                      <button
+                        type="button"
+                        onClick={() => onOpenItem(item.id)}
+                        className="text-left hover:text-orange-300 transition-colors truncate max-w-full block"
+                      >
+                        {item.title}
+                      </button>
+                    </h3>
+                    {item.featured && (
+                      <span
+                        title="Öne çıkan klip"
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-300 border border-orange-500/40 text-[10px] font-bold shrink-0"
+                      >
+                        <Star className="w-2.5 h-2.5 fill-orange-400 text-orange-400" />
+                        <span>Öne Çıkan</span>
+                      </span>
+                    )}
+                  </div>
                   <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="text-orange-400 font-semibold truncate">{item.uploader}</span>
+                    {onFilterCreator ? (
+                      <button
+                        type="button"
+                        onClick={() => onFilterCreator(item.uploader)}
+                        title={`${item.uploader} kliplerini filtrele`}
+                        className="text-orange-400 hover:text-orange-300 hover:underline font-semibold truncate text-left"
+                      >
+                        {item.uploader}
+                      </button>
+                    ) : (
+                      <span className="text-orange-400 font-semibold truncate">{item.uploader}</span>
+                    )}
                     <span className="text-slate-500 font-mono shrink-0">
                       {formatFanartDate(item.approvedAt || item.createdAt)}
                     </span>
@@ -1009,8 +1364,10 @@ export const ClipSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify }) 
 
   const [selectedVillage, setSelectedVillage] = useState<FanartVillage | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [sortMode, setSortMode] = useState<MediaSortMode>('newest');
+  const [randomSeed, setRandomSeed] = useState(1);
+  const [creatorFilter, setCreatorFilter] = useState<string | null>(null);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
-  const [lightboxId, setLightboxId] = useState<string | null>(null);
 
   const notify = useCallback(
     (type: ToastMessage['type'], message: string) => {
@@ -1018,6 +1375,21 @@ export const ClipSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify }) 
     },
     [onNotify]
   );
+
+  const sharePathname = '/klipler';
+  const [lightboxId, setLightboxId] = useDeepLinkedLightbox(
+    items,
+    isLoading,
+    notify,
+    sharePathname
+  );
+
+  const handleSortChange = useCallback((mode: MediaSortMode) => {
+    setSortMode(mode);
+    if (mode === 'random') {
+      setRandomSeed(Date.now());
+    }
+  }, []);
 
   const refreshGallery = useCallback(async () => {
     setIsLoading(true);
@@ -1038,17 +1410,31 @@ export const ClipSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify }) 
   const filteredItems = useMemo(() => {
     const base = filterClipItems(items, selectedVillage, searchQuery);
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return base;
-    // Also match channelSlug in search results.
-    const seen = new Set(base.map(i => i.id));
-    const extra = items.filter(
-      item =>
-        !seen.has(item.id) &&
-        (selectedVillage === 'all' || item.village === selectedVillage) &&
-        (item.channelSlug ?? '').toLowerCase().includes(q)
-    );
-    return extra.length > 0 ? [...base, ...extra] : base;
-  }, [items, selectedVillage, searchQuery]);
+    const searched = !q
+      ? base
+      : (() => {
+          const seen = new Set(base.map((i) => i.id));
+          const extra = items.filter(
+            (item) =>
+              !seen.has(item.id) &&
+              (selectedVillage === 'all' || item.village === selectedVillage) &&
+              (item.channelSlug ?? '').toLowerCase().includes(q)
+          );
+          return extra.length > 0 ? [...base, ...extra] : base;
+        })();
+    const byCreator = creatorFilter
+      ? searched.filter((item) => {
+          if (creatorFilter.startsWith('@')) {
+            return (
+              (item.channelSlug ?? '').toLowerCase() === creatorFilter.slice(1).toLowerCase() ||
+              item.uploader.toLowerCase() === creatorFilter.toLowerCase()
+            );
+          }
+          return item.uploader.toLowerCase() === creatorFilter.toLowerCase();
+        })
+      : searched;
+    return sortMediaItems(byCreator, sortMode, randomSeed);
+  }, [items, selectedVillage, searchQuery, creatorFilter, sortMode, randomSeed]);
 
   const villageCounts = useMemo(() => {
     const counts: Record<FanartVillage | 'all', number> = {
@@ -1068,6 +1454,15 @@ export const ClipSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify }) 
     [filteredItems, lightboxId]
   );
   const lightboxItem = lightboxIndex >= 0 ? filteredItems[lightboxIndex] : null;
+  const clipFilmstripItems = useMemo(
+    () =>
+      filteredItems.map((i) => ({
+        id: i.id,
+        title: i.title,
+        thumbnailUrl: i.thumbnailUrl ?? null,
+      })),
+    [filteredItems]
+  );
 
   const handleUploaded = (result: KickClipUploadResult) => {
     setIsUploadOpen(false);
@@ -1078,6 +1473,21 @@ export const ClipSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify }) 
       notify('success', CLIP_SECTION_COPY.pendingToast);
     }
   };
+
+  const handleDeleteClip = useCallback(
+    async (item: KickClipItem) => {
+      if (!isAdmin) return;
+      try {
+        await deleteClip(item.id, 'approved');
+        setItems((prev) => prev.filter((i) => i.id !== item.id));
+        setLightboxId((prev) => (prev === item.id ? null : prev));
+        notify('info', `"${item.title}" silindi.`);
+      } catch (err) {
+        notify('error', err instanceof Error ? err.message : 'Klip silinemedi.');
+      }
+    },
+    [isAdmin, notify, setLightboxId]
+  );
 
   return (
     <>
@@ -1116,6 +1526,10 @@ export const ClipSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify }) 
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder={CLIP_SECTION_COPY.searchPlaceholder}
+        sortMode={sortMode}
+        onSortChange={handleSortChange}
+        creatorFilter={creatorFilter}
+        onClearCreatorFilter={() => setCreatorFilter(null)}
       />
 
       <ClipGallery
@@ -1125,6 +1539,7 @@ export const ClipSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify }) 
         filteredItems={filteredItems}
         emptyTitle={CLIP_SECTION_COPY.emptyTitle}
         emptyHint={CLIP_SECTION_COPY.emptyHint}
+        onFilterCreator={setCreatorFilter}
         onOpenItem={setLightboxId}
       />
 
@@ -1139,6 +1554,17 @@ export const ClipSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify }) 
         item={lightboxItem}
         hasPrev={lightboxIndex > 0}
         hasNext={lightboxIndex >= 0 && lightboxIndex < filteredItems.length - 1}
+        currentIndex={lightboxIndex}
+        totalCount={filteredItems.length}
+        filmstripItems={clipFilmstripItems}
+        onSelectId={setLightboxId}
+        onFilterCreator={(creator) => {
+          setCreatorFilter(creator);
+          setLightboxId(null);
+        }}
+        sharePathname={sharePathname}
+        isAdmin={isAdmin}
+        onDelete={isAdmin ? (target) => handleDeleteClip(target as KickClipItem) : undefined}
         onClose={() => setLightboxId(null)}
         onPrev={() => {
           if (lightboxIndex > 0) setLightboxId(filteredItems[lightboxIndex - 1].id);
@@ -1208,95 +1634,6 @@ export const StandaloneClipPage: React.FC<{ onNotify: (toast: ToastMessage) => v
     <div className="flex-1 min-h-0 overflow-y-auto p-6 sm:p-8">
       <div className="max-w-7xl mx-auto space-y-6">
         <ClipSection isAdmin={isAdmin} onNotify={onNotify} />
-      </div>
-    </div>
-  );
-};
-
-interface MedyaPageProps {
-  onNotify: (toast: ToastMessage) => void;
-}
-
-/**
- * Medya page (#32/#34/#37): the tabbed media surface that absorbed the
- * fanart gallery. Eserler + Ekran Görüntüleri share one gallery section
- * (keyed by source); the Videolar tab rides the video section (#37). The
- * admin session resolves on mount and gates the admin upload/move surfaces —
- * the public page is no longer hardcoded to isAdmin={false}.
- */
-export const MedyaPage: React.FC<MedyaPageProps> = ({ onNotify }) => {
-  const [activeTab, setActiveTab] = useState<MedyaTab>(() =>
-    typeof window === 'undefined' ? 'eserler' : parseMedyaTab(window.location.search)
-  );
-  const [isAdmin, setIsAdmin] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    getAdminSession()
-      .then((session) => {
-        if (active) setIsAdmin(session.authenticated);
-      })
-      .catch(() => {
-        if (active) setIsAdmin(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const selectTab = (tab: MedyaTab) => {
-    setActiveTab(tab);
-    if (typeof window !== 'undefined') {
-      window.history.replaceState(
-        null,
-        '',
-        `${window.location.pathname}${medyaTabToSearch(tab)}`
-      );
-    }
-  };
-
-  const imageSource = tabToImageSource(activeTab);
-
-  return (
-    <div className="flex-1 min-h-0 overflow-y-auto p-6 sm:p-8">
-      <div className="max-w-7xl mx-auto space-y-8">
-        {/* Header */}
-        <section className="flex items-center gap-2 pb-5 border-b border-line/70">
-          <Images className="w-6 h-6 text-orange-400" />
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-100 naruto-title">
-            Artline Medya
-          </h1>
-        </section>
-
-        {/* Tab bar */}
-        <nav aria-label="Medya kategorileri" className="flex flex-wrap items-center gap-1.5">
-          {MEDYA_TABS.map(({ id, label }) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => selectTab(id)}
-              aria-pressed={activeTab === id}
-              className={`h-9 px-3.5 rounded-lg border text-xs font-semibold transition-colors ${
-                activeTab === id
-                  ? 'bg-orange-600 text-white border-orange-500'
-                  : 'bg-surface border-line text-slate-300 hover:text-white hover:bg-raised'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </nav>
-
-        {imageSource ? (
-          <ImageGallerySection
-            key={imageSource}
-            source={imageSource}
-            isAdmin={isAdmin}
-            onNotify={onNotify}
-          />
-        ) : (
-          <VideoSection isAdmin={isAdmin} onNotify={onNotify} />
-        )}
       </div>
     </div>
   );

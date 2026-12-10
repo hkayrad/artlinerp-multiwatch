@@ -24,6 +24,9 @@ export interface VideoItem {
   createdAt: string;
   approvedAt?: string;
   uploadedBy: 'admin' | 'visitor';
+  creatorUrl?: string;
+  submittedBy?: string;
+  featured?: boolean;
   /** Streamable -> YouTube mirror lifecycle fields (optional for non-Streamable records). */
   originalLinkUrl?: string;
   mirrorStatus?: VideoMirrorStatus;
@@ -39,6 +42,8 @@ export interface VideoLinkPayload {
   uploader: string;
   village: FanartVillage;
   description?: string;
+  creatorUrl?: string;
+  submittedBy?: string;
   website?: string; // honeypot
 }
 
@@ -52,6 +57,9 @@ export interface VideoMetadataUpdate {
   uploader?: string;
   village?: FanartVillage;
   description?: string;
+  creatorUrl?: string;
+  submittedBy?: string;
+  featured?: boolean;
 }
 
 export interface KickClipItem {
@@ -70,6 +78,8 @@ export interface KickClipItem {
   createdAt: string;
   approvedAt?: string;
   uploadedBy: 'admin' | 'visitor';
+  creatorUrl?: string;
+  featured?: boolean;
 }
 
 export interface KickClipLookup {
@@ -90,6 +100,7 @@ export interface KickClipPayload {
   uploader: string;
   village: FanartVillage;
   description?: string;
+  creatorUrl?: string;
   website?: string;
 }
 

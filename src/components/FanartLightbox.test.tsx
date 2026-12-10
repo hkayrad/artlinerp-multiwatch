@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ComponentProps } from 'react';
-import { FanartLightbox, resolveLightboxNavAction } from './FanartLightbox';
+import { FanartLightbox, clampLightboxZoom, resolveLightboxNavAction } from './FanartLightbox';
 import type { FanartItem } from '../types/fanart';
 
 /**
@@ -115,6 +115,7 @@ describe('prev/next + close markup (§6.4)', () => {
     expect(html).toContain('role="dialog"');
     expect(html).toContain('aria-modal="true"');
     expect(html).toContain('aria-label="Gaara POV"');
+    expect(html).toContain('fixed inset-0 !mt-0');
   });
 });
 
@@ -249,5 +250,41 @@ describe('chrome language + color discipline (§4.2/§4.3)', () => {
     // §4.2: numerals/meta (date, dimensions) stay on the mono face.
     expect(html).toContain('font-mono');
     expect(html).toContain('800×600');
+  });
+});
+
+describe('enhanced lightbox controls (zoom, download, filmstrip, inspector)', () => {
+  it('clamps zoom values cleanly between 1x and 3x', () => {
+    expect(clampLightboxZoom(0.5)).toBe(1);
+    expect(clampLightboxZoom(1.5)).toBe(1.5);
+    expect(clampLightboxZoom(3)).toBe(3);
+    expect(clampLightboxZoom(4.5)).toBe(3);
+  });
+
+  it('renders zoom toolbar, download action, and panel toggle', () => {
+    const html = renderLightbox();
+    expect(html).toContain('aria-label="Yakınlaştır"');
+    expect(html).toContain('aria-label="Uzaklaştır"');
+    expect(html).toContain('>100%<');
+    expect(html).toContain('title="Görseli indir"');
+    expect(html).toContain('download="gaara.jpg"');
+    expect(html).toContain('aria-label="Bilgi panelini gizle"');
+  });
+
+  it('renders gallery counter, creator filter button, and thumbnail filmstrip when provided', () => {
+    const html = renderLightbox({
+      currentIndex: 0,
+      totalCount: 2,
+      onFilterCreator: noop,
+      onSelectId: noop,
+      filmstripItems: [
+        { id: 'f1', title: 'Gaara POV', thumbnailUrl: '/uploads/fanart/thumbs/gaara.jpg' },
+        { id: 'f2', title: 'Naruto POV', thumbnailUrl: '/uploads/fanart/thumbs/naruto.jpg' },
+      ],
+    });
+    expect(html).toContain('1 / 2');
+    expect(html).toContain('title="Asma içeriklerini filtrele"');
+    expect(html).toContain('aria-current="true"');
+    expect(html).toContain('Naruto POV');
   });
 });

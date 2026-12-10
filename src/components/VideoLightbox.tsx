@@ -1,13 +1,17 @@
-import React, { useEffect } from 'react';
-import { X, ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ExternalLink, Link2, Check, Trash2, Star, Clock } from 'lucide-react';
 import { KickClipItem, VideoItem } from '../types/media';
 import { formatFanartDate } from '../utils/fanartMeta';
-import { VILLAGE_META } from '../utils/villageMeta';
-import { VillageEmblem } from './VillageEmblems';
-import { Badge } from './ui/Badge';
+import {
+  buildMediaDeepLinkUrl,
+  copyTextToClipboard,
+  formatClipDuration,
+  normalizeCreatorUrl,
+} from '../utils/mediaGalleryUtils';
 import { resolveLightboxNavAction } from './FanartLightbox';
 import { getYouTubeWatchUrl, isYouTubeVideo, YouTubeBadge } from './YouTubeBadge';
 import { HlsVideoPlayer } from './HlsVideoPlayer';
+import { LightboxFilmstripItem, MediaLightboxShell } from './MediaLightboxShell';
 
 export type PlayableMediaItem = VideoItem | KickClipItem;
 
@@ -15,17 +19,24 @@ interface VideoLightboxProps {
   item: PlayableMediaItem | null;
   hasPrev: boolean;
   hasNext: boolean;
+  isAdmin?: boolean;
   onClose: () => void;
   onPrev: () => void;
   onNext: () => void;
+  onDelete?: (item: PlayableMediaItem) => void;
+  currentIndex?: number;
+  totalCount?: number;
+  filmstripItems?: LightboxFilmstripItem[];
+  onSelectId?: (id: string) => void;
+  onFilterCreator?: (creator: string) => void;
+  sharePathname?: string;
 }
 
 /**
  * Video lightbox (#37, D6): platform embeds play through an iframe with the
  * server-normalized embedUrl; direct URLs play through the HTML5 <video>
- * element. No admin chrome here — D3 excludes videos from move controls and
- * the admin panel (#38) owns pending moderation, so the lightbox stays
- * visitor-shaped.
+ * element. No move controls here — D3 excludes videos from move controls and
+ * the admin panel (#38) owns pending moderation.
  *
  * The keyboard contract is the same pure seam FanartLightbox pins
  * (resolveLightboxNavAction — Esc closes, arrows walk, no wrap), so both
@@ -35,10 +46,24 @@ export const VideoLightbox: React.FC<VideoLightboxProps> = ({
   item,
   hasPrev,
   hasNext,
+  isAdmin = false,
   onClose,
   onPrev,
   onNext,
+  onDelete,
+  currentIndex,
+  totalCount,
+  filmstripItems,
+  onSelectId,
+  onFilterCreator,
+  sharePathname,
 }) => {
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  useEffect(() => {
+    setCopiedLink(false);
+  }, [item?.id]);
+
   useEffect(() => {
     if (!item) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -53,136 +78,159 @@ export const VideoLightbox: React.FC<VideoLightboxProps> = ({
 
   if (!item) return null;
 
-  const villageMeta = VILLAGE_META[item.village] ?? VILLAGE_META.genel;
-  const showYouTubeBrand = 'embedUrl' in item || 'youtubeVideoId' in item ? isYouTubeVideo(item as VideoItem) : false;
+  const showYouTubeBrand =
+    'embedUrl' in item || 'youtubeVideoId' in item ? isYouTubeVideo(item as VideoItem) : false;
   const playbackSrc = 'streamUrl' in item && item.streamUrl ? item.streamUrl : item.linkUrl;
   const channelSlug = 'channelSlug' in item ? item.channelSlug : undefined;
+  const durationText = 'duration' in item ? formatClipDuration(item.duration) : null;
+  const safeCreatorUrl = normalizeCreatorUrl(item.creatorUrl);
+  const submittedBy = 'submittedBy' in item ? item.submittedBy : undefined;
+  const isClip = 'clipId' in item;
+
+  const handleCopyDeepLink = () => {
+    if (typeof window === 'undefined') return;
+    const link = buildMediaDeepLinkUrl(
+      sharePathname || window.location.pathname,
+      item.id,
+      window.location.origin
+    );
+    copyTextToClipboard(link).then((ok) => {
+      if (!ok) return;
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 1800);
+    });
+  };
+
+  const hasBadges = Boolean(item.featured || channelSlug || durationText);
+  const statusBadges = hasBadges ? (
+    <>
+      {item.featured && (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-orange-500/15 text-orange-300 border border-orange-500/40 text-[11px] font-semibold">
+          <Star className="w-3 h-3 fill-current" />
+          <span>Öne Çıkan</span>
+        </span>
+      )}
+      {channelSlug && (
+        <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-page border border-line font-mono text-[11px] text-slate-200">
+          @{channelSlug}
+        </span>
+      )}
+      {durationText && (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-page border border-line font-mono text-[11px] text-slate-300">
+          <Clock className="w-3 h-3 text-slate-400" />
+          <span>{durationText}</span>
+        </span>
+      )}
+    </>
+  ) : null;
+
+  const actions = (
+    <>
+      <button
+        type="button"
+        onClick={handleCopyDeepLink}
+        title="Bağlantıyı kopyala"
+        aria-label="Bağlantıyı kopyala"
+        className="h-9 px-3 rounded-lg bg-page hover:bg-raised border border-line text-xs font-medium text-slate-200 inline-flex items-center gap-1.5 transition-colors"
+      >
+        {copiedLink ? (
+          <>
+            <Check className="w-3.5 h-3.5 text-emerald-400" />
+            <span className="text-emerald-400">Kopyalandı</span>
+          </>
+        ) : (
+          <>
+            <Link2 className="w-3.5 h-3.5 text-slate-400" />
+            <span>Bağlantıyı kopyala</span>
+          </>
+        )}
+      </button>
+
+      {showYouTubeBrand && (
+        <YouTubeBadge
+          href={getYouTubeWatchUrl(item)}
+          label="YouTube"
+          title="YouTube'da izle"
+          className="h-9 px-3"
+        />
+      )}
+
+      <a
+        href={item.linkUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        title="Kaynakta aç"
+        className="h-9 px-3 rounded-lg bg-page hover:bg-raised border border-line text-xs font-medium text-slate-200 inline-flex items-center gap-1.5 transition-colors"
+      >
+        <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
+        <span>Kaynak</span>
+      </a>
+    </>
+  );
+
+  const adminActions =
+    isAdmin && onDelete ? (
+      <button
+        type="button"
+        onClick={() => onDelete(item)}
+        title="İçeriği sil"
+        className="h-8 px-2.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-xs font-semibold text-rose-300 inline-flex items-center gap-1.5 transition-colors"
+      >
+        <Trash2 className="w-3.5 h-3.5" />
+        <span>Sil</span>
+      </button>
+    ) : undefined;
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex flex-col animate-fade-in"
-      role="dialog"
-      aria-modal="true"
-      aria-label={item.title}
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+    <MediaLightboxShell
+      itemId={item.id}
+      title={item.title}
+      village={item.village}
+      hasPrev={hasPrev}
+      hasNext={hasNext}
+      prevLabel="Önceki video"
+      nextLabel="Sonraki video"
+      onClose={onClose}
+      onPrev={onPrev}
+      onNext={onNext}
+      currentIndex={currentIndex}
+      totalCount={totalCount}
+      filmstripItems={filmstripItems}
+      onSelectId={onSelectId}
+      statusBadges={statusBadges}
+      creatorLabel={isClip ? 'Klipçi' : 'İçerik sahibi'}
+      creatorName={item.uploader}
+      submittedBy={submittedBy}
+      creatorUrl={safeCreatorUrl}
+      onFilterCreator={onFilterCreator}
+      description={item.description}
+      dateText={formatFanartDate(item.approvedAt || item.createdAt)}
+      actions={actions}
+      adminActions={adminActions}
     >
-      {/* Top Bar */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-line/80 bg-page/70">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <Badge variant="village" village={item.village} className="shrink-0">
-            <VillageEmblem village={item.village === 'genel' ? 'all' : item.village} className="w-3 h-3" />
-            {villageMeta.label}
-          </Badge>
-          <h2 className="text-sm sm:text-base font-bold text-slate-100 truncate">
-            {item.title}
-          </h2>
+      {item.sourceType === 'embed' ? (
+        <div
+          className="relative w-full aspect-video shadow-2xl"
+          style={{ width: 'min(100cqw, calc(100cqh * 16 / 9))' }}
+        >
+          <iframe
+            key={item.id}
+            src={item.embedUrl}
+            title={item.title}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+            allowFullScreen
+            className="absolute inset-0 w-full h-full rounded-xl border border-line/80 bg-black"
+          />
         </div>
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          {channelSlug && (
-            <span className="h-8 px-2.5 rounded-lg bg-surface border border-line font-mono text-xs text-slate-200 inline-flex items-center">
-              @{channelSlug}
-            </span>
-          )}
-          {showYouTubeBrand && (
-            <YouTubeBadge
-              href={getYouTubeWatchUrl(item)}
-              label="YouTube"
-              title="YouTube'da izle"
-              compact
-            />
-          )}
-          <a
-            href={item.linkUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Kaynakta aç"
-            className="h-8 px-2.5 rounded-lg bg-surface hover:bg-raised border border-line text-xs text-slate-200 inline-flex items-center gap-1.5 transition-colors"
-          >
-            <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
-            <span className="hidden sm:inline">Kaynak</span>
-          </a>
-
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Kapat"
-            className="h-8 w-8 rounded-lg bg-surface hover:bg-raised border border-line text-slate-300 hover:text-white inline-flex items-center justify-center transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
-
-      {/* Playback Stage */}
-      <div
-        className="flex-1 min-h-0 relative flex items-center justify-center p-4 sm:p-8"
-        onMouseDown={(e) => {
-          if (e.target === e.currentTarget) onClose();
-        }}
-      >
-        {hasPrev && (
-          <button
-            type="button"
-            onClick={onPrev}
-            aria-label="Önceki video"
-            className="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 z-10 h-10 w-10 rounded-full bg-surface/90 hover:bg-raised border border-line text-slate-100 flex items-center justify-center transition-colors"
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </button>
-        )}
-
-        <div className="relative w-full h-full flex items-center justify-center">
-          {item.sourceType === 'embed' ? (
-            <div className="relative w-full max-w-5xl aspect-video">
-              <iframe
-                src={item.embedUrl}
-                title={item.title}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-                allowFullScreen
-                className="absolute inset-0 w-full h-full rounded-xl border border-line/80 bg-black"
-              />
-            </div>
-          ) : (
-            <HlsVideoPlayer
-              src={playbackSrc}
-              fallbackUrl={item.linkUrl}
-              title={item.title}
-              poster={item.thumbnailUrl}
-            />
-          )}
-        </div>
-
-        {hasNext && (
-          <button
-            type="button"
-            onClick={onNext}
-            aria-label="Sonraki video"
-            className="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-10 h-10 w-10 rounded-full bg-surface/90 hover:bg-raised border border-line text-slate-100 flex items-center justify-center transition-colors"
-          >
-            <ChevronRight className="w-5 h-5" />
-          </button>
-        )}
-      </div>
-
-      {/* Footer Info */}
-      <div className="px-4 py-3 border-t border-line/80 bg-page/80">
-        <div className="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="space-y-0.5 min-w-0">
-            <div className="text-slate-400">
-              Yükleyici: <span className="text-slate-200 font-semibold">{item.uploader}</span>
-            </div>
-            {item.description && (
-              <p className="text-slate-400 text-xs leading-relaxed">{item.description}</p>
-            )}
-          </div>
-          <div className="text-[11px] text-slate-400 font-mono">
-            {formatFanartDate(item.approvedAt || item.createdAt)}
-          </div>
-        </div>
-      </div>
-    </div>
+      ) : (
+        <HlsVideoPlayer
+          key={item.id}
+          src={playbackSrc}
+          fallbackUrl={item.linkUrl}
+          title={item.title}
+          poster={item.thumbnailUrl}
+        />
+      )}
+    </MediaLightboxShell>
   );
 };

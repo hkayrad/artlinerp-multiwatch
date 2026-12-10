@@ -76,7 +76,7 @@ export function useAppRoute() {
   }, []);
 
   const navigate = useCallback(
-    (nextRoute: AppRoute) => {
+    (nextRoute: AppRoute, search = '') => {
       if (typeof window === 'undefined') {
         setRoute(nextRoute);
         return;
@@ -90,6 +90,8 @@ export function useAppRoute() {
       const targetUrl =
         nextRoute === 'multiwatch' && savedMultiwatchSearchRef.current
           ? `${targetPath}${savedMultiwatchSearchRef.current}`
+          : search
+          ? `${targetPath}${search.startsWith('?') ? search : `?${search}`}`
           : targetPath;
 
       if (window.location.pathname + window.location.search !== targetUrl) {

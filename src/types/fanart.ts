@@ -14,6 +14,8 @@ export interface FanartItem {
   createdAt: string;
   approvedAt?: string;
   uploadedBy: 'admin' | 'visitor';
+  creatorUrl?: string;
+  featured?: boolean;
 }
 
 export interface AdminSession {
@@ -28,6 +30,7 @@ export interface FanartUploadPayload {
   artist: string;
   village: FanartVillage;
   description?: string;
+  creatorUrl?: string;
   website?: string; // honeypot
 }
 
@@ -41,4 +44,6 @@ export interface FanartMetadataUpdate {
   artist?: string;
   village?: FanartVillage;
   description?: string;
+  creatorUrl?: string;
+  featured?: boolean;
 }

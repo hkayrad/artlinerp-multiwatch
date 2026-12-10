@@ -62,6 +62,8 @@ export const VideoUploadModal: React.FC<VideoUploadModalProps> = ({
   const [linkUrl, setLinkUrl] = useState('');
   const [title, setTitle] = useState('');
   const [uploader, setUploader] = useState('');
+  const [creatorUrl, setCreatorUrl] = useState('');
+  const [submittedBy, setSubmittedBy] = useState('');
   const [village, setVillage] = useState<FanartVillage>('konoha');
   const [description, setDescription] = useState('');
   const [website, setWebsite] = useState(''); // honeypot
@@ -72,6 +74,8 @@ export const VideoUploadModal: React.FC<VideoUploadModalProps> = ({
     setLinkUrl('');
     setTitle('');
     setUploader('');
+    setCreatorUrl('');
+    setSubmittedBy('');
     setVillage('konoha');
     setDescription('');
     setWebsite('');
@@ -93,7 +97,7 @@ export const VideoUploadModal: React.FC<VideoUploadModalProps> = ({
       return;
     }
     if (!uploader.trim()) {
-      setError('Lütfen yükleyici adını girin.');
+      setError('Lütfen içerik sahibi / kanal adını girin.');
       return;
     }
 
@@ -106,6 +110,8 @@ export const VideoUploadModal: React.FC<VideoUploadModalProps> = ({
         uploader,
         village,
         description,
+        creatorUrl,
+        submittedBy,
         website,
       });
       resetForm();
@@ -221,7 +227,7 @@ export const VideoUploadModal: React.FC<VideoUploadModalProps> = ({
 
           <div>
             <label htmlFor="video-uploader" className="block text-xs font-semibold text-slate-300 mb-1">
-              Yükleyici *
+              İçerik Sahibi / Kanal *
             </label>
             <input
               id="video-uploader"
@@ -231,6 +237,38 @@ export const VideoUploadModal: React.FC<VideoUploadModalProps> = ({
               value={uploader}
               onChange={(e) => setUploader(e.target.value)}
               placeholder="Örn: @oyuncu_kanali"
+              className="w-full h-9 px-3 rounded-lg bg-page border border-line text-xs text-slate-100 placeholder:text-slate-500"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label htmlFor="video-creator-url" className="block text-xs font-semibold text-slate-300 mb-1">
+              İçerik Sahibi Bağlantısı (İsteğe Bağlı)
+            </label>
+            <input
+              id="video-creator-url"
+              type="url"
+              maxLength={300}
+              value={creatorUrl}
+              onChange={(e) => setCreatorUrl(e.target.value)}
+              placeholder="https://youtube.com/@..."
+              className="w-full h-9 px-3 rounded-lg bg-page border border-line text-xs text-slate-100 placeholder:text-slate-500"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="video-submitted-by" className="block text-xs font-semibold text-slate-300 mb-1">
+              Gönderen (Farklıysa)
+            </label>
+            <input
+              id="video-submitted-by"
+              type="text"
+              maxLength={50}
+              value={submittedBy}
+              onChange={(e) => setSubmittedBy(e.target.value)}
+              placeholder="Örn: @gonderen_uye"
               className="w-full h-9 px-3 rounded-lg bg-page border border-line text-xs text-slate-100 placeholder:text-slate-500"
             />
           </div>
