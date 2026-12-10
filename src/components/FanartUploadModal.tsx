@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Upload, ShieldCheck, Clock, ImagePlus, AlertCircle } from 'lucide-react';
 import { FanartUploadResult, FanartVillage } from '../types/fanart';
-import { uploadFanart, validateFanartFile } from '../services/fanartService';
+import { validateFanartFile } from '../services/fanartService';
+import { MEDYA_SOURCES, MedyaImageSource } from '../utils/medyaSourceMeta';
 import { FANART_VILLAGES } from '../utils/fanartMeta';
 import { VILLAGE_META } from '../utils/villageMeta';
 import { VillageEmblem } from './VillageEmblems';
@@ -11,6 +12,8 @@ import { Modal } from './ui/Modal';
 interface FanartUploadModalProps {
   isOpen: boolean;
   isAdmin: boolean;
+  /** Which image domain this submission rides (#34): endpoint + titles + copy. */
+  source: MedyaImageSource;
   onClose: () => void;
   onUploaded: (result: FanartUploadResult) => void;
 }
@@ -18,9 +21,11 @@ interface FanartUploadModalProps {
 export const FanartUploadModal: React.FC<FanartUploadModalProps> = ({
   isOpen,
   isAdmin,
+  source,
   onClose,
   onUploaded,
 }) => {
+  const meta = MEDYA_SOURCES[source];
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [title, setTitle] = useState('');
@@ -87,7 +92,7 @@ export const FanartUploadModal: React.FC<FanartUploadModalProps> = ({
     setIsSubmitting(true);
     setError(null);
     try {
-      const result = await uploadFanart({
+      const result = await meta.upload({
         file,
         title,
         artist,
@@ -115,7 +120,7 @@ export const FanartUploadModal: React.FC<FanartUploadModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={requestClose}
-      title={isAdmin ? 'Doğrudan Fanart Yükle' : 'Fanart Gönder'}
+      title={isAdmin ? meta.adminTitle : meta.submitLabel}
       icon={<Upload className="w-4 h-4 text-orange-400" />}
     >
       <form onSubmit={handleSubmit} className="p-5 space-y-4 overflow-y-auto">

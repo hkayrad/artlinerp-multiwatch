@@ -30,6 +30,7 @@ function renderUpload(overrides: Partial<UploadProps> = {}) {
   const props: UploadProps = {
     isOpen: true,
     isAdmin: false,
+    source: 'fanart',
     onClose: noop,
     onUploaded: noop,
     ...overrides,
@@ -75,6 +76,25 @@ describe('FanartUploadModal on the shared Modal (§5.2)', () => {
     // Visitor-facing title; the admin variant swaps it.
     expect(html).not.toContain('Doğrudan Fanart Yükle');
     expect(renderUpload({ isAdmin: true })).toContain('Doğrudan Fanart Yükle');
+  });
+
+  it('parameterizes titles per image source (#34)', () => {
+    // One component, two domains: the screenshots source swaps titles
+    // (visitor CTA + admin publish) while the shared feature surface —
+    // notice, drop zone, village picker, gating — stays identical. The
+    // parameterization is labels + endpoint only, so a mis-wired source
+    // shows up here first.
+    const screenshots = renderUpload({ source: 'screenshots' });
+    const screenshotsAdmin = renderUpload({ source: 'screenshots', isAdmin: true });
+
+    expect(screenshots).toMatch(/<h2[^>]*truncate[^>]*>Ekran Görüntüsü Gönder<\/h2>/);
+    expect(screenshotsAdmin).toContain('Doğrudan Ekran Görüntüsü Yükle');
+    // Source-independent surfaces keep their verbatim copy.
+    expect(screenshots).toContain('Görseli sürükleyip bırakın veya seçin');
+    expect(screenshots).toContain('Köy Etiketi');
+    expect(screenshots).toContain('Onaya Gönder');
+    // The fanart source carries no screenshots vocabulary.
+    expect(renderUpload()).not.toContain('Ekran Görüntüsü');
   });
 
   it('lets the primitive own the title wiring — no hardcoded title id', () => {

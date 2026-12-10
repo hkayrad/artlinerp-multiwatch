@@ -890,6 +890,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       <FanartUploadModal
         isOpen={isUploadOpen}
         isAdmin={true}
+        source="fanart"
         onClose={() => setIsUploadOpen(false)}
         onUploaded={handleUploadedFanart}
       />

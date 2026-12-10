@@ -1,24 +1,36 @@
 import { describe, it, expect } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ComponentProps } from 'react';
-import { FanartPage, FanartGallery } from './FanartPage';
+import {
+  MedyaPage,
+  FanartGallery,
+  parseMedyaTab,
+  medyaTabToSearch,
+} from './MedyaPage';
+import { MEDYA_SOURCES } from '../utils/medyaSourceMeta';
 import type { FanartItem } from '../types/fanart';
 
 /**
- * Characterization of the fanart gallery restyle (spec: docs/ui-redesign.md
- * §4.2/§4.3/§4.5/§6.4, ticket #13).
+ * Characterization of the Medya page (#32/#34) — the fanart gallery restyle
+ * pins (spec: docs/ui-redesign.md §4.2/§4.3/§4.5/§6.4, ticket #13) migrated
+ * 1:1 from FanartPage.test.tsx when #34 dissolved FanartPage into MedyaPage,
+ * plus the new tab surface (?tab= sync, tab bar, admin-session gating).
  *
- * WHY these seams: FanartPage's gallery data arrives via useEffect, which
+ * WHY these seams: the page's gallery data arrives via useEffect, which
  * renderToStaticMarkup never runs — the page-level render is therefore
- * pinned at its initial isLoading state (action bar, filter pills, search,
- * skeleton). The error/empty/grid states and the village badges only exist
- * once items arrive, so the gallery body is extracted as a pure
- * presentational seam (FanartGallery) that takes the state as props — the
- * repo's logic-only convention, same as EmptyStateShowcase (ticket #7).
- * The pins encode the ticket's acceptance criteria: filters/search/grid and
- * all three states preserved (§6.4), village badges via the shared Badge
- * primitive with village colors confined to badges (§4.3/§5.2), and the
- * comfy-density/whitespace lift (§4.5, §4.2 type floor).
+ * pinned at its initial isLoading state (tab bar, action bar, filter pills,
+ * search, skeleton) and its initial isAdmin=false (visitor surface). The
+ * error/empty/grid states and the village badges only exist once items
+ * arrive, so the gallery body stays the pure presentational seam
+ * (FanartGallery) that takes the state as props — the repo's logic-only
+ * convention, same as EmptyStateShowcase (ticket #7). The ?tab= mapping is
+ * pure and tested directly; the replaceState call itself needs a DOM — the
+ * same documented gap as the rest of the repo's state-gated surfaces.
+ *
+ * The empty-state copy moved into MEDYA_SOURCES (per-source parameterization,
+ * D4): the fanart strings stay verbatim, the screenshots mirror is pinned at
+ * config level because tab switching (the only way to reach it in SSR) needs
+ * a DOM.
  */
 
 const noop = () => {};
@@ -27,6 +39,14 @@ const noop = () => {};
 function buttonTag(html: string, needle: string) {
   const tags = html.match(/<button[^>]*>/g) ?? [];
   return tags.find(t => t.includes(needle)) ?? '';
+}
+
+/** The opening tag of the button whose text starts right after it. */
+function buttonBeforeLabel(html: string, label: string) {
+  const labelIdx = html.indexOf(`>${label}<`);
+  const tags = [...html.matchAll(/<button[^>]*>/g)];
+  const before = tags.filter(m => (m.index ?? 0) < labelIdx).pop();
+  return before?.[0] ?? '';
 }
 
 function makeItem(overrides: Partial<FanartItem> & Pick<FanartItem, 'id'>): FanartItem {
@@ -43,7 +63,7 @@ function makeItem(overrides: Partial<FanartItem> & Pick<FanartItem, 'id'>): Fana
 }
 
 function renderPage() {
-  return renderToStaticMarkup(<FanartPage onNotify={noop} />);
+  return renderToStaticMarkup(<MedyaPage onNotify={noop} />);
 }
 
 function renderGallery(overrides: Partial<ComponentProps<typeof FanartGallery>> = {}) {
@@ -52,29 +72,88 @@ function renderGallery(overrides: Partial<ComponentProps<typeof FanartGallery>> 
     loadError: null,
     items: [],
     filteredItems: [],
+    emptyTitle: MEDYA_SOURCES.fanart.emptyTitle,
+    emptyHint: MEDYA_SOURCES.fanart.emptyHint,
     onOpenItem: noop,
     ...overrides,
   };
   return renderToStaticMarkup(<FanartGallery {...props} />);
 }
 
-describe('FanartPage action bar & filters (§6.4 preserved)', () => {
-  it('keeps the title, the refresh chip and the primary Fanart Gönder CTA', () => {
+describe('MedyaPage tab bar & ?tab= sync (#34, D1)', () => {
+  it('renders the three media tabs with Eserler pressed by default', () => {
     const html = renderPage();
-    // Identity + intro copy stay verbatim (Turkish, §12 vocabulary — no new terms).
+    expect(html).toContain('aria-label="Medya kategorileri"');
+
+    const tabTags = html.match(/<button[^>]*aria-pressed[^>]*>/g) ?? [];
+    expect(tabTags).toHaveLength(3);
+    // Default tab = Eserler (assumption 1): pressed there, the other two muted.
+    expect(buttonBeforeLabel(html, 'Eserler')).toContain('aria-pressed="true"');
+    expect(buttonBeforeLabel(html, 'Ekran Görüntüleri')).toContain('aria-pressed="false"');
+    expect(buttonBeforeLabel(html, 'Videolar')).toContain('aria-pressed="false"');
+    // The active tab rides the orange accent family (single primary accent).
+    expect(buttonBeforeLabel(html, 'Eserler')).toContain('bg-orange-600 text-white');
+  });
+
+  it('parses ?tab= to a tab, defaulting unknown/empty to Eserler', () => {
+    // Deep-link + reload restore the tab; anything unrecognized falls back to
+    // the default so a stale query never strands the page on a blank tab.
+    expect(parseMedyaTab('')).toBe('eserler');
+    expect(parseMedyaTab('?tab=eserler')).toBe('eserler');
+    expect(parseMedyaTab('?tab=ekran-goruntuleri')).toBe('ekran-goruntuleri');
+    expect(parseMedyaTab('?tab=videolar')).toBe('videolar');
+    expect(parseMedyaTab('?tab=bogus')).toBe('eserler');
+    expect(parseMedyaTab('?tab=')).toBe('eserler');
+  });
+
+  it('maps the default tab back to a clean URL and others to ?tab=', () => {
+    expect(medyaTabToSearch('eserler')).toBe('');
+    expect(medyaTabToSearch('ekran-goruntuleri')).toBe('?tab=ekran-goruntuleri');
+    expect(medyaTabToSearch('videolar')).toBe('?tab=videolar');
+  });
+
+  it('pins the screenshots source copy until the tab is DOM-reachable', () => {
+    // The screenshots tab's user-visible copy only renders behind the
+    // client-side tab switch — the config is the SSR-reachable surface, so
+    // the mirror copy is pinned here (D4: mirror fanart, same structure).
+    expect(MEDYA_SOURCES.screenshots.title).toBe('Artline Ekran Görüntüleri');
+    expect(MEDYA_SOURCES.screenshots.submitLabel).toBe('Ekran Görüntüsü Gönder');
+    expect(MEDYA_SOURCES.screenshots.emptyTitle).toBe('Henüz yayınlanmış ekran görüntüsü yok');
+    expect(MEDYA_SOURCES.screenshots.pendingToast).toContain('Ekran Görüntüsü gönderiniz alındı!');
+    // The fanart source keeps its verbatim vocabulary (§12 — no new terms).
+    expect(MEDYA_SOURCES.fanart.title).toBe('Artline Fanart Galerisi');
+    expect(MEDYA_SOURCES.fanart.submitLabel).toBe('Fanart Gönder');
+  });
+});
+
+describe('MedyaPage initial state & gating (SSR)', () => {
+  it('pins the page shell at the comfy whitespace steps', () => {
+    const html = renderPage();
+    // Page identity + shell rhythm (p-4 sm:p-6 -> p-6 sm:p-8, space-y-8).
+    expect(html).toContain('Artline Medya');
+    expect(html).toContain('p-6 sm:p-8');
+    expect(html).toContain('max-w-7xl mx-auto space-y-8');
+  });
+
+  it('renders the default image section at its initial loading state', () => {
+    const html = renderPage();
+    // The dissolved FanartPage header rides inside the default (Eserler)
+    // section — identity + intro copy stay verbatim (Turkish, §12).
     expect(html).toContain('Artline Fanart Galerisi');
     expect(html).toContain('Topluluğun çizimleri ve RP sahne çalışmaları. Kendi eserini gönder veya galeriyi keşfet.');
     expect(html).toContain('title="Galeriyi yenile"');
 
     // §4.3: orange is the single primary accent — the CTA rides the shared
-    // primary Button instead of hand-rolled orange markup with a bespoke shadow.
-    const ctaTag = buttonTag(html, 'bg-orange-600');
+    // primary Button. The tab bar also uses bg-orange-600 (active tab), so
+    // the CTA is pinned by the h-10 lift together with the tint.
+    const ctaTag =
+      (html.match(/<button[^>]*>/g) ?? []).find(
+        t => t.includes('bg-orange-600') && t.includes('h-10')
+      ) ?? '';
     expect(ctaTag).toContain('rounded-lg');
     expect(html).toContain('>Fanart Gönder<');
 
-    // §4.5: comfy controls — the CTA and the refresh chip lift to h-10
-    // (from the cramped h-9 row).
-    expect(ctaTag).toContain('h-10');
+    // §4.5: comfy controls — the CTA and the refresh chip lift to h-10.
     expect(buttonTag(html, 'Galeriyi yenile')).toContain('h-10 w-10');
   });
 
@@ -121,6 +200,18 @@ describe('FanartPage action bar & filters (§6.4 preserved)', () => {
     // §4.5: comfy gap (gap-4 -> gap-5 sm:gap-6) and taller placeholders.
     expect(html).toContain('gap-5 sm:gap-6');
     expect(html).toContain('h-72');
+  });
+
+  it('starts on the visitor surface — admin gating resolves after mount', () => {
+    const html = renderPage();
+    // The getAdminSession effect never runs under renderToStaticMarkup, so
+    // SSR pins the initial isAdmin=false: no admin publish titles, no delete
+    // chrome. The admin half of the gating (auto-approve modal titles) is
+    // pinned at FanartUploadModal.test — the session→isAdmin wiring itself
+    // needs a DOM (documented gap, same as the repo's other effects).
+    expect(html).not.toContain('Doğrudan');
+    expect(html).not.toContain('Eseri sil');
+    expect(html).not.toContain('>Sil<');
   });
 });
 
@@ -213,13 +304,6 @@ describe('FanartGallery states & badges (§6.4 + §4.3)', () => {
 });
 
 describe('FanartGallery comfy density (§4.5 + §4.2)', () => {
-  it('lifts the page shell to more whitespace', () => {
-    const html = renderPage();
-    // p-4 sm:p-6 -> p-6 sm:p-8 and the section rhythm space-y-6 -> space-y-8.
-    expect(html).toContain('p-6 sm:p-8');
-    expect(html).toContain('max-w-7xl mx-auto space-y-8');
-  });
-
   it('lifts cards and type to comfortable steps', () => {
     const item = makeItem({ id: 'k1', village: 'konoha', description: 'Konoha sonrası.' });
     const html = renderGallery({ items: [item], filteredItems: [item] });

@@ -154,8 +154,8 @@ describe('admin delete (§6.4)', () => {
   });
 
   it('never shows delete on the public gallery surface', () => {
-    // FanartPage renders the lightbox with isAdmin={false}; visitors must
-    // not see the delete control even by accident.
+    // MedyaPage's image section renders the lightbox with isAdmin={false}
+    // for visitors; the delete control must not appear even by accident.
     const html = renderLightbox();
     expect(html).not.toContain('Eseri sil');
     expect(html).not.toContain('>Sil<');
