@@ -26,6 +26,11 @@ Options -Indexes
   RewriteRule ^fanart-media/([^/]+)$ api/fanart.php?image=$1 [B,L]
   RewriteRule ^fanart-media/ - [R=404,L]
 
+  # Screenshots mirror of the fanart-media alias (#33)
+  RewriteRule ^screenshots-media/thumbs/([^/]+)$ api/screenshots.php?image=$1&thumb=1 [B,L]
+  RewriteRule ^screenshots-media/([^/]+)$ api/screenshots.php?image=$1 [B,L]
+  RewriteRule ^screenshots-media/ - [R=404,L]
+
   # Legacy /fanart URL → /medya (301) — the Medya page absorbed the fanart gallery (#40)
   RewriteRule ^fanart$ /medya [R=301,L]
 

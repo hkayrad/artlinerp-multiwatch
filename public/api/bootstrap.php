@@ -103,6 +103,57 @@ function fanart_pending_image_url(string $id, bool $thumb = false): string
     return $thumb ? $url . '&thumb=1' : $url;
 }
 
+// ---------------------------------------------------------------------------
+// Screenshots domain helpers (#33, D4/D11): the screenshots store mirrors the
+// fanart layout — uploads/screenshots/{,thumbs,pending,pending/thumbs} under
+// the shared uploads root, screenshots-data/{gallery,pending}.json beside
+// fanart-data — with its own public alias (/screenshots-media/) and endpoint.
+// ---------------------------------------------------------------------------
+
+function screenshots_public_dir(): string
+{
+    // fanart_uploads_dir() owns the configured uploads root (config
+    // 'uploads_dir' or <storage>/uploads); screenshots images ride the same
+    // root so storage_dir/uploads_dir overrides keep both domains together.
+    return fanart_uploads_dir() . '/screenshots';
+}
+
+function screenshots_thumbs_dir(): string
+{
+    return screenshots_public_dir() . '/thumbs';
+}
+
+function screenshots_pending_dir(): string
+{
+    return screenshots_public_dir() . '/pending';
+}
+
+function screenshots_pending_thumbs_dir(): string
+{
+    return screenshots_pending_dir() . '/thumbs';
+}
+
+function screenshots_data_dir(): string
+{
+    return fanart_storage_root_dir() . '/screenshots-data';
+}
+
+function screenshots_public_image_url(string $filename): string
+{
+    return '/screenshots-media/' . rawurlencode($filename);
+}
+
+function screenshots_public_thumb_url(string $thumbFilename): string
+{
+    return '/screenshots-media/thumbs/' . rawurlencode($thumbFilename);
+}
+
+function screenshots_pending_image_url(string $id, bool $thumb = false): string
+{
+    $url = '/api/screenshots.php?pending_image=' . rawurlencode($id);
+    return $thumb ? $url . '&thumb=1' : $url;
+}
+
 function serve_image_file(string $fullPath, string $cacheControl, bool $supportNotModified = true, string $notFoundMsg = 'Görsel bulunamadı.', bool $sendBody = true): never
 {
     if (!is_file($fullPath)) {
@@ -169,6 +220,21 @@ function ensure_fanart_dirs(): void
         fanart_pending_dir(),
         fanart_pending_thumbs_dir(),
         fanart_data_dir(),
+    ] as $dir) {
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0755, true);
+        }
+    }
+}
+
+function ensure_screenshots_dirs(): void
+{
+    foreach ([
+        screenshots_public_dir(),
+        screenshots_thumbs_dir(),
+        screenshots_pending_dir(),
+        screenshots_pending_thumbs_dir(),
+        screenshots_data_dir(),
     ] as $dir) {
         if (!is_dir($dir)) {
             @mkdir($dir, 0755, true);
@@ -403,6 +469,18 @@ function write_json_store(string $filename, array $data): bool
 {
     ensure_fanart_dirs();
     return write_json_file(fanart_data_dir() . '/' . $filename, $data);
+}
+
+function screenshots_read_store(string $filename): array
+{
+    ensure_screenshots_dirs();
+    return read_json_file(screenshots_data_dir() . '/' . $filename);
+}
+
+function screenshots_write_store(string $filename, array $data): bool
+{
+    ensure_screenshots_dirs();
+    return write_json_file(screenshots_data_dir() . '/' . $filename, $data);
 }
 
 function check_rate_limit(string $bucket, int $maxAttempts, int $windowSeconds): bool
@@ -770,22 +848,40 @@ function validate_and_store_image(
     ];
 }
 
-function title_from_filename(string $filename): string
+function title_from_filename(string $filename, string $fallback = 'Fanart'): string
 {
     $stem = pathinfo($filename, PATHINFO_FILENAME);
     $readable = trim((string)preg_replace('/[-_]+/', ' ', $stem));
-    return $readable !== '' ? ucwords($readable) : 'Fanart';
+    return $readable !== '' ? ucwords($readable) : $fallback;
 }
 
 /**
- * Keeps gallery.json synchronized with files placed directly into uploads/fanart/.
+ * Gallery sync shared by the image domains (fanart, screenshots): keeps the
+ * domain's gallery.json synchronized with the files in its public dir —
+ * prunes records whose file vanished, normalizes stored URLs against the
+ * domain's public aliases, backfills missing thumbs (bounded), and adopts
+ * image files dropped directly into the public dir. Per-domain inputs:
+ *
+ * - $publicDir / $thumbsDir — image and thumb storage dirs;
+ * - $galleryJsonPath — the domain's gallery.json;
+ * - $imageUrl / $thumbUrl — the domain's public URL builders (the same
+ *   helpers its endpoints store, so sync and write never disagree);
+ * - $titleFallback — adopted-file title fallback.
+ *
+ * Callers ensure the domain's dirs first (the fanart wrapper keeps the
+ * original ensure_fanart_dirs-on-every-call behavior).
  */
-function sync_gallery_folder(): array
+function sync_domain_gallery(
+    string $publicDir,
+    string $thumbsDir,
+    string $galleryJsonPath,
+    callable $imageUrl,
+    callable $thumbUrl,
+    string $titleFallback
+): array
 {
-    ensure_fanart_dirs();
-    $dir = fanart_public_dir();
-    $thumbsDir = fanart_thumbs_dir();
-    $items = read_json_store('gallery.json');
+    $dir = $publicDir;
+    $items = read_json_file($galleryJsonPath);
 
     $validItems = [];
     $seenFilenames = [];
@@ -804,7 +900,7 @@ function sync_gallery_folder(): array
             continue;
         }
         $item['filename'] = $safeName;
-        $expectedUrl = fanart_public_image_url($safeName);
+        $expectedUrl = $imageUrl($safeName);
         if (($item['url'] ?? '') !== $expectedUrl) {
             $item['url'] = $expectedUrl;
             $changed = true;
@@ -813,7 +909,7 @@ function sync_gallery_folder(): array
         $thumbName = basename((string)($item['thumbFilename'] ?? ''));
         if ($thumbName !== '' && is_file($thumbsDir . '/' . $thumbName)) {
             $item['thumbFilename'] = $thumbName;
-            $expectedThumbUrl = fanart_public_thumb_url($thumbName);
+            $expectedThumbUrl = $thumbUrl($thumbName);
             if (($item['thumbUrl'] ?? '') !== $expectedThumbUrl) {
                 $item['thumbUrl'] = $expectedThumbUrl;
                 $changed = true;
@@ -828,7 +924,7 @@ function sync_gallery_folder(): array
                 $generated = generate_fanart_thumbnail($fullPath, $thumbsDir, $safeName);
                 if ($generated !== null) {
                     $item['thumbFilename'] = $generated;
-                    $item['thumbUrl'] = fanart_public_thumb_url($generated);
+                    $item['thumbUrl'] = $thumbUrl($generated);
                     $changed = true;
                 } elseif (is_animated_gif($fullPath)) {
                     $item['thumbSkipped'] = true;
@@ -866,8 +962,8 @@ function sync_gallery_folder(): array
             $newItem = [
                 'id' => 'dir-' . substr(hash('sha256', $entry), 0, 12),
                 'filename' => $entry,
-                'url' => fanart_public_image_url($entry),
-                'title' => title_from_filename($entry),
+                'url' => $imageUrl($entry),
+                'title' => title_from_filename($entry, $titleFallback),
                 'artist' => 'Topluluk',
                 'village' => 'genel',
                 'description' => '',
@@ -879,7 +975,7 @@ function sync_gallery_folder(): array
             ];
             if ($thumbName !== null) {
                 $newItem['thumbFilename'] = $thumbName;
-                $newItem['thumbUrl'] = fanart_public_thumb_url($thumbName);
+                $newItem['thumbUrl'] = $thumbUrl($thumbName);
             } elseif (is_animated_gif($fullPath)) {
                 $newItem['thumbSkipped'] = true;
             }
@@ -893,8 +989,42 @@ function sync_gallery_folder(): array
     });
 
     if ($changed) {
-        write_json_store('gallery.json', $validItems);
+        write_json_file($galleryJsonPath, $validItems);
     }
 
     return $validItems;
+}
+
+/**
+ * Keeps the fanart gallery.json synchronized with files placed directly into
+ * uploads/fanart/ (fanart.php contract surface — unchanged by #33).
+ */
+function sync_gallery_folder(): array
+{
+    ensure_fanart_dirs();
+    return sync_domain_gallery(
+        fanart_public_dir(),
+        fanart_thumbs_dir(),
+        fanart_data_dir() . '/gallery.json',
+        'fanart_public_image_url',
+        'fanart_public_thumb_url',
+        'Fanart'
+    );
+}
+
+/**
+ * Screenshots counterpart of sync_gallery_folder (#33): same invariants
+ * against the screenshots store and its /screenshots-media/ aliases.
+ */
+function sync_screenshots_gallery(): array
+{
+    ensure_screenshots_dirs();
+    return sync_domain_gallery(
+        screenshots_public_dir(),
+        screenshots_thumbs_dir(),
+        screenshots_data_dir() . '/gallery.json',
+        'screenshots_public_image_url',
+        'screenshots_public_thumb_url',
+        'Ekran Görüntüsü'
+    );
 }

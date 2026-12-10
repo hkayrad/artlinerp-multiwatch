@@ -11,6 +11,7 @@ export default defineConfig(function (_a) {
             proxy: {
                 '/api': phpTarget,
                 '/fanart-media': phpTarget,
+                '/screenshots-media': phpTarget,
             },
         },
     };
