@@ -166,6 +166,36 @@ export const VideoUploadModal: React.FC<VideoUploadModalProps> = ({
           <div className="mt-1.5 text-[11px] text-slate-400">
             YouTube, Vimeo veya Streamable bağlantısı ya da doğrudan .mp4/.webm/.ogg video adresi.
           </div>
+          <div className="mt-1 text-[11px] text-slate-500 leading-relaxed">
+            Onaylanan Streamable klipleri silinmeye karşı{' '}
+            <a
+              href="https://www.youtube.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-slate-300 hover:text-orange-400 underline"
+            >
+              YouTube
+            </a>
+            &apos;a arşivlenir; göndererek{' '}
+            <a
+              href="https://www.youtube.com/t/terms"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-slate-300 hover:text-orange-400 underline"
+            >
+              YouTube Hizmet Şartları
+            </a>{' '}
+            ve{' '}
+            <a
+              href="/terms"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-slate-300 hover:text-orange-400 underline"
+            >
+              Kullanım Şartları
+            </a>
+            &apos;nı kabul etmiş olursunuz.
+          </div>
           <div className="mt-2">
             <VideoLinkFeedback url={linkUrl} />
           </div>

@@ -13,6 +13,7 @@ import { MedyaPage } from './components/MedyaPage';
 import { AdminPage } from './components/AdminPage';
 import { ChannelSuggestModal } from './components/ChannelSuggestModal';
 import { Toast } from './components/Toast';
+import { YouTubeBadge } from './components/YouTubeBadge';
 
 /** Rail-control fly-out window (2026-12-09): the stagger choreography runs
  *  240ms of steps + a 50ms duration = 290ms; the 10ms buffer keeps the
@@ -276,6 +277,45 @@ export const App: React.FC = () => {
             />
           </div>
         )}
+
+        <footer
+          aria-label="Yasal bağlantılar ve YouTube bildirimi"
+          className="shrink-0 border-t border-line/70 bg-surface/90 px-3 py-1.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[11px] text-slate-400"
+        >
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="font-semibold text-slate-300">Artline Naruto RP</span>
+            <a
+              href="/privacy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-slate-100 underline underline-offset-2 transition-colors"
+            >
+              Gizlilik Politikası
+            </a>
+            <a
+              href="/terms"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-slate-100 underline underline-offset-2 transition-colors"
+            >
+              Kullanım Şartları
+            </a>
+            <a
+              href="https://www.youtube.com/t/terms"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-slate-100 underline underline-offset-2 transition-colors"
+            >
+              YouTube Hizmet Şartları
+            </a>
+          </div>
+          <YouTubeBadge
+            href="https://www.youtube.com"
+            label="YouTube"
+            title="YouTube API Services"
+            compact
+          />
+        </footer>
       </div>
 
       {/* Channel suggest — reachable from the rail overflow on every route */}

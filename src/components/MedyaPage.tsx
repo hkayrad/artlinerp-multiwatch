@@ -27,6 +27,7 @@ import { FanartLightbox } from './FanartLightbox';
 import { VideoUploadModal } from './VideoUploadModal';
 import { VideoLightbox } from './VideoLightbox';
 import { OptimizedImage } from './OptimizedImage';
+import { getYouTubeWatchUrl, isYouTubeVideo, YouTubeBadge, YouTubeIcon } from './YouTubeBadge';
 
 export type MedyaTab = 'eserler' | 'ekran-goruntuleri' | 'videolar';
 
@@ -448,6 +449,13 @@ const ImageGallerySection: React.FC<ImageGallerySectionProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <YouTubeBadge
+            href="https://www.youtube.com"
+            label="YouTube"
+            title="Video arşivi YouTube üzerinden sunulur"
+            className="h-10 px-3"
+          />
+
           <button
             type="button"
             onClick={refreshGallery}
@@ -609,6 +617,20 @@ export const VideoGallery: React.FC<VideoGalleryProps> = ({
                     />
                     {villageMeta.label}
                   </Badge>
+
+                  {isYouTubeVideo(item) && (
+                    <a
+                      href={getYouTubeWatchUrl(item)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="YouTube'da izle"
+                      aria-label={`${item.title} — YouTube'da izle`}
+                      className="absolute bottom-2.5 right-2.5 px-2 py-1 rounded-md bg-[#0f0f0f] hover:bg-[#1f1f1f] border border-line inline-flex items-center gap-1 text-[11px] font-semibold text-white transition-colors"
+                    >
+                      <YouTubeIcon className="w-4 h-3 shrink-0" />
+                      <span>YouTube</span>
+                    </a>
+                  )}
                 </div>
 
                 <div className="p-4 space-y-1.5 flex-1 flex flex-col">
@@ -731,6 +753,13 @@ export const VideoSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify })
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <YouTubeBadge
+            href="https://www.youtube.com"
+            label="YouTube"
+            title="Video arşivi YouTube üzerinden sunulur"
+            className="h-10 px-3"
+          />
+
           <button
             type="button"
             onClick={refreshGallery}

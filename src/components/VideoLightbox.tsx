@@ -6,6 +6,7 @@ import { VILLAGE_META } from '../utils/villageMeta';
 import { VillageEmblem } from './VillageEmblems';
 import { Badge } from './ui/Badge';
 import { resolveLightboxNavAction } from './FanartLightbox';
+import { getYouTubeWatchUrl, isYouTubeVideo, YouTubeBadge } from './YouTubeBadge';
 
 interface VideoLightboxProps {
   item: VideoItem | null;
@@ -50,6 +51,7 @@ export const VideoLightbox: React.FC<VideoLightboxProps> = ({
   if (!item) return null;
 
   const villageMeta = VILLAGE_META[item.village] ?? VILLAGE_META.genel;
+  const showYouTubeBrand = isYouTubeVideo(item);
 
   return (
     <div
@@ -74,6 +76,14 @@ export const VideoLightbox: React.FC<VideoLightboxProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          {showYouTubeBrand && (
+            <YouTubeBadge
+              href={getYouTubeWatchUrl(item)}
+              label="YouTube"
+              title="YouTube'da izle"
+              compact
+            />
+          )}
           <a
             href={item.linkUrl}
             target="_blank"

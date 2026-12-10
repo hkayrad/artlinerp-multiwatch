@@ -38,5 +38,14 @@ describe('App page transition (logic-only surface)', () => {
     expect(html).not.toContain(
       'absolute inset-0 flex overflow-hidden pointer-events-none opacity-0 invisible transition-[opacity,visibility] duration-200'
     );
+
+    // Always-visible footer carries Privacy Policy, Terms of Service, YouTube ToS, and YouTube branding.
+    expect(html).toContain('href="/privacy"');
+    expect(html).toContain('Gizlilik Politikası');
+    expect(html).toContain('href="/terms"');
+    expect(html).toContain('Kullanım Şartları');
+    expect(html).toContain('href="https://www.youtube.com/t/terms"');
+    expect(html).toContain('href="https://www.youtube.com"');
+    expect(html).toContain('#FF0000');
   });
 });

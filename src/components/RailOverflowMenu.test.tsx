@@ -82,9 +82,11 @@ describe('RailOverflowMenu', () => {
     expect(html).toContain('aria-label="Yönetici Paneli"');
     expect(html).toContain('title="Yönetici Paneli"');
 
-    // 6. Privacy Policy link (static /privacy page)
-    expect(html).toContain('Gizlilik Politikası');
+    // 6. Legal pages (static /privacy and /terms)
+    expect(html).toContain('Gizlilik');
     expect(html).toContain('href="/privacy"');
+    expect(html).toContain('Şartlar');
+    expect(html).toContain('href="/terms"');
   });
 
   it('keeps the keyboard-shortcut reference multiwatch-only while the other items stay', () => {

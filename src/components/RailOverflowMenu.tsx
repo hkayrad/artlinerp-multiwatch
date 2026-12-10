@@ -8,6 +8,7 @@ import {
   Check,
   Lock,
   ShieldCheck,
+  FileText,
 } from 'lucide-react';
 import { siteConfig } from '../config/siteConfig';
 import { AppRoute } from '../hooks/useAppRoute';
@@ -131,20 +132,29 @@ export const RailOverflowMenu: React.FC<RailOverflowMenuProps> = ({
             <ExternalLink className="w-3.5 h-3.5 opacity-80" />
           </a>
 
-          {/* Privacy Policy (static /privacy page for visitors & Google OAuth review) */}
-          <a
-            href="/privacy"
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={onClose}
-            className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg bg-page hover:bg-raised text-slate-300 hover:text-slate-100 border border-line/70 text-xs font-semibold transition-colors"
-          >
-            <span className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-slate-400" />
-              <span>Gizlilik Politikası</span>
-            </span>
-            <ExternalLink className="w-3.5 h-3.5 opacity-80" />
-          </a>
+          {/* Legal pages (static /privacy and /terms for visitors & YouTube API audit) */}
+          <div className="grid grid-cols-2 gap-1.5">
+            <a
+              href="/privacy"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={onClose}
+              className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg bg-page hover:bg-raised text-slate-300 hover:text-slate-100 border border-line/70 text-[11px] font-semibold transition-colors"
+            >
+              <ShieldCheck className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <span>Gizlilik</span>
+            </a>
+            <a
+              href="/terms"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={onClose}
+              className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg bg-page hover:bg-raised text-slate-300 hover:text-slate-100 border border-line/70 text-[11px] font-semibold transition-colors"
+            >
+              <FileText className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <span>Şartlar</span>
+            </a>
+          </div>
 
           {/* Keyboard Shortcuts (multiwatch only) */}
           {activeRoute === 'multiwatch' && (

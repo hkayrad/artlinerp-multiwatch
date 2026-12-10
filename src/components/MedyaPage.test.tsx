@@ -437,6 +437,9 @@ describe('Videolar section (#37, revision 1)', () => {
     expect(html).toContain('Yükleyici');
     expect(html).toContain('05 Mar 2026');
     expect(html).toContain('Gece kaydı.');
+    // Official YouTube attribution link renders on YouTube cards only (inline SVG, no <img>).
+    expect(html).toContain('Konoha Düellosu — YouTube&#x27;da izle');
+    expect(html).not.toContain('Çöl Kaydı — YouTube&#x27;da izle');
   });
 
   it('keeps the four gallery states and the video vocabulary', () => {

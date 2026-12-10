@@ -115,4 +115,20 @@ describe('VideoLightbox playback contract (#37, D6)', () => {
     expect(html).not.toContain('Eseri sil');
     expect(html).not.toContain('Doğrudan');
   });
+
+  it('shows official YouTube branding linked to the YouTube video only for YouTube items', () => {
+    const ytHtml = renderLightbox({ item: makeVideo({ id: 'vd-yt' }) });
+    expect(ytHtml).toContain("title=\"YouTube&#x27;da izle\"");
+    expect(ytHtml).toContain('#FF0000');
+
+    const directHtml = renderLightbox({
+      item: makeVideo({
+        id: 'vd-mp4',
+        sourceType: 'direct',
+        embedUrl: undefined,
+        linkUrl: 'https://cdn.example.com/clip.mp4',
+      }),
+    });
+    expect(directHtml).not.toContain("YouTube&#x27;da izle");
+  });
 });
