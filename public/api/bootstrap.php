@@ -138,6 +138,11 @@ function screenshots_data_dir(): string
     return fanart_storage_root_dir() . '/screenshots-data';
 }
 
+function videos_data_dir(): string
+{
+    return fanart_storage_root_dir() . '/videos-data';
+}
+
 function screenshots_public_image_url(string $filename): string
 {
     return '/screenshots-media/' . rawurlencode($filename);
@@ -239,6 +244,18 @@ function ensure_screenshots_dirs(): void
         if (!is_dir($dir)) {
             @mkdir($dir, 0755, true);
         }
+    }
+}
+
+/**
+ * Videos are metadata-only (revision 1): the single data dir replaces the
+ * uploads/{,pending,thumbs} + data layout the image domains need — there is
+ * no file storage for videos at all.
+ */
+function ensure_videos_dirs(): void
+{
+    if (!is_dir(videos_data_dir())) {
+        @mkdir(videos_data_dir(), 0755, true);
     }
 }
 
@@ -481,6 +498,108 @@ function screenshots_write_store(string $filename, array $data): bool
 {
     ensure_screenshots_dirs();
     return write_json_file(screenshots_data_dir() . '/' . $filename, $data);
+}
+
+function videos_read_store(string $filename): array
+{
+    ensure_videos_dirs();
+    return read_json_file(videos_data_dir() . '/' . $filename);
+}
+
+function videos_write_store(string $filename, array $data): bool
+{
+    ensure_videos_dirs();
+    return write_json_file(videos_data_dir() . '/' . $filename, $data);
+}
+
+/**
+ * Video link validation + normalization (#36, D5/D6 — revision 1: links
+ * only, no video files on the server). Returns the normalized record
+ * fragment (sourceType, linkUrl, embedUrl) or null when the URL is neither
+ * a direct video URL nor an allowlisted platform embed. The server never
+ * fetches the linked URL — validation is string-shape only, so there is no
+ * SSRF surface.
+ *
+ * Direct: .mp4/.webm/.ogg suffix → sourceType 'direct', URL stored as-is.
+ * Embeds (normalized to privacy-friendly embed URLs):
+ *   YouTube watch?v= / youtu.be/ / shorts/ → youtube-nocookie.com/embed/<id>
+ *   Vimeo vimeo.com/<numeric-id>           → player.vimeo.com/video/<id>
+ *   Streamable streamable.com/<id>         → streamable.com/embed/<id>
+ */
+function parse_video_link(string $rawUrl): ?array
+{
+    $url = trim($rawUrl);
+    $parts = parse_url($url);
+    if (!is_array($parts) || empty($parts['host']) || !isset($parts['scheme'])) {
+        return null;
+    }
+    $scheme = strtolower((string)$parts['scheme']);
+    if ($scheme !== 'http' && $scheme !== 'https') {
+        return null;
+    }
+    $host = strtolower((string)$parts['host']);
+    if (str_starts_with($host, 'www.')) {
+        $host = substr($host, 4);
+    }
+    $path = (string)($parts['path'] ?? '');
+
+    // Direct video URL: stored as-is, no embed normalization.
+    $ext = strtolower((string)pathinfo($path, PATHINFO_EXTENSION));
+    if (in_array($ext, ['mp4', 'webm', 'ogg'], true)) {
+        return ['sourceType' => 'direct', 'linkUrl' => $url, 'embedUrl' => null];
+    }
+
+    $query = [];
+    if (isset($parts['query'])) {
+        parse_str((string)$parts['query'], $query);
+    }
+
+    // YouTube: watch?v=<id> and shorts/<id> → nocookie embed.
+    if ($host === 'youtube.com' || $host === 'm.youtube.com') {
+        $ytId = '';
+        if ($path === '/watch') {
+            $ytId = (string)($query['v'] ?? '');
+        } elseif (preg_match('#^/shorts/([A-Za-z0-9_-]{11})$#', $path, $m)) {
+            $ytId = $m[1];
+        }
+        if (!preg_match('/^[A-Za-z0-9_-]{11}$/', $ytId)) {
+            return null;
+        }
+        return [
+            'sourceType' => 'embed',
+            'linkUrl' => $url,
+            'embedUrl' => 'https://www.youtube-nocookie.com/embed/' . $ytId,
+        ];
+    }
+
+    // YouTube short link: youtu.be/<id>.
+    if ($host === 'youtu.be' && preg_match('#^/([A-Za-z0-9_-]{11})$#', $path, $m)) {
+        return [
+            'sourceType' => 'embed',
+            'linkUrl' => $url,
+            'embedUrl' => 'https://www.youtube-nocookie.com/embed/' . $m[1],
+        ];
+    }
+
+    // Vimeo: vimeo.com/<numeric-id>.
+    if ($host === 'vimeo.com' && preg_match('#^/(\d+)$#', $path, $m)) {
+        return [
+            'sourceType' => 'embed',
+            'linkUrl' => $url,
+            'embedUrl' => 'https://player.vimeo.com/video/' . $m[1],
+        ];
+    }
+
+    // Streamable: streamable.com/<id>.
+    if ($host === 'streamable.com' && preg_match('#^/([A-Za-z0-9_-]{4,16})$#', $path, $m)) {
+        return [
+            'sourceType' => 'embed',
+            'linkUrl' => $url,
+            'embedUrl' => 'https://streamable.com/embed/' . $m[1],
+        ];
+    }
+
+    return null;
 }
 
 function check_rate_limit(string $bucket, int $maxAttempts, int $windowSeconds): bool
