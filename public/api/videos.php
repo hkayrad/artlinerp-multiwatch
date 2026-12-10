@@ -54,7 +54,7 @@ if ($method === 'POST') {
     $adminUser = current_admin_username($config);
     $isAdmin = $adminUser !== null;
 
-    if (!$isAdmin && !check_rate_limit('visitor_video_link', 5, 900)) {
+    if (!$isAdmin && !check_rate_limit('visitor_video_link', 5, 60)) {
         json_response(['error' => 'Çok sık gönderim yaptınız. Lütfen biraz bekleyip tekrar deneyin.'], 429);
     }
 

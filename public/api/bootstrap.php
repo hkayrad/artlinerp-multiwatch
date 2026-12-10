@@ -611,14 +611,18 @@ function check_rate_limit(string $bucket, int $maxAttempts, int $windowSeconds):
     $now = time();
 
     $limits = read_json_store('ratelimit.json');
+    $otherCutoff = max($windowSeconds, 86400);
     $cleaned = [];
     foreach ($limits as $entryKey => $timestamps) {
         if (!is_array($timestamps)) {
             continue;
         }
+        // Only prune the active key against its own window so shorter windows (e.g. 60s)
+        // don't evict timestamps from longer-lived buckets (e.g. admin_login at 900s).
+        $ttl = ($entryKey === $key) ? $windowSeconds : $otherCutoff;
         $recent = array_values(array_filter(
             $timestamps,
-            static fn($ts): bool => is_int($ts) && ($now - $ts) < $windowSeconds
+            static fn($ts): bool => is_int($ts) && ($now - $ts) < $ttl
         ));
         if ($recent !== []) {
             $cleaned[$entryKey] = $recent;
