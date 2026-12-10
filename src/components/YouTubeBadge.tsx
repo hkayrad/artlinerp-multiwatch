@@ -78,7 +78,7 @@ interface YouTubeBadgeProps {
  * to YouTube.
  */
 export const YouTubeBadge: React.FC<YouTubeBadgeProps> = ({
-  href = YOUTUBE_CHANNEL_URL,
+  href = 'https://www.youtube.com',
   label = 'YouTube',
   title = 'YouTube üzerinde aç',
   compact = false,
