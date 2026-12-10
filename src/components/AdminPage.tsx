@@ -45,7 +45,9 @@ import {
   approveVideo,
   deleteVideo,
   getPendingVideos,
+  isStreamableUrl,
   listVideos,
+  retryVideoMirror,
   updateVideo,
 } from '../services/videoService';
 import { StreamerVillage } from '../services/streamerService';
@@ -171,6 +173,7 @@ export const MEDYA_QUEUE_SERVICES = {
     approve: approveVideo,
     update: updateVideo,
     remove: deleteVideo,
+    retryMirror: retryVideoMirror,
   },
 } as const;
 
@@ -817,6 +820,53 @@ interface PublishedVideoCardProps {
   busyId: string | null;
   onEdit: (item: VideoItem) => void;
   onDelete: (item: VideoItem) => void;
+  onRetryMirror?: (item: VideoItem) => void;
+}
+
+function getMirrorBadgeMeta(item: VideoItem): {
+  label: string;
+  title?: string;
+  className: string;
+} | null {
+  const hasStreamableSource = isStreamableUrl(item.originalLinkUrl ?? item.linkUrl);
+  if (item.mirrorStatus === 'completed') {
+    return {
+      label: "YouTube'da",
+      title: item.youtubeVideoId
+        ? `YouTube arşivi: ${item.youtubeVideoId}`
+        : "YouTube'a aktarıldı",
+      className: 'bg-page/90 border-line text-slate-200',
+    };
+  }
+  if (item.mirrorStatus === 'processing') {
+    return {
+      label: 'Aktarılıyor',
+      title: "Streamable videosu YouTube'a aktarılıyor",
+      className: 'bg-orange-500/15 border-orange-500/40 text-orange-300',
+    };
+  }
+  if (item.mirrorStatus === 'pending') {
+    return {
+      label: 'Sırada',
+      title: "YouTube aktarımı için sırada",
+      className: 'bg-orange-500/15 border-orange-500/40 text-orange-300',
+    };
+  }
+  if (item.mirrorStatus === 'failed') {
+    return {
+      label: item.mirrorPermanent ? 'Aktarım İptal' : 'Aktarım Hatası',
+      title: item.mirrorError || 'YouTube aktarımı başarısız oldu',
+      className: 'bg-rose-500/15 border-rose-500/40 text-rose-300',
+    };
+  }
+  if (hasStreamableSource) {
+    return {
+      label: 'Streamable',
+      title: "Henüz YouTube'a aktarılmadı",
+      className: 'bg-page/90 border-line text-slate-300',
+    };
+  }
+  return null;
 }
 
 /**
@@ -830,8 +880,16 @@ export const PublishedVideoCard: React.FC<PublishedVideoCardProps> = ({
   busyId,
   onEdit,
   onDelete,
+  onRetryMirror,
 }) => {
   const villageMeta = VILLAGE_META[item.village] ?? VILLAGE_META.genel;
+  const mirrorBadge = getMirrorBadgeMeta(item);
+  const canTriggerMirror =
+    Boolean(onRetryMirror) &&
+    isStreamableUrl(item.originalLinkUrl ?? item.linkUrl) &&
+    item.mirrorStatus !== 'completed' &&
+    item.mirrorStatus !== 'processing';
+
   return (
     <article className="bg-page border border-line/80 rounded-xl overflow-hidden flex flex-col">
       <div className="relative aspect-video bg-surface overflow-hidden flex items-center justify-center">
@@ -855,7 +913,27 @@ export const PublishedVideoCard: React.FC<PublishedVideoCardProps> = ({
           />
           {villageMeta.label}
         </Badge>
+        {mirrorBadge && (
+          <span
+            title={mirrorBadge.title}
+            className={`absolute bottom-2 left-2 px-2 py-0.5 rounded-md border text-[10px] font-semibold backdrop-blur-sm ${mirrorBadge.className}`}
+          >
+            {mirrorBadge.label}
+          </span>
+        )}
         <div className="absolute top-2 right-2 flex items-center gap-1">
+          {canTriggerMirror && onRetryMirror && (
+            <button
+              type="button"
+              disabled={busyId === item.id}
+              onClick={() => onRetryMirror(item)}
+              title="YouTube'a aktarımı başlat / tekrar dene"
+              aria-label={`${item.title} için YouTube aktarımını başlat`}
+              className="h-7 w-7 rounded-lg bg-page/90 hover:bg-raised border border-line text-slate-200 inline-flex items-center justify-center disabled:opacity-40"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => onEdit(item)}
@@ -1163,6 +1241,19 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     }
   };
 
+  const handleRetryVideoMirror = async (item: VideoItem) => {
+    setBusyId(item.id);
+    try {
+      const updated = await MEDYA_QUEUE_SERVICES.videos.retryMirror(item.id);
+      setGalleryVideos((prev) => prev.map((g) => (g.id === updated.id ? updated : g)));
+      notify('success', `"${updated.title}" YouTube aktarım sırasına alındı.`);
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'YouTube aktarımı başlatılamadı.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const handleSaveVideoEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingVideo) return;
@@ -1429,6 +1520,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                         busyId={busyId}
                         onEdit={(target) => setEditingVideo({ ...target })}
                         onDelete={(target) => handleDeleteMedia('videos', target, 'approved')}
+                        onRetryMirror={handleRetryVideoMirror}
                       />
                     ))}
                   </div>

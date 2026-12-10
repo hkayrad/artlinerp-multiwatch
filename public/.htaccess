@@ -34,6 +34,9 @@ Options -Indexes
   # Legacy /fanart URL → /medya (301) — the Medya page absorbed the fanart gallery (#40)
   RewriteRule ^fanart$ /medya [R=301,L]
 
+  # Static legal page for Google OAuth / YouTube API verification (readable without JS)
+  RewriteRule ^privacy/?$ privacy.html [L]
+
   # Block direct access if legacy storage folders exist in webroot
   RewriteRule ^fanart-data/ - [F,L]
   RewriteRule ^uploads/ - [F,L]

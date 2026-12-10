@@ -81,6 +81,10 @@ describe('RailOverflowMenu', () => {
     // 5. Hidden admin entry
     expect(html).toContain('aria-label="Yönetici Paneli"');
     expect(html).toContain('title="Yönetici Paneli"');
+
+    // 6. Privacy Policy link (static /privacy page)
+    expect(html).toContain('Gizlilik Politikası');
+    expect(html).toContain('href="/privacy"');
   });
 
   it('keeps the keyboard-shortcut reference multiwatch-only while the other items stay', () => {

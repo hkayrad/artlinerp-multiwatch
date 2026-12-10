@@ -21,6 +21,19 @@ export const VIDEO_LINK_ERROR =
 
 const DIRECT_VIDEO_EXTENSIONS = ['mp4', 'webm', 'ogg'];
 const YOUTUBE_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
+const STREAMABLE_PATH_PATTERN = /^\/(?:e\/)?([A-Za-z0-9_-]{4,16})$/;
+
+export function isStreamableUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+    let host = parsed.hostname.toLowerCase();
+    if (host.startsWith('www.')) host = host.slice(4);
+    return host === 'streamable.com' && STREAMABLE_PATH_PATTERN.test(parsed.pathname);
+  } catch {
+    return false;
+  }
+}
 
 export interface VideoSource {
   sourceType: 'embed' | 'direct';
@@ -222,6 +235,20 @@ export async function updateVideo(
       Accept: 'application/json',
     },
     body: JSON.stringify({ id, action: 'update', ...updates }),
+  });
+  const data = await parseApiResponse<{ item: VideoItem }>(response);
+  return data.item;
+}
+
+export async function retryVideoMirror(id: string): Promise<VideoItem> {
+  const response = await fetch('/api/videos.php', {
+    method: 'PATCH',
+    credentials: 'same-origin',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({ id, action: 'retry_mirror' }),
   });
   const data = await parseApiResponse<{ item: VideoItem }>(response);
   return data.item;

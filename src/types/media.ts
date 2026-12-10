@@ -1,5 +1,7 @@
 import { FanartVillage } from './fanart';
 
+export type VideoMirrorStatus = 'pending' | 'processing' | 'completed' | 'failed';
+
 /**
  * Video record (#36/#37, revision 1): metadata-only — link fields, no file,
  * chunk or poster fields. Videos live in their own store (videos-data); the
@@ -12,7 +14,7 @@ export interface VideoItem {
   uploader: string;
   village: FanartVillage;
   description?: string;
-  /** The submitted link — stored as-is for direct URLs, kept for embeds. */
+  /** The submitted link — stored as-is for direct URLs, updated to YouTube once mirrored. */
   linkUrl: string;
   sourceType: 'embed' | 'direct';
   /** Server-normalized embed URL (platform embeds only). */
@@ -20,6 +22,13 @@ export interface VideoItem {
   createdAt: string;
   approvedAt?: string;
   uploadedBy: 'admin' | 'visitor';
+  /** Streamable -> YouTube mirror lifecycle fields (optional for non-Streamable records). */
+  originalLinkUrl?: string;
+  mirrorStatus?: VideoMirrorStatus;
+  youtubeVideoId?: string;
+  mirroredAt?: string;
+  mirrorError?: string;
+  mirrorPermanent?: boolean;
 }
 
 export interface VideoLinkPayload {

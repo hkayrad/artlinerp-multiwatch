@@ -292,6 +292,9 @@ function load_fanart_config(): ?array
         'session_secret' => $secret,
         'max_file_size_bytes' => (int)($cfg['max_file_size_bytes'] ?? 8 * 1024 * 1024),
         'session_ttl_seconds' => (int)($cfg['session_ttl_seconds'] ?? 60 * 60 * 24 * 7),
+        'mirror_worker_url' => trim((string)($cfg['mirror_worker_url'] ?? '')),
+        'mirror_shared_secret' => trim((string)($cfg['mirror_shared_secret'] ?? '')),
+        'site_public_url' => trim((string)($cfg['site_public_url'] ?? '')),
     ];
 }
 
@@ -510,6 +513,197 @@ function videos_write_store(string $filename, array $data): bool
 {
     ensure_videos_dirs();
     return write_json_file(videos_data_dir() . '/' . $filename, $data);
+}
+
+/**
+ * Atomically reads, mutates, and writes a single item in videos-data/gallery.json
+ * under a single exclusive file lock so concurrent worker callbacks and admin
+ * edits cannot clobber one another.
+ *
+ * $mutator receives the matching item array and returns the updated item array
+ * (or null to abort without writing). Returns the updated item, or null if not
+ * found or aborted.
+ */
+function videos_mutate_gallery_item(string $id, callable $mutator): ?array
+{
+    ensure_videos_dirs();
+    $path = videos_data_dir() . '/gallery.json';
+    $fp = @fopen($path, 'c+b');
+    if ($fp === false) {
+        return null;
+    }
+
+    if (!flock($fp, LOCK_EX)) {
+        fclose($fp);
+        return null;
+    }
+
+    $content = stream_get_contents($fp);
+    $items = [];
+    if ($content !== false && trim($content) !== '') {
+        $content = preg_replace('/^\xEF\xBB\xBF/', '', $content) ?? $content;
+        $decoded = json_decode($content, true);
+        if (is_array($decoded)) {
+            $items = $decoded;
+        }
+    }
+
+    $updatedItem = null;
+    $foundIndex = null;
+    foreach ($items as $idx => $item) {
+        if (is_array($item) && ($item['id'] ?? '') === $id) {
+            $foundIndex = $idx;
+            $result = $mutator($item);
+            if (is_array($result)) {
+                $updatedItem = $result;
+            }
+            break;
+        }
+    }
+
+    if ($foundIndex !== null && $updatedItem !== null) {
+        $items[$foundIndex] = $updatedItem;
+        $encoded = json_encode($items, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        if ($encoded !== false) {
+            ftruncate($fp, 0);
+            rewind($fp);
+            fwrite($fp, $encoded);
+            fflush($fp);
+        } else {
+            $updatedItem = null;
+        }
+    }
+
+    flock($fp, LOCK_UN);
+    fclose($fp);
+    return $updatedItem;
+}
+
+/**
+ * Extracts a Streamable shortcode from a watch or embed URL (or null if not Streamable).
+ */
+function extract_streamable_code(string $rawUrl): ?string
+{
+    $url = trim($rawUrl);
+    $parts = parse_url($url);
+    if (!is_array($parts) || empty($parts['host']) || !isset($parts['scheme'])) {
+        return null;
+    }
+    $scheme = strtolower((string)$parts['scheme']);
+    if ($scheme !== 'http' && $scheme !== 'https') {
+        return null;
+    }
+    $host = strtolower((string)$parts['host']);
+    if (str_starts_with($host, 'www.')) {
+        $host = substr($host, 4);
+    }
+    if ($host !== 'streamable.com') {
+        return null;
+    }
+    $path = (string)($parts['path'] ?? '');
+    if (preg_match('#^/(?:e/)?([A-Za-z0-9_-]{4,16})$#', $path, $m)) {
+        return $m[1];
+    }
+    return null;
+}
+
+/**
+ * Fires an HMAC-signed webhook to the external Python mirror worker with a short
+ * timeout so admin actions stay responsive. Missed deliveries are recovered by cron.
+ */
+function notify_mirror_worker(?array $config, array $record): void
+{
+    if ($config === null) {
+        return;
+    }
+    $workerUrl = trim((string)($config['mirror_worker_url'] ?? ''));
+    $secret = trim((string)($config['mirror_shared_secret'] ?? ''));
+    if ($workerUrl === '' || $secret === '') {
+        return;
+    }
+    $scheme = strtolower((string)parse_url($workerUrl, PHP_URL_SCHEME));
+    if ($scheme !== 'http' && $scheme !== 'https') {
+        return;
+    }
+
+    $body = json_encode([
+        'event' => 'video.approved',
+        'video' => $record,
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    if ($body === false) {
+        return;
+    }
+
+    $timestamp = (string)time();
+    $signature = 'sha256=' . hash_hmac('sha256', $timestamp . '.' . $body, $secret);
+    $headers = [
+        'Content-Type: application/json',
+        'X-Mirror-Timestamp: ' . $timestamp,
+        'X-Mirror-Signature: ' . $signature,
+    ];
+
+    if (function_exists('curl_init')) {
+        $ch = @curl_init($workerUrl);
+        if ($ch !== false) {
+            @curl_setopt_array($ch, [
+                CURLOPT_POST => true,
+                CURLOPT_POSTFIELDS => $body,
+                CURLOPT_HTTPHEADER => $headers,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_CONNECTTIMEOUT_MS => 1500,
+                CURLOPT_TIMEOUT_MS => 2000,
+            ]);
+            @curl_exec($ch);
+            @curl_close($ch);
+            return;
+        }
+    }
+
+    $ctx = stream_context_create([
+        'http' => [
+            'method' => 'POST',
+            'header' => implode("\r\n", $headers),
+            'content' => $body,
+            'timeout' => 2.0,
+            'ignore_errors' => true,
+        ],
+    ]);
+    @file_get_contents($workerUrl, false, $ctx);
+}
+
+/**
+ * Verifies the shared bearer secret for worker -> website machine API calls.
+ */
+function verify_mirror_bearer(?array $config): void
+{
+    if ($config === null) {
+        json_response(['error' => 'Yönetici yapılandırması (api/config.php) tamamlanmamış.'], 503);
+    }
+    $secret = trim((string)($config['mirror_shared_secret'] ?? ''));
+    if (strlen($secret) < 16) {
+        json_response(['error' => 'Mirror worker gizli anahtarı (mirror_shared_secret) yapılandırılmamış.'], 503);
+    }
+
+    $authHeader = (string)($_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');
+    if ($authHeader === '' && function_exists('getallheaders')) {
+        foreach (getallheaders() as $name => $value) {
+            if (strcasecmp((string)$name, 'Authorization') === 0) {
+                $authHeader = (string)$value;
+                break;
+            }
+        }
+    }
+
+    $token = '';
+    if (preg_match('/^Bearer\s+(.+)$/i', trim($authHeader), $m)) {
+        $token = trim($m[1]);
+    } elseif (!empty($_SERVER['HTTP_X_MIRROR_SECRET'])) {
+        $token = trim((string)$_SERVER['HTTP_X_MIRROR_SECRET']);
+    }
+
+    if ($token === '' || !hash_equals($secret, $token)) {
+        json_response(['error' => 'Yetkisiz mirror isteği.'], 401);
+    }
 }
 
 /**

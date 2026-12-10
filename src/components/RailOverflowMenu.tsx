@@ -7,6 +7,7 @@ import {
   Copy,
   Check,
   Lock,
+  ShieldCheck,
 } from 'lucide-react';
 import { siteConfig } from '../config/siteConfig';
 import { AppRoute } from '../hooks/useAppRoute';
@@ -126,6 +127,21 @@ export const RailOverflowMenu: React.FC<RailOverflowMenuProps> = ({
             <span className="flex items-center gap-2">
               <DiscordIcon className="w-4 h-4" />
               <span>Artline Discord</span>
+            </span>
+            <ExternalLink className="w-3.5 h-3.5 opacity-80" />
+          </a>
+
+          {/* Privacy Policy (static /privacy page for visitors & Google OAuth review) */}
+          <a
+            href="/privacy"
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={onClose}
+            className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg bg-page hover:bg-raised text-slate-300 hover:text-slate-100 border border-line/70 text-xs font-semibold transition-colors"
+          >
+            <span className="flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-slate-400" />
+              <span>Gizlilik Politikası</span>
             </span>
             <ExternalLink className="w-3.5 h-3.5 opacity-80" />
           </a>

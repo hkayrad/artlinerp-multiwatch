@@ -102,9 +102,16 @@ if ($method === 'POST') {
     if ($isAdmin) {
         $gallery = videos_read_store('gallery.json');
         $record['approvedAt'] = $nowIso;
+        if (extract_streamable_code($record['linkUrl']) !== null) {
+            $record['originalLinkUrl'] = $record['linkUrl'];
+            $record['mirrorStatus'] = 'pending';
+        }
         array_unshift($gallery, $record);
         if (!videos_write_store('gallery.json', $gallery)) {
             json_response(['error' => 'Galeri verisi kaydedilemedi.'], 500);
+        }
+        if (($record['mirrorStatus'] ?? '') === 'pending') {
+            notify_mirror_worker($config, $record);
         }
         json_response(['status' => 'approved', 'item' => $record], 201);
     }
@@ -171,6 +178,10 @@ if ($method === 'PATCH') {
         $item = $pending[$targetIndex];
         $applyUpdates($item, $body);
         $item['approvedAt'] = gmdate('c');
+        if (extract_streamable_code((string)($item['linkUrl'] ?? '')) !== null) {
+            $item['originalLinkUrl'] = $item['linkUrl'];
+            $item['mirrorStatus'] = 'pending';
+        }
 
         $gallery = videos_read_store('gallery.json');
         array_unshift($gallery, $item);
@@ -181,32 +192,79 @@ if ($method === 'PATCH') {
         array_splice($pending, $targetIndex, 1);
         videos_write_store('pending.json', $pending);
 
+        if (($item['mirrorStatus'] ?? '') === 'pending') {
+            notify_mirror_worker($config, $item);
+        }
+
         json_response(['item' => $item]);
     }
 
     if ($action === 'update') {
-        // Metadata edit — approved gallery first, then pending (#36:
-        // "update edits approved/pending metadata").
-        foreach (['gallery.json', 'pending.json'] as $storeName) {
-            $items = videos_read_store($storeName);
-            $updatedItem = null;
-            foreach ($items as &$item) {
-                if (!is_array($item) || ($item['id'] ?? '') !== $id) {
-                    continue;
-                }
+        // Metadata edit — atomic gallery mutation first, then pending (#36).
+        $updatedGalleryItem = videos_mutate_gallery_item(
+            $id,
+            static function (array $item) use ($applyUpdates, $body): array {
                 $applyUpdates($item, $body);
-                $updatedItem = $item;
-                break;
+                return $item;
             }
-            unset($item);
+        );
+        if ($updatedGalleryItem !== null) {
+            json_response(['item' => $updatedGalleryItem]);
+        }
 
-            if ($updatedItem !== null) {
-                videos_write_store($storeName, $items);
-                json_response(['item' => $updatedItem]);
+        $items = videos_read_store('pending.json');
+        $updatedItem = null;
+        foreach ($items as &$item) {
+            if (!is_array($item) || ($item['id'] ?? '') !== $id) {
+                continue;
             }
+            $applyUpdates($item, $body);
+            $updatedItem = $item;
+            break;
+        }
+        unset($item);
+
+        if ($updatedItem !== null) {
+            videos_write_store('pending.json', $items);
+            json_response(['item' => $updatedItem]);
         }
 
         json_response(['error' => 'Güncellenecek video bulunamadı.'], 404);
+    }
+
+    if ($action === 'retry_mirror') {
+        $errorMsg = null;
+        $errorCode = 404;
+        $updatedItem = videos_mutate_gallery_item(
+            $id,
+            static function (array $item) use (&$errorMsg, &$errorCode): ?array {
+                if (($item['mirrorStatus'] ?? '') === 'completed' && !empty($item['youtubeVideoId'])) {
+                    $errorMsg = 'Bu video zaten YouTube\'a aktarılmış.';
+                    $errorCode = 409;
+                    return null;
+                }
+                $sourceUrl = (string)($item['originalLinkUrl'] ?? $item['linkUrl'] ?? '');
+                if (extract_streamable_code($sourceUrl) === null) {
+                    $errorMsg = 'Yalnızca Streamable videoları YouTube\'a aktarılabilir.';
+                    $errorCode = 400;
+                    return null;
+                }
+                $item['originalLinkUrl'] = $sourceUrl;
+                $item['mirrorStatus'] = 'pending';
+                unset($item['mirrorError'], $item['mirrorPermanent'], $item['mirrorStartedAt']);
+                return $item;
+            }
+        );
+
+        if ($errorMsg !== null) {
+            json_response(['error' => $errorMsg], $errorCode);
+        }
+        if ($updatedItem === null) {
+            json_response(['error' => 'Video bulunamadı.'], 404);
+        }
+
+        notify_mirror_worker($config, $updatedItem);
+        json_response(['item' => $updatedItem]);
     }
 
     json_response(['error' => 'Bilinmeyen işlem türü.'], 400);

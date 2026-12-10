@@ -2,10 +2,12 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   detectVideoSource,
   filterVideoItems,
+  isStreamableUrl,
   listVideos,
   getPendingVideos,
   submitVideoLink,
   approveVideo,
+  retryVideoMirror,
   updateVideo,
   deleteVideo,
   VIDEO_LINK_ERROR,
@@ -233,6 +235,7 @@ describe('videos.php wire contract (#37)', () => {
 
     await approveVideo('vd-1', { title: 'Yeni' });
     await updateVideo('vd-1', { uploader: 'X' });
+    await retryVideoMirror('vd-1');
     await deleteVideo('vd-2', 'pending');
 
     const [approveUrl, approveInit] = fetchMock.mock.calls[0];
@@ -250,8 +253,22 @@ describe('videos.php wire contract (#37)', () => {
       uploader: 'X',
     });
 
-    const [deleteUrl, deleteInit] = fetchMock.mock.calls[2];
+    const [retryUrl, retryInit] = fetchMock.mock.calls[2];
+    expect(retryUrl).toBe('/api/videos.php');
+    expect(JSON.parse(String(retryInit?.body))).toEqual({
+      id: 'vd-1',
+      action: 'retry_mirror',
+    });
+
+    const [deleteUrl, deleteInit] = fetchMock.mock.calls[3];
     expect(deleteUrl).toBe('/api/videos.php?id=vd-2&scope=pending');
     expect(deleteInit?.method).toBe('DELETE');
+  });
+
+  it('recognizes streamable watch and embed URLs only', () => {
+    expect(isStreamableUrl('https://streamable.com/xajhi6')).toBe(true);
+    expect(isStreamableUrl('https://www.streamable.com/e/xajhi6')).toBe(true);
+    expect(isStreamableUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ')).toBe(false);
+    expect(isStreamableUrl('not-a-url')).toBe(false);
   });
 });

@@ -9,6 +9,7 @@ import {
   MEDYA_ADMIN_TYPE_ORDER,
   MEDYA_QUEUE_SERVICES,
   PendingVideoCard,
+  PublishedVideoCard,
 } from './AdminPage';
 import type { StreamItem } from '../config/siteConfig';
 import type { FanartItem } from '../types/fanart';
@@ -29,6 +30,7 @@ import {
   approveVideo,
   deleteVideo,
   getPendingVideos,
+  retryVideoMirror,
   updateVideo,
 } from '../services/videoService';
 
@@ -239,6 +241,7 @@ describe('MEDYA_QUEUE_SERVICES — per-type endpoint wiring (#38)', () => {
     expect(MEDYA_QUEUE_SERVICES.videos.approve).toBe(approveVideo);
     expect(MEDYA_QUEUE_SERVICES.videos.update).toBe(updateVideo);
     expect(MEDYA_QUEUE_SERVICES.videos.remove).toBe(deleteVideo);
+    expect(MEDYA_QUEUE_SERVICES.videos.retryMirror).toBe(retryVideoMirror);
   });
 });
 
@@ -293,5 +296,92 @@ describe('PendingVideoCard (#38, revision 1)', () => {
     expect(idle).not.toContain('disabled=""');
     const busy = buttonTag(renderCard({ busyId: 'vd-1' }), '>Onayla<');
     expect(busy).toContain('disabled=""');
+  });
+});
+
+describe('PublishedVideoCard mirror badges & retry gating', () => {
+  const baseStreamable: VideoItem = {
+    id: 'vd-s1',
+    title: 'Streamable Klip',
+    uploader: 'HKD',
+    village: 'konoha',
+    linkUrl: 'https://streamable.com/xajhi6',
+    sourceType: 'embed',
+    embedUrl: 'https://streamable.com/e/xajhi6',
+    createdAt: '2026-12-01T12:00:00.000Z',
+    uploadedBy: 'admin',
+  };
+
+  it('shows Streamable badge and retry button for unmirrored Streamable items', () => {
+    const html = renderToStaticMarkup(
+      <PublishedVideoCard
+        item={baseStreamable}
+        busyId={null}
+        onEdit={noop}
+        onDelete={noop}
+        onRetryMirror={noop}
+      />
+    );
+    expect(html).toContain('>Streamable<');
+    expect(html).toContain('YouTube aktarımını başlat');
+  });
+
+  it('shows Aktarım Hatası badge with error tooltip and retry button on failed mirror', () => {
+    const html = renderToStaticMarkup(
+      <PublishedVideoCard
+        item={{
+          ...baseStreamable,
+          originalLinkUrl: 'https://streamable.com/xajhi6',
+          mirrorStatus: 'failed',
+          mirrorError: 'Geçici ağ hatası',
+        }}
+        busyId={null}
+        onEdit={noop}
+        onDelete={noop}
+        onRetryMirror={noop}
+      />
+    );
+    expect(html).toContain('>Aktarım Hatası<');
+    expect(html).toContain('title="Geçici ağ hatası"');
+    expect(html).toContain('YouTube aktarımını başlat');
+  });
+
+  it("shows YouTube'da badge and hides retry button once mirrored", () => {
+    const html = renderToStaticMarkup(
+      <PublishedVideoCard
+        item={{
+          ...baseStreamable,
+          originalLinkUrl: 'https://streamable.com/xajhi6',
+          linkUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+          embedUrl: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+          mirrorStatus: 'completed',
+          youtubeVideoId: 'dQw4w9WgXcQ',
+        }}
+        busyId={null}
+        onEdit={noop}
+        onDelete={noop}
+        onRetryMirror={noop}
+      />
+    );
+    expect(html).toContain("YouTube&#x27;da");
+    expect(html).not.toContain('YouTube aktarımını başlat');
+  });
+
+  it('shows no mirror badge or retry button for native non-Streamable videos', () => {
+    const html = renderToStaticMarkup(
+      <PublishedVideoCard
+        item={{
+          ...baseStreamable,
+          linkUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+          embedUrl: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+        }}
+        busyId={null}
+        onEdit={noop}
+        onDelete={noop}
+        onRetryMirror={noop}
+      />
+    );
+    expect(html).not.toContain('YouTube aktarımını başlat');
+    expect(html).not.toContain('>Streamable<');
   });
 });

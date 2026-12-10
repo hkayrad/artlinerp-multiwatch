@@ -315,6 +315,7 @@ Optional:
     "fanart.php",
     "screenshots.php",
     "videos.php",
+    "video-mirror.php",
     "media-move.php",
   ];
   const missingApiFiles = requiredApiFiles.filter(
