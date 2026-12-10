@@ -18,18 +18,20 @@
   - "Tümünü Sustur" ve "Sesleri Aç" kısayolları.
 - **Çoklu Canlı Sohbet Çekmecesi**: Twitch ve Kick sohbetleri arasında sekmelerle geçiş yapılabilen gizlenebilir yan panel.
 - **Discord Bağlantı Paylaşımı**: Mevcut açık yayınları URL'e kaydeder (`?streams=t:kanal1,k:kanal2`). "Discord için Kopyala" butonuyla anında sohbete yapıştırılabilir.
+- **Medya Galerileri (`/medya`)**: Eserler (fanart) ve Ekran Görüntüleri galerileri — onay kuyruğu, köy filtresi ve arama ile; Videolar sekmesi ise platform bağlantıları (YouTube/Streamable/Vimeo) veya doğrudan video URL'leri üzerinden link tabanlı çalışır. Yönetici panelinde tek 'Medya' sekmesi üç kuyruğu da yönetir.
 - **Saf Türkçe Arayüz**: Türkçe terminolojiye ve Naruto RP konseptine uygun tasarım.
 
 ---
 
 ## ⚙️ Derlemeden Yayıncı Ekleme ve Ayarlar
 
-### 1. Yönetici Paneli (`/admin`) ile Yayıncı, Kanal Önerisi ve Fanart Yönetimi (Önerilen)
-Uygulama yayındayken projeyi yeniden derlemeden doğrudan `/admin` sayfası üzerinden yeni yayıncı ekleyebilir, ziyaretçi kanal önerilerini onaylayabilir ve fanart moderasyonunu yönetebilirsiniz:
+### 1. Yönetici Paneli (`/admin`) ile Yayıncı, Kanal Önerisi ve Medya Yönetimi (Önerilen)
+Uygulama yayındayken projeyi yeniden derlemeden doğrudan `/admin` sayfası üzerinden yeni yayıncı ekleyebilir, ziyaretçi kanal önerilerini onaylayabilir ve medya moderasyonunu yönetebilirsiniz:
 1. `/admin` adresine gidin ve `api/config.php` içinde tanımlı yönetici hesabıyla giriş yapın.
 2. **Yayıncı Kadrosu** sekmesinden karakter adı, Kick/Twitch kullanıcı adı (veya kanal linki), köy ve rol bilgisiyle yayıncı ekleyin.
 3. **Kanal Önerileri** sekmesinden ziyaretçilerin "Kanal Öner" formu ile gönderdiği önerileri düzenleyip tek tıkla kadroya ekleyin veya reddedin.
-4. Değişiklikler sunucuda web kökü dışındaki `artline_data/fanart-data/streamers.json` ve `artline_data/fanart-data/channel_suggestions.json` dosyalarına kaydedilir ve anında geçerli olur.
+4. **Medya Yönetimi** sekmesinde Eserler / Ekran Görüntüleri / Videolar kuyruklarını tek tip filtresiyle onaylayabilir, reddedebilir veya düzenleyebilirsiniz.
+5. Değişiklikler sunucuda web kökü dışındaki `artline_data/fanart-data/streamers.json` ve `artline_data/fanart-data/channel_suggestions.json` dosyalarına kaydedilir ve anında geçerli olur.
 
 ### 2. Manuel `artline_data/fanart-data/streamers.json` Düzenleme ve Statik Yedek
 cPanel Dosya Yöneticisi üzerinden doğrudan `artline_data/fanart-data/streamers.json` (veya yoksa `artline_data/streamers.json`) dosyasını düzenleyerek de derleme yapmadan yayıncı listesini güncelleyebilirsiniz (`npm run deploy` güncellemeleri bu dosyaları korur). PHP API (`api/streamers.php`) çalışmayan yerel/statik ortamlarda ise `public/streamers.json` yedek olarak kullanılır.
@@ -125,20 +127,22 @@ Oluşan `dist/` klasörünü cPanel (`public_html/`) veya sunucunuza yükleyebil
 
 ---
 
-## 🎨 Fanart Galerisi ve cPanel PHP Kurulumu
+## 🎨 Medya Galerileri ve cPanel PHP Kurulumu
 
-Uygulama `/fanart` galerisi, onay kuyruklu ziyaretçi gönderimleri ve `/admin` yönetici yüklemeleri için `public/api/` altında sıfır bağımlılıklı **PHP 8+** uç noktaları içerir.
+Uygulama `/medya` sayfası (sekmeler: **Eserler**, **Ekran Görüntüleri**, **Videolar**), onay kuyruklu ziyaretçi gönderimleri ve `/admin` yönetici yüklemeleri için `public/api/` altında sıfır bağımlılıklı **PHP 8+** uç noktaları içerir (`api/fanart.php`, `api/screenshots.php`, `api/videos.php`, `api/media-move.php`). Eski `/fanart` adresi `/medya`ya 301 ile yönlendirilir.
+
+**Video gönderimleri bağlantı üzerinedir** (dosya yükleme yoktur): ziyaretçiler bir yayın platformu bağlantısı (YouTube, Streamable, Vimeo — gömülü oynatıcıda açılır) veya doğrudan `.mp4/.webm/.ogg` video URL'i (tarayıcı oynatıcısında açılır) gönderir. Sunucu yalnızca bu bağlantıyı ve meta verileri (başlık, yükleyici, köy, açıklama) saklar; video dosyası sunucuya hiç yüklenmez, bu yüzden cPanel yükleme sınırı endişesi yoktur.
 
 ### 1. cPanel (`naruto.hkayrad.tr/`) Üzerinde Kurulum ve Dağıtım
-1. `npm run build` çalıştırıp `dist/` içeriğini sunucuya yükleyin **veya** `.env.example` şablonunu `.env.local` olarak kopyalayıp `CPANEL_HOST`, `CPANEL_USER`, `CPANEL_API_TOKEN` ve `CPANEL_REMOTE_DIR` (`naruto.hkayrad.tr`) bilgilerini doldurduktan sonra doğrudan `npm run deploy` (`npm run deploy:dry` ile önizleme) çalıştırın. (`deploy` betiği sunucudaki `api/config.php` dosyasını ve legacy `uploads/`, `fanart-data/`, `streamers.json` dosyalarını korur; canlı `artline_data/fanart-data/streamers.json` zaten web kökü dışında saklanır.)
+1. `npm run build` çalıştırıp `dist/` içeriğini sunucuya yükleyin **veya** `.env.example` şablonunu `.env.local` olarak kopyalayıp `CPANEL_HOST`, `CPANEL_USER`, `CPANEL_API_TOKEN` ve `CPANEL_REMOTE_DIR` (`naruto.hkayrad.tr`) bilgilerini doldurduktan sonra doğrudan `npm run deploy` (`npm run deploy:dry` ile önizleme) çalıştırın. (`deploy` betiği sunucudaki `api/config.php` dosyasını ve `uploads/`, `fanart-data/`, `screenshots-data/`, `videos-data/`, `streamers.json` girdilerini korur; canlı `artline_data/fanart-data/streamers.json` zaten web kökü dışında saklanır.)
 2. İlk kurulumda `api/config.example.php` dosyasını sunucuda `api/config.php` olarak kopyalayın.
 3. Yönetici şifresi özeti (`admin_password_hash`) ve oturum anahtarı (`session_secret`) oluşturup `config.php` içine yazın:
    ```bash
    php -r "echo password_hash('guclu-sifreniz', PASSWORD_DEFAULT) . PHP_EOL;"
    php -r "echo bin2hex(random_bytes(32)) . PHP_EOL;"
    ```
-4. Web kökünün bir üst dizininde (ör. `/home/<kullanici>/artline_data/` altında; istenirse `api/config.php` üzerinden özelleştirilebilir) `artline_data/uploads/fanart/`, `artline_data/uploads/fanart/thumbs/`, `artline_data/uploads/fanart/pending/` ve `artline_data/fanart-data/` klasörlerinin PHP tarafından yazılabilir (`0755`) olduğundan emin olun.
-5. **İsteğe bağlı manuel yükleme**: cPanel Dosya Yöneticisi veya FTP ile doğrudan `artline_data/uploads/fanart/` klasörüne görsel attığınızda da galeri otomatik olarak yeni görselleri algılar ve `/api/fanart.php?image=...` üzerinden servis eder.
+4. Web kökünün bir üst dizininde (ör. `/home/<kullanici>/artline_data/` altında; istenirse `api/config.php` üzerinden özelleştirilebilir) `artline_data/uploads/fanart/`, `artline_data/uploads/fanart/thumbs/`, `artline_data/uploads/fanart/pending/`, `artline_data/uploads/screenshots/` (alt klasörleri: `thumbs/`, `pending/`, `pending/thumbs/`), `artline_data/fanart-data/` ve `artline_data/screenshots-data/` klasörlerinin PHP tarafından yazılabilir (`0755`) olduğundan emin olun. `videos-data/` yalnızca JSON meta veri tutar, dosya klasörü gerektirmez.
+5. **İsteğe bağlı manuel yükleme**: cPanel Dosya Yöneticisi veya FTP ile doğrudan `artline_data/uploads/fanart/` (veya `artline_data/uploads/screenshots/`) klasörüne görsel attığınızda da galeri otomatik olarak yeni görselleri algılar ve ilgili `api/*.php?image=...` uç noktası üzerinden servis eder.
 
 ### 2. Yerel Makinede Docker (`php:8.2-apache`) ile Test Etme
 cPanel ile aynı Apache `.htaccess` + PHP 8 ortamını yerel olarak test etmek için Docker servisini başlatın ve aşağıdaki komutu çalıştırın:
@@ -152,4 +156,4 @@ cp public/api/config.example.php dist/api/config.php
 # 3) Docker Apache + PHP 8.2 sunucusunu başlatın (http://localhost:8080)
 npm run preview:apache
 ```
-Tarayıcıdan `http://localhost:8080/fanart` ve `http://localhost:8080/admin` adreslerini test edebilirsiniz.
+Tarayıcıdan `http://localhost:8080/medya` ve `http://localhost:8080/admin` adreslerini test edebilirsiniz.

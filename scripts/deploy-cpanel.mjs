@@ -9,6 +9,10 @@ const PRESERVED_TOP_ENTRIES = new Set([
   "error_log",
   "uploads",
   "fanart-data",
+  // Metadata-only JSON stores beside fanart-data (#33, #36): losing these
+  // on deploy would wipe the approved screenshots + video galleries.
+  "screenshots-data",
+  "videos-data",
   "streamers.json",
 ]);
 const PRESERVED_WELL_KNOWN = new Set(["acme-challenge", "pki-validation"]);
@@ -304,13 +308,24 @@ Optional:
   }
 
   const distDir = path.resolve(process.cwd(), "dist");
-  if (
-    !fs.existsSync(path.join(distDir, "index.html")) ||
+  // dist/api is maintained manually (vite build does not copy public/api),
+  // so every endpoint the site needs must be checked here — a missing one
+  // fails the deploy instead of 404ing in production (#39).
+  const requiredApiFiles = [
+    "fanart.php",
+    "screenshots.php",
+    "videos.php",
+    "media-move.php",
+  ];
+  const missingApiFiles = requiredApiFiles.filter(
+    (file) => !fs.existsSync(path.join(distDir, "api", file)),
+  );
+  if (!fs.existsSync(path.join(distDir, "index.html")) ||
     !fs.existsSync(path.join(distDir, ".htaccess")) ||
-    !fs.existsSync(path.join(distDir, "api", "fanart.php"))
+    missingApiFiles.length > 0
   ) {
     console.error(
-      "dist/index.html, dist/.htaccess, or dist/api/fanart.php is missing. Run `npm run build` before deploying.",
+      `dist/index.html, dist/.htaccess, or dist/api/${missingApiFiles.join(", ") || "fanart.php"} is missing. Run \`npm run build\` and sync public/api into dist/api before deploying.`,
     );
     process.exit(1);
   }
@@ -333,6 +348,17 @@ Optional:
     console.log(
       `Preserved entries found (${plan.preservedPaths.length}): ${plan.preservedPaths.join(", ") || "(none present)"}`,
     );
+    // Configured-but-absent preservation entries (#39): the new stores do not
+    // exist on the remote yet, so the found-list cannot show them — report
+    // the configured names the deploy will protect once they appear.
+    const absentPreserved = [...PRESERVED_TOP_ENTRIES, ...PRESERVED_API_FILES].filter(
+      (name) => !plan.preservedPaths.some((p) => p.endsWith(`/${name}`)),
+    );
+    if (absentPreserved.length > 0) {
+      console.log(
+        `Preserved entries not on remote yet (protected once created): ${absentPreserved.join(", ")}`,
+      );
+    }
     return;
   }
 
