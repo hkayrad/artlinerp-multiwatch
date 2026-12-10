@@ -1,9 +1,36 @@
 import { describe, it, expect } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ComponentProps } from 'react';
-import { AdminPage, FanartEditModal } from './AdminPage';
+import {
+  AdminPage,
+  AdminTabBar,
+  FanartEditModal,
+  MEDYA_ADMIN_TYPES,
+  MEDYA_ADMIN_TYPE_ORDER,
+  MEDYA_QUEUE_SERVICES,
+  PendingVideoCard,
+} from './AdminPage';
 import type { StreamItem } from '../config/siteConfig';
 import type { FanartItem } from '../types/fanart';
+import type { VideoItem } from '../types/media';
+import {
+  approveSubmission,
+  deleteFanart,
+  fetchPendingSubmissions,
+  updateFanart,
+} from '../services/fanartService';
+import {
+  approveScreenshotSubmission,
+  deleteScreenshot,
+  fetchPendingScreenshots,
+  updateScreenshot,
+} from '../services/screenshotService';
+import {
+  approveVideo,
+  deleteVideo,
+  getPendingVideos,
+  updateVideo,
+} from '../services/videoService';
 
 /**
  * Characterization of the admin consistency pass (spec: docs/ui-redesign.md
@@ -19,8 +46,9 @@ import type { FanartItem } from '../types/fanart';
  * the unchanged props contract, and (b) the extracted FanartEditModal seam
  * (the parent gates the dialog on internal state, unreachable in SSR) — the
  * Modal delegation contract and the preserved edit form. The tab pills and
- * count badges stay byte-identical (ticket keep-list), so they carry no
- * pins here; the manual §9 checklist covers them.
+ * count badges were byte-identical under the original ticket (#15), so they
+ * carried no pins there; #38 replaces the 'Fanart' tab with 'Medya', so the
+ * tab bar is now an exported seam (AdminTabBar) and carries pins below.
  */
 
 type AdminPageProps = ComponentProps<typeof AdminPage>;
@@ -131,5 +159,139 @@ describe('FanartEditModal on the shared Modal primitive', () => {
     expect(cancel).toContain('py-2');
     expect(cancel).toContain('bg-page hover:bg-raised border border-line');
     expect(cancel).toContain('h-9');
+  });
+});
+
+describe('AdminTabBar — the Medya tab (#38)', () => {
+  const baseProps: ComponentProps<typeof AdminTabBar> = {
+    activeTab: 'medya',
+    onSelectTab: noop,
+    rosterCount: 1,
+    suggestionsCount: 2,
+    medyaPendingCount: 3,
+  };
+
+  it('replaces the Fanart tab with Medya and keeps the other two', () => {
+    // §6: the 'Fanart' tab becomes one 'Medya' tab; Yayıncı Kadrosu and
+    // Kanal Önerileri are untouched. The old label must be gone, not just
+    // joined by the new one.
+    const html = renderToStaticMarkup(<AdminTabBar {...baseProps} />);
+    expect(html).toContain('Yayıncı Kadrosu');
+    expect(html).toContain('Kanal Önerileri');
+    expect(html).toContain('Medya Yönetimi');
+    expect(html).not.toContain('Fanart Yönetimi');
+  });
+
+  it('badges the Medya tab with the summed pending count, hidden at zero', () => {
+    const html = renderToStaticMarkup(<AdminTabBar {...baseProps} />);
+    // The badge is the sum across the three queues; zero hides it (same
+    // convention as the suggestions badge).
+    expect(buttonTag(html, 'Medya Yönetimi')).toContain('>3<');
+    const empty = renderToStaticMarkup(
+      <AdminTabBar {...baseProps} medyaPendingCount={0} suggestionsCount={0} />
+    );
+    expect(buttonTag(empty, 'Medya Yönetimi')).not.toContain('bg-black/25');
+    expect(buttonTag(empty, 'Kanal Önerileri')).not.toContain('bg-black/25');
+  });
+});
+
+describe('Medya type config (#38)', () => {
+  it('orders the type filter Eserler | Ekran Görüntüleri | Videolar', () => {
+    // D1's public tab order doubles as the admin queue order.
+    expect(MEDYA_ADMIN_TYPE_ORDER).toEqual(['fanart', 'screenshots', 'videos']);
+  });
+
+  it('labels the queues with the D1 tab names', () => {
+    expect(MEDYA_ADMIN_TYPES.fanart.label).toBe('Eserler');
+    expect(MEDYA_ADMIN_TYPES.screenshots.label).toBe('Ekran Görüntüleri');
+    expect(MEDYA_ADMIN_TYPES.videos.label).toBe('Videolar');
+  });
+
+  it('marks the video queue as link-only in its hint', () => {
+    // Revision 1: approving a video never moves a file — the pending hint
+    // must say so, or admins expect an upload folder that does not exist.
+    expect(MEDYA_ADMIN_TYPES.videos.pendingHint).toContain('bağlantı');
+    expect(MEDYA_ADMIN_TYPES.videos.pendingHint).not.toContain('klasörüne taşınır');
+  });
+});
+
+describe('MEDYA_QUEUE_SERVICES — per-type endpoint wiring (#38)', () => {
+  // WHY identity pins: the Medya tab dispatches approve/reject/edit through
+  // this table by type. A misbinding (e.g., screenshots → fanart) moderates
+  // the wrong domain while the UI still looks right — a silent failure, so
+  // each binding is pinned as a function identity rather than a string.
+  it('binds Eserler to the fanart.php contract', () => {
+    expect(MEDYA_QUEUE_SERVICES.fanart.fetchPending).toBe(fetchPendingSubmissions);
+    expect(MEDYA_QUEUE_SERVICES.fanart.approve).toBe(approveSubmission);
+    expect(MEDYA_QUEUE_SERVICES.fanart.update).toBe(updateFanart);
+    expect(MEDYA_QUEUE_SERVICES.fanart.remove).toBe(deleteFanart);
+  });
+
+  it('binds Ekran Görüntüleri to the screenshots.php mirror', () => {
+    expect(MEDYA_QUEUE_SERVICES.screenshots.fetchPending).toBe(fetchPendingScreenshots);
+    expect(MEDYA_QUEUE_SERVICES.screenshots.approve).toBe(approveScreenshotSubmission);
+    expect(MEDYA_QUEUE_SERVICES.screenshots.update).toBe(updateScreenshot);
+    expect(MEDYA_QUEUE_SERVICES.screenshots.remove).toBe(deleteScreenshot);
+  });
+
+  it('binds Videolar to the videos.php contract', () => {
+    expect(MEDYA_QUEUE_SERVICES.videos.fetchPending).toBe(getPendingVideos);
+    expect(MEDYA_QUEUE_SERVICES.videos.approve).toBe(approveVideo);
+    expect(MEDYA_QUEUE_SERVICES.videos.update).toBe(updateVideo);
+    expect(MEDYA_QUEUE_SERVICES.videos.remove).toBe(deleteVideo);
+  });
+});
+
+describe('PendingVideoCard (#38, revision 1)', () => {
+  const videoItem: VideoItem = {
+    id: 'vd-1',
+    title: 'Konoha Fragmanı',
+    uploader: 'HKD',
+    village: 'konoha',
+    description: 'Test videosu',
+    linkUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    sourceType: 'embed',
+    createdAt: '2026-12-01T12:00:00.000Z',
+    uploadedBy: 'visitor',
+  };
+
+  function renderCard(overrides: { busyId?: string | null } = {}) {
+    return renderToStaticMarkup(
+      <PendingVideoCard
+        item={videoItem}
+        busyId={overrides.busyId ?? null}
+        onApprove={noop}
+        onReject={noop}
+      />
+    );
+  }
+
+  it('previews the stored link in a new tab — no server-side playback', () => {
+    // Revision 1: all videos are links; there is no ?pending_video=
+    // endpoint, so the pending preview opens the stored linkUrl directly.
+    const html = renderCard();
+    const anchor = html.match(/<a\b[^>]*>/)?.[0] ?? '';
+    expect(anchor).toContain(`href="${videoItem.linkUrl}"`);
+    expect(anchor).toContain('target="_blank"');
+    expect(anchor).toContain('rel="noopener noreferrer"');
+  });
+
+  it('carries the D8 field set: title, Yükleyici, Köy — not Çizer', () => {
+    const html = renderCard();
+    expect(html).toContain('aria-label="Video başlığı"');
+    expect(html).toContain('aria-label="Yükleyici"');
+    expect(html).toContain('aria-label="Köy"');
+    // The video domain renamed artist→uploader (D8); the card must not
+    // reintroduce the fanart vocabulary.
+    expect(html).not.toContain('Çizer');
+  });
+
+  it('gates Onayla on the busy flag', () => {
+    const idle = buttonTag(renderCard(), '>Onayla<');
+    // React SSR renders disabled as disabled="" — pin the attribute, not
+    // the substring (the class list contains "disabled:opacity-40").
+    expect(idle).not.toContain('disabled=""');
+    const busy = buttonTag(renderCard({ busyId: 'vd-1' }), '>Onayla<');
+    expect(busy).toContain('disabled=""');
   });
 });

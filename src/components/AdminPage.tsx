@@ -3,9 +3,11 @@ import {
   ArrowLeft,
   Check,
   Clock,
+  ExternalLink,
   Image as ImageIcon,
   LogOut,
   Pencil,
+  Play,
   RefreshCw,
   Shield,
   Sparkles,
@@ -15,7 +17,14 @@ import {
 } from 'lucide-react';
 import { Platform, StreamItem } from '../config/siteConfig';
 import { AppRoute } from '../hooks/useAppRoute';
-import { AdminSession, FanartItem, FanartUploadResult, FanartVillage } from '../types/fanart';
+import {
+  AdminSession,
+  FanartItem,
+  FanartMetadataUpdate,
+  FanartUploadResult,
+  FanartVillage,
+} from '../types/fanart';
+import { VideoItem, VideoMetadataUpdate, VideoUploadResult } from '../types/media';
 import {
   approveSubmission,
   deleteFanart,
@@ -25,6 +34,20 @@ import {
   logoutAdmin,
   updateFanart,
 } from '../services/fanartService';
+import {
+  approveScreenshotSubmission,
+  deleteScreenshot,
+  fetchPendingScreenshots,
+  fetchScreenshotGallery,
+  updateScreenshot,
+} from '../services/screenshotService';
+import {
+  approveVideo,
+  deleteVideo,
+  getPendingVideos,
+  listVideos,
+  updateVideo,
+} from '../services/videoService';
 import { StreamerVillage } from '../services/streamerService';
 import { OptimizedImage } from './OptimizedImage';
 import {
@@ -37,6 +60,7 @@ import { FANART_VILLAGES, formatFanartDate } from '../utils/fanartMeta';
 import { VILLAGE_META } from '../utils/villageMeta';
 import { AdminAuthForm } from './AdminAuthModal';
 import { FanartUploadModal } from './FanartUploadModal';
+import { VideoUploadModal } from './VideoUploadModal';
 import { StreamerAdminPanel } from './StreamerAdminPanel';
 import { ToastMessage } from './Toast';
 import { VillageEmblem } from './VillageEmblems';
@@ -51,7 +75,181 @@ interface AdminPageProps {
   onNotify: (toast: ToastMessage) => void;
 }
 
-type AdminTab = 'streamers' | 'suggestions' | 'fanart';
+type AdminTab = 'streamers' | 'suggestions' | 'medya';
+
+/**
+ * The Medya tab's three queues (#38, D10): Eserler rides fanart.php,
+ * Ekran Görüntüleri screenshots.php, Videolar videos.php — one type filter,
+ * three pending stores. The fanart queue keeps its verbatim vocabulary
+ * (§12); the other two mirror the sentence structure.
+ */
+export type AdminMediaType = 'fanart' | 'screenshots' | 'videos';
+
+interface MedyaAdminTypeMeta {
+  id: AdminMediaType;
+  /** Type-filter pill + section vocabulary (tab names from D1). */
+  label: string;
+  /** Pending queue section heading (count appended by the body). */
+  pendingTitle: string;
+  /** Pending queue hint line under the heading. */
+  pendingHint: string;
+  /** Pending queue empty state. */
+  pendingEmpty: string;
+  /** Published management section heading. */
+  publishedTitle: string;
+  /** Published section empty state. */
+  publishedEmpty: string;
+  /** Toast when a pending submission is rejected (deleted). */
+  rejectedToast: string;
+  /** Direct-upload button label for this type. */
+  uploadLabel: string;
+}
+
+export const MEDYA_ADMIN_TYPES: Record<AdminMediaType, MedyaAdminTypeMeta> = {
+  fanart: {
+    id: 'fanart',
+    label: 'Eserler',
+    pendingTitle: 'Onay Bekleyen Fanartlar',
+    pendingHint: 'Onaylanan görseller artline_data/uploads/fanart/ klasörüne taşınır.',
+    pendingEmpty: 'Şu anda onay bekleyen fanart bulunmuyor.',
+    publishedTitle: 'Yayındaki Fanartlar',
+    publishedEmpty: 'Henüz yayınlanmış fanart yok.',
+    rejectedToast: 'Fanart gönderimi reddedildi ve silindi.',
+    uploadLabel: 'Doğrudan Fanart Yükle',
+  },
+  screenshots: {
+    id: 'screenshots',
+    label: 'Ekran Görüntüleri',
+    pendingTitle: 'Onay Bekleyen Ekran Görüntüleri',
+    pendingHint: 'Onaylanan görseller artline_data/uploads/screenshots/ klasörüne taşınır.',
+    pendingEmpty: 'Şu anda onay bekleyen ekran görüntüsü bulunmuyor.',
+    publishedTitle: 'Yayındaki Ekran Görüntüleri',
+    publishedEmpty: 'Henüz yayınlanmış ekran görüntüsü yok.',
+    rejectedToast: 'Ekran görüntüsü gönderimi reddedildi ve silindi.',
+    uploadLabel: 'Doğrudan Ekran Görüntüsü Yükle',
+  },
+  videos: {
+    id: 'videos',
+    label: 'Videolar',
+    pendingTitle: 'Onay Bekleyen Videolar',
+    // Revision 1: videos are links — approving never moves a file.
+    pendingHint: 'Videolar bağlantı olarak onaylanır; dosya sunucuya yüklenmez.',
+    pendingEmpty: 'Şu anda onay bekleyen video bulunmuyor.',
+    publishedTitle: 'Yayındaki Videolar',
+    publishedEmpty: 'Henüz yayınlanmış video yok.',
+    rejectedToast: 'Video gönderimi reddedildi ve silindi.',
+    uploadLabel: 'Doğrudan Video Yükle',
+  },
+};
+
+/** Type-filter order — the D1 tab order (Eserler | Ekran Görüntüleri | Videolar). */
+export const MEDYA_ADMIN_TYPE_ORDER: AdminMediaType[] = ['fanart', 'screenshots', 'videos'];
+
+/**
+ * Per-queue service bindings (#38): one table, three domains — the pending
+ * fetch, approve, update and remove calls the Medya tab dispatches through.
+ * Exported so the endpoint wiring per type is pinnable without a DOM (the
+ * tab surface itself is effect-gated). The edit save rides the table too:
+ * the image edit modal is shared by the two image types, so the domain must
+ * come from the type captured when the modal opened.
+ */
+export const MEDYA_QUEUE_SERVICES = {
+  fanart: {
+    fetchPending: fetchPendingSubmissions,
+    approve: approveSubmission,
+    update: updateFanart,
+    remove: deleteFanart,
+  },
+  screenshots: {
+    fetchPending: fetchPendingScreenshots,
+    approve: approveScreenshotSubmission,
+    update: updateScreenshot,
+    remove: deleteScreenshot,
+  },
+  videos: {
+    fetchPending: getPendingVideos,
+    approve: approveVideo,
+    update: updateVideo,
+    remove: deleteVideo,
+  },
+} as const;
+
+interface AdminTabBarProps {
+  activeTab: AdminTab;
+  onSelectTab: (tab: AdminTab) => void;
+  rosterCount: number;
+  suggestionsCount: number;
+  /** Total pending across the three Medya queues (badge hides at zero). */
+  medyaPendingCount: number;
+}
+
+/**
+ * The admin tab switcher (#38): extracted from AdminPage so the tab list is
+ * SSR-pinnable — the page's authenticated surface is effect-gated, and this
+ * ticket replaces the 'Fanart' tab with 'Medya', which is exactly the
+ * change the tests must see.
+ */
+export const AdminTabBar: React.FC<AdminTabBarProps> = ({
+  activeTab,
+  onSelectTab,
+  rosterCount,
+  suggestionsCount,
+  medyaPendingCount,
+}) => (
+  <div className="flex flex-wrap items-center gap-1.5 bg-surface p-1 rounded-xl border border-line/80">
+    <button
+      type="button"
+      onClick={() => onSelectTab('streamers')}
+      className={`h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+        activeTab === 'streamers'
+          ? 'bg-orange-600 text-white'
+          : 'text-slate-300 hover:text-white hover:bg-raised'
+      }`}
+    >
+      <Users className="w-3.5 h-3.5" />
+      <span>Yayıncı Kadrosu</span>
+      <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-black/25">
+        {rosterCount}
+      </span>
+    </button>
+
+    <button
+      type="button"
+      onClick={() => onSelectTab('suggestions')}
+      className={`h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+        activeTab === 'suggestions'
+          ? 'bg-orange-600 text-white'
+          : 'text-slate-300 hover:text-white hover:bg-raised'
+      }`}
+    >
+      <Sparkles className="w-3.5 h-3.5" />
+      <span>Kanal Önerileri</span>
+      {suggestionsCount > 0 && (
+        <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-black/25">
+          {suggestionsCount}
+        </span>
+      )}
+    </button>
+
+    <button
+      type="button"
+      onClick={() => onSelectTab('medya')}
+      className={`h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+        activeTab === 'medya'
+          ? 'bg-orange-600 text-white'
+          : 'text-slate-300 hover:text-white hover:bg-raised'
+      }`}
+    >
+      <Clock className="w-3.5 h-3.5" />
+      <span>Medya Yönetimi</span>
+      {medyaPendingCount > 0 && (
+        <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-black/25">
+          {medyaPendingCount}
+        </span>
+      )}
+    </button>
+  </div>
+);
 
 interface PendingFanartCardProps {
   item: FanartItem;
@@ -406,6 +604,288 @@ export const FanartEditModal: React.FC<FanartEditModalProps> = ({
   </Modal>
 );
 
+interface PendingVideoCardProps {
+  item: VideoItem;
+  busyId: string | null;
+  onApprove: (id: string, edits: { title: string; uploader: string; village: FanartVillage }) => void;
+  onReject: (item: VideoItem) => void;
+}
+
+/**
+ * Pending video card (#38, revision 1): the pending fanart card's shape with
+ * the video domain's fields — title/uploader/village inline edits (D8
+ * rename) applied on approve — and the link preview in place of the image:
+ * all videos are links, nothing streams server-side, so the preview opens
+ * the stored link in a new tab (no ?pending_video= endpoint exists).
+ */
+export const PendingVideoCard: React.FC<PendingVideoCardProps> = ({
+  item,
+  busyId,
+  onApprove,
+  onReject,
+}) => {
+  const [title, setTitle] = useState(item.title);
+  const [uploader, setUploader] = useState(item.uploader);
+  const [village, setVillage] = useState<FanartVillage>(item.village);
+  const isBusy = busyId === item.id;
+
+  return (
+    <div className="bg-page border border-line/80 rounded-xl overflow-hidden flex flex-col">
+      {/* Link preview — revision 1: new tab only, no server-side playback */}
+      <div className="relative aspect-video bg-surface overflow-hidden flex flex-col items-center justify-center gap-2 p-3">
+        <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-orange-500/15 border border-orange-500/40 text-[10px] font-semibold text-orange-300">
+          Onay Bekliyor
+        </span>
+        <Play className="w-8 h-8 text-slate-600" />
+        <a
+          href={item.linkUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Bağlantıyı yeni sekmede aç"
+          className="max-w-full text-xs text-orange-400 hover:text-orange-300 inline-flex items-center gap-1 transition-colors"
+        >
+          <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+          <span className="truncate">{item.linkUrl}</span>
+        </a>
+      </div>
+
+      <div className="p-3 space-y-2 flex-1 flex flex-col">
+        <input
+          type="text"
+          value={title}
+          maxLength={80}
+          onChange={(e) => setTitle(e.target.value)}
+          aria-label="Video başlığı"
+          className="w-full h-8 px-2.5 rounded-lg bg-surface border border-line text-xs text-slate-100"
+        />
+        <div className="grid grid-cols-2 gap-1.5">
+          <input
+            type="text"
+            value={uploader}
+            maxLength={50}
+            onChange={(e) => setUploader(e.target.value)}
+            aria-label="Yükleyici"
+            className="h-8 px-2.5 rounded-lg bg-surface border border-line text-xs text-slate-100"
+          />
+          <select
+            value={village}
+            onChange={(e) => setVillage(e.target.value as FanartVillage)}
+            aria-label="Köy"
+            className="h-8 px-2 rounded-lg bg-surface border border-line text-xs text-slate-100"
+          >
+            {FANART_VILLAGES.map((v) => (
+              <option key={v} value={v}>
+                {VILLAGE_META[v].label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {item.description && (
+          <p className="text-xs text-slate-400 line-clamp-2">{item.description}</p>
+        )}
+
+        <div className="text-[10px] text-slate-500 font-mono">
+          {formatFanartDate(item.createdAt)}
+        </div>
+
+        <div className="mt-auto pt-1 grid grid-cols-2 gap-1.5">
+          <button
+            type="button"
+            disabled={isBusy || !title.trim() || !uploader.trim()}
+            onClick={() => onApprove(item.id, { title: title.trim(), uploader: uploader.trim(), village })}
+            className="h-8 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold inline-flex items-center justify-center gap-1 transition-colors disabled:opacity-40"
+          >
+            <Check className="w-3.5 h-3.5" />
+            <span>Onayla</span>
+          </button>
+          <Button
+            variant="danger"
+            className="h-8"
+            disabled={isBusy}
+            onClick={() => onReject(item)}
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Reddet</span>
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+interface VideoEditModalProps {
+  item: VideoItem;
+  isBusy: boolean;
+  onClose: () => void;
+  onSave: (e: React.FormEvent) => void;
+  onItemChange: (next: VideoItem) => void;
+}
+
+/**
+ * Video edit dialog (#38): mirrors FanartEditModal with the D8 field rename
+ * (Çizer→Yükleyici). The link itself is not editable — linkUrl is immutable
+ * record metadata (videos.php PATCH update never touches it).
+ */
+export const VideoEditModal: React.FC<VideoEditModalProps> = ({
+  item,
+  isBusy,
+  onClose,
+  onSave,
+  onItemChange,
+}) => (
+  <Modal
+    isOpen
+    onClose={onClose}
+    title="Video Bilgilerini Düzenle"
+    icon={<Pencil className="w-4 h-4 text-orange-400" />}
+    size="md"
+  >
+    <form onSubmit={onSave} className="p-4 space-y-3">
+      <div>
+        <label className="block text-xs font-semibold text-slate-300 mb-1">
+          Başlık
+        </label>
+        <input
+          type="text"
+          required
+          maxLength={80}
+          value={item.title}
+          onChange={(e) => onItemChange({ ...item, title: e.target.value })}
+          className="w-full h-9 px-3 rounded-lg bg-page border border-line text-xs text-slate-100"
+        />
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <div>
+          <label className="block text-xs font-semibold text-slate-300 mb-1">
+            Yükleyici
+          </label>
+          <input
+            type="text"
+            required
+            maxLength={50}
+            value={item.uploader}
+            onChange={(e) => onItemChange({ ...item, uploader: e.target.value })}
+            className="w-full h-9 px-3 rounded-lg bg-page border border-line text-xs text-slate-100"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-slate-300 mb-1">
+            Köy
+          </label>
+          <select
+            value={item.village}
+            onChange={(e) =>
+              onItemChange({ ...item, village: e.target.value as FanartVillage })
+            }
+            className="w-full h-9 px-2.5 rounded-lg bg-page border border-line text-xs text-slate-100"
+          >
+            {FANART_VILLAGES.map((v) => (
+              <option key={v} value={v}>
+                {VILLAGE_META[v].label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <div>
+        <label className="block text-xs font-semibold text-slate-300 mb-1">
+          Açıklama
+        </label>
+        <textarea
+          rows={2}
+          maxLength={300}
+          value={item.description ?? ''}
+          onChange={(e) => onItemChange({ ...item, description: e.target.value })}
+          className="w-full p-2.5 rounded-lg bg-page border border-line text-xs text-slate-100 resize-none"
+        />
+      </div>
+      <div className="flex justify-end gap-2 pt-1">
+        <Button variant="secondary" className="h-9" onClick={onClose}>
+          İptal
+        </Button>
+        <Button variant="primary" type="submit" className="h-9 px-4" disabled={isBusy}>
+          Kaydet
+        </Button>
+      </div>
+    </form>
+  </Modal>
+);
+
+interface PublishedVideoCardProps {
+  item: VideoItem;
+  busyId: string | null;
+  onEdit: (item: VideoItem) => void;
+  onDelete: (item: VideoItem) => void;
+}
+
+/**
+ * Published video card (#38): the published fanart card's chrome (village
+ * badge + edit/delete controls) with the placeholder tile — revision 1 has
+ * no posters, so the tile is the play-overlay placeholder, and the whole
+ * tile opens the stored link in a new tab (nothing streams server-side).
+ */
+export const PublishedVideoCard: React.FC<PublishedVideoCardProps> = ({
+  item,
+  busyId,
+  onEdit,
+  onDelete,
+}) => {
+  const villageMeta = VILLAGE_META[item.village] ?? VILLAGE_META.genel;
+  return (
+    <article className="bg-page border border-line/80 rounded-xl overflow-hidden flex flex-col">
+      <div className="relative aspect-video bg-surface overflow-hidden flex items-center justify-center">
+        <a
+          href={item.linkUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Bağlantıyı yeni sekmede aç"
+          className="w-full h-full flex items-center justify-center"
+        >
+          <Play className="w-8 h-8 text-slate-600 hover:text-orange-400 transition-colors" />
+        </a>
+        <Badge
+          variant="village"
+          village={item.village}
+          className="absolute top-2 left-2 rounded-md px-2 py-0.5 backdrop-blur-sm"
+        >
+          <VillageEmblem
+            village={item.village === 'genel' ? 'all' : item.village}
+            className="w-3 h-3"
+          />
+          {villageMeta.label}
+        </Badge>
+        <div className="absolute top-2 right-2 flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => onEdit(item)}
+            title="Bilgileri düzenle"
+            className="h-7 w-7 rounded-lg bg-page/90 hover:bg-raised border border-line text-slate-200 inline-flex items-center justify-center"
+          >
+            <Pencil className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            disabled={busyId === item.id}
+            onClick={() => onDelete(item)}
+            title="Videoyu sil"
+            className="h-7 w-7 rounded-lg bg-page/90 hover:bg-rose-600 border border-line hover:border-rose-500 text-rose-300 hover:text-white inline-flex items-center justify-center"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      <div className="p-2.5 space-y-0.5">
+        <div className="text-xs font-bold text-slate-100 truncate">
+          {item.title}
+        </div>
+        <div className="text-xs text-orange-400 truncate">{item.uploader}</div>
+      </div>
+    </article>
+  );
+};
+
 export const AdminPage: React.FC<AdminPageProps> = ({
   rosterStreams,
   onStreamersChange,
@@ -419,13 +899,27 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<AdminTab>('streamers');
 
+  // Medya tab (#38): one type filter over the three pending queues — the
+  // default queue is Eserler (the D1 tab order's first category).
+  const [medyaType, setMedyaType] = useState<AdminMediaType>('fanart');
   const [suggestions, setSuggestions] = useState<ChannelSuggestion[]>([]);
   const [pendingFanart, setPendingFanart] = useState<FanartItem[]>([]);
-  const [galleryItems, setGalleryItems] = useState<FanartItem[]>([]);
+  const [galleryFanart, setGalleryFanart] = useState<FanartItem[]>([]);
+  const [pendingScreenshots, setPendingScreenshots] = useState<FanartItem[]>([]);
+  const [galleryScreenshots, setGalleryScreenshots] = useState<FanartItem[]>([]);
+  const [pendingVideos, setPendingVideos] = useState<VideoItem[]>([]);
+  const [galleryVideos, setGalleryVideos] = useState<VideoItem[]>([]);
 
   const [busyId, setBusyId] = useState<string | null>(null);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState<FanartItem | null>(null);
+  // The image edit modal is shared by the two image types — the domain is
+  // captured when it opens, so switching the type pill mid-edit cannot
+  // redirect the save to the wrong endpoint.
+  const [editingImage, setEditingImage] = useState<{
+    type: 'fanart' | 'screenshots';
+    item: FanartItem;
+  } | null>(null);
+  const [editingVideo, setEditingVideo] = useState<VideoItem | null>(null);
 
   const notify = useCallback(
     (type: ToastMessage['type'], message: string) => {
@@ -435,14 +929,30 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   );
 
   const loadAdminData = useCallback(async () => {
-    const [nextSuggestions, nextPending, nextGallery] = await Promise.all([
+    const [
+      nextSuggestions,
+      nextPendingFanart,
+      nextGalleryFanart,
+      nextPendingScreenshots,
+      nextGalleryScreenshots,
+      nextPendingVideos,
+      nextGalleryVideos,
+    ] = await Promise.all([
       fetchChannelSuggestions(),
-      fetchPendingSubmissions(),
+      MEDYA_QUEUE_SERVICES.fanart.fetchPending(),
       fetchGallery('all'),
+      MEDYA_QUEUE_SERVICES.screenshots.fetchPending(),
+      fetchScreenshotGallery('all'),
+      MEDYA_QUEUE_SERVICES.videos.fetchPending(),
+      listVideos('all'),
     ]);
     setSuggestions(nextSuggestions);
-    setPendingFanart(nextPending);
-    setGalleryItems(nextGallery);
+    setPendingFanart(nextPendingFanart);
+    setGalleryFanart(nextGalleryFanart);
+    setPendingScreenshots(nextPendingScreenshots);
+    setGalleryScreenshots(nextGalleryScreenshots);
+    setPendingVideos(nextPendingVideos);
+    setGalleryVideos(nextGalleryVideos);
   }, []);
 
   const refreshAll = useCallback(async () => {
@@ -455,7 +965,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       } else {
         setSuggestions([]);
         setPendingFanart([]);
-        setGalleryItems([]);
+        setGalleryFanart([]);
+        setPendingScreenshots([]);
+        setGalleryScreenshots([]);
+        setPendingVideos([]);
+        setGalleryVideos([]);
       }
     } catch (err) {
       notify('error', err instanceof Error ? err.message : 'Yönetim verileri yüklenemedi.');
@@ -484,7 +998,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       setSession(next);
       setSuggestions([]);
       setPendingFanart([]);
-      setGalleryItems([]);
+      setGalleryFanart([]);
+      setPendingScreenshots([]);
+      setGalleryScreenshots([]);
+      setPendingVideos([]);
+      setGalleryVideos([]);
       notify('info', 'Yönetici oturumu kapatıldı.');
     } catch (err) {
       notify('error', err instanceof Error ? err.message : 'Çıkış yapılamadı.');
@@ -528,21 +1046,50 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     }
   };
 
+  // Direct uploads (admin-only surfaces): the modal's type picks the target
+  // queue; admin submissions auto-approve server-side, so the result always
+  // lands in the published gallery.
   const handleUploadedFanart = (result: FanartUploadResult) => {
     setIsUploadOpen(false);
-    setGalleryItems((prev) => [result.item, ...prev]);
+    setGalleryFanart((prev) => [result.item, ...prev]);
     notify('success', `"${result.item.title}" doğrudan galeriye yayınlandı.`);
   };
 
-  const handleApproveFanart = async (
+  const handleUploadedScreenshot = (result: FanartUploadResult) => {
+    setIsUploadOpen(false);
+    setGalleryScreenshots((prev) => [result.item, ...prev]);
+    notify('success', `"${result.item.title}" doğrudan galeriye yayınlandı.`);
+  };
+
+  const handleUploadedVideo = (result: VideoUploadResult) => {
+    setIsUploadOpen(false);
+    setGalleryVideos((prev) => [result.item, ...prev]);
+    notify('success', `"${result.item.title}" doğrudan galeriye yayınlandı.`);
+  };
+
+  // One approval path across the three queues (#38): the domain service and
+  // the state slots are chosen by type; the queue cards pass their own
+  // metadata edits (artist for images, uploader for videos — D8).
+  const handleApproveMedia = async (
+    type: AdminMediaType,
     id: string,
-    edits: { title: string; artist: string; village: FanartVillage }
+    edits: FanartMetadataUpdate | VideoMetadataUpdate
   ) => {
     setBusyId(id);
     try {
-      const approved = await approveSubmission(id, edits);
-      setPendingFanart((prev) => prev.filter((p) => p.id !== id));
-      setGalleryItems((prev) => [approved, ...prev]);
+      const approved = await MEDYA_QUEUE_SERVICES[type].approve(id, edits);
+      if (type === 'videos') {
+        setPendingVideos((prev) => prev.filter((p) => p.id !== id));
+        // The type discriminator guarantees the videos service returned a
+        // VideoItem; TS cannot correlate the union return with the branch.
+        setGalleryVideos((prev) => [approved as VideoItem, ...prev]);
+      } else if (type === 'screenshots') {
+        setPendingScreenshots((prev) => prev.filter((p) => p.id !== id));
+        setGalleryScreenshots((prev) => [approved as FanartItem, ...prev]);
+      } else {
+        setPendingFanart((prev) => prev.filter((p) => p.id !== id));
+        setGalleryFanart((prev) => [approved as FanartItem, ...prev]);
+      }
       notify('success', `"${approved.title}" onaylandı ve galeriye eklendi.`);
     } catch (err) {
       notify('error', err instanceof Error ? err.message : 'Onaylama başarısız.');
@@ -551,15 +1098,34 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     }
   };
 
-  const handleDeleteFanart = async (item: FanartItem, scope: 'approved' | 'pending') => {
+  // One removal path (reject from a pending queue, delete from the published
+  // gallery) across the three queues (#38): the queue vocabulary differs per
+  // type, the busy gate and the server call flow do not.
+  const handleDeleteMedia = async (
+    type: AdminMediaType,
+    item: FanartItem | VideoItem,
+    scope: 'approved' | 'pending'
+  ) => {
     setBusyId(item.id);
     try {
-      await deleteFanart(item.id, scope);
+      await MEDYA_QUEUE_SERVICES[type].remove(item.id, scope);
       if (scope === 'pending') {
-        setPendingFanart((prev) => prev.filter((p) => p.id !== item.id));
-        notify('info', 'Fanart gönderimi reddedildi ve silindi.');
+        if (type === 'videos') {
+          setPendingVideos((prev) => prev.filter((p) => p.id !== item.id));
+        } else if (type === 'screenshots') {
+          setPendingScreenshots((prev) => prev.filter((p) => p.id !== item.id));
+        } else {
+          setPendingFanart((prev) => prev.filter((p) => p.id !== item.id));
+        }
+        notify('info', MEDYA_ADMIN_TYPES[type].rejectedToast);
       } else {
-        setGalleryItems((prev) => prev.filter((g) => g.id !== item.id));
+        if (type === 'videos') {
+          setGalleryVideos((prev) => prev.filter((g) => g.id !== item.id));
+        } else if (type === 'screenshots') {
+          setGalleryScreenshots((prev) => prev.filter((g) => g.id !== item.id));
+        } else {
+          setGalleryFanart((prev) => prev.filter((g) => g.id !== item.id));
+        }
         notify('info', `"${item.title}" galeriden kaldırıldı.`);
       }
     } catch (err) {
@@ -569,19 +1135,47 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     }
   };
 
-  const handleSaveFanartEdit = async (e: React.FormEvent) => {
+  const handleSaveImageEdit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingItem) return;
-    setBusyId(editingItem.id);
+    if (!editingImage) return;
+    const { type, item } = editingImage;
+    setBusyId(item.id);
     try {
-      const updated = await updateFanart(editingItem.id, {
-        title: editingItem.title,
-        artist: editingItem.artist,
-        village: editingItem.village,
-        description: editingItem.description ?? '',
+      const updated = await MEDYA_QUEUE_SERVICES[type].update(item.id, {
+        title: item.title,
+        artist: item.artist,
+        village: item.village,
+        description: item.description ?? '',
       });
-      setGalleryItems((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
-      setEditingItem(null);
+      if (type === 'screenshots') {
+        setGalleryScreenshots((prev) =>
+          prev.map((g) => (g.id === updated.id ? updated : g))
+        );
+      } else {
+        setGalleryFanart((prev) => prev.map((g) => (g.id === updated.id ? updated : g)));
+      }
+      setEditingImage(null);
+      notify('success', `"${updated.title}" güncellendi.`);
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'Güncelleme başarısız.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleSaveVideoEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingVideo) return;
+    setBusyId(editingVideo.id);
+    try {
+      const updated = await MEDYA_QUEUE_SERVICES.videos.update(editingVideo.id, {
+        title: editingVideo.title,
+        uploader: editingVideo.uploader,
+        village: editingVideo.village,
+        description: editingVideo.description ?? '',
+      });
+      setGalleryVideos((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+      setEditingVideo(null);
       notify('success', `"${updated.title}" güncellendi.`);
     } catch (err) {
       notify('error', err instanceof Error ? err.message : 'Güncelleme başarısız.');
@@ -619,13 +1213,26 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             </button>
           </div>
           <p className="text-xs text-slate-400 leading-relaxed">
-            Yayıncı kadrosunu düzenlemek, kanal önerilerini onaylamak ve fanart galerisini yönetmek için giriş yapın.
+            Yayıncı kadrosunu düzenlemek, kanal önerilerini onaylamak ve medya galerilerini yönetmek için giriş yapın.
           </p>
           <AdminAuthForm configured={session.configured} onSuccess={handleAuthSuccess} />
         </div>
       </div>
     );
   }
+
+  // Medya tab derived values (#38): the active type's metadata + queue
+  // slices. The body branches on the type for card components only — both
+  // image types share the FanartItem-shaped cards.
+  const medyaMeta = MEDYA_ADMIN_TYPES[medyaType];
+  const isVideoType = medyaType === 'videos';
+  const pendingImageItems = medyaType === 'screenshots' ? pendingScreenshots : pendingFanart;
+  const publishedImageItems =
+    medyaType === 'screenshots' ? galleryScreenshots : galleryFanart;
+  const pendingItems: (FanartItem | VideoItem)[] = isVideoType ? pendingVideos : pendingImageItems;
+  const publishedItems: (FanartItem | VideoItem)[] = isVideoType
+    ? galleryVideos
+    : publishedImageItems;
 
   return (
     <div className="flex-1 min-h-0 flex flex-col bg-page">
@@ -669,64 +1276,20 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         <div className="max-w-7xl mx-auto space-y-5">
           {/* Tab Switcher */}
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-line/70">
-            <div className="flex flex-wrap items-center gap-1.5 bg-surface p-1 rounded-xl border border-line/80">
-              <button
-                type="button"
-                onClick={() => setActiveTab('streamers')}
-                className={`h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
-                  activeTab === 'streamers'
-                    ? 'bg-orange-600 text-white'
-                    : 'text-slate-300 hover:text-white hover:bg-raised'
-                }`}
-              >
-                <Users className="w-3.5 h-3.5" />
-                <span>Yayıncı Kadrosu</span>
-                <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-black/25">
-                  {rosterStreams.length}
-                </span>
-              </button>
+            <AdminTabBar
+              activeTab={activeTab}
+              onSelectTab={setActiveTab}
+              rosterCount={rosterStreams.length}
+              suggestionsCount={suggestions.length}
+              medyaPendingCount={
+                pendingFanart.length + pendingScreenshots.length + pendingVideos.length
+              }
+            />
 
-              <button
-                type="button"
-                onClick={() => setActiveTab('suggestions')}
-                className={`h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
-                  activeTab === 'suggestions'
-                    ? 'bg-orange-600 text-white'
-                    : 'text-slate-300 hover:text-white hover:bg-raised'
-                }`}
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Kanal Önerileri</span>
-                {suggestions.length > 0 && (
-                  <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-black/25">
-                    {suggestions.length}
-                  </span>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab('fanart')}
-                className={`h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
-                  activeTab === 'fanart'
-                    ? 'bg-orange-600 text-white'
-                    : 'text-slate-300 hover:text-white hover:bg-raised'
-                }`}
-              >
-                <Clock className="w-3.5 h-3.5" />
-                <span>Fanart Yönetimi</span>
-                {pendingFanart.length > 0 && (
-                  <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-black/25">
-                    {pendingFanart.length}
-                  </span>
-                )}
-              </button>
-            </div>
-
-            {activeTab === 'fanart' && (
+            {activeTab === 'medya' && (
               <Button onClick={() => setIsUploadOpen(true)} className="h-9">
                 <Upload className="w-3.5 h-3.5" />
-                <span>Doğrudan Fanart Yükle</span>
+                <span>{medyaMeta.uploadLabel}</span>
               </Button>
             )}
           </div>
@@ -772,51 +1335,106 @@ export const AdminPage: React.FC<AdminPageProps> = ({
             </section>
           )}
 
-          {activeTab === 'fanart' && (
+          {activeTab === 'medya' && (
             <div className="space-y-5">
-              {/* Pending Fanart Queue */}
+              {/* Type filter — Eserler | Ekran Görüntüleri | Videolar (#38, D10).
+                  Counts ride the pills (admin tab convention: the number is
+                  always visible so empty queues are distinguishable from
+                  unvisited ones). */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {MEDYA_ADMIN_TYPE_ORDER.map((typeId) => {
+                  const typeMeta = MEDYA_ADMIN_TYPES[typeId];
+                  const count =
+                    typeId === 'videos'
+                      ? pendingVideos.length
+                      : typeId === 'screenshots'
+                        ? pendingScreenshots.length
+                        : pendingFanart.length;
+                  return (
+                    <button
+                      key={typeId}
+                      type="button"
+                      onClick={() => setMedyaType(typeId)}
+                      className={`h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                        medyaType === typeId
+                          ? 'bg-orange-600 text-white'
+                          : 'text-slate-300 hover:text-white hover:bg-raised'
+                      }`}
+                    >
+                      <span>{typeMeta.label}</span>
+                      <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-black/25">
+                        {count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Pending queue for the active type */}
               <section className="p-4 rounded-2xl bg-surface/90 border border-orange-500/30 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-sm font-bold text-slate-100">
-                    Onay Bekleyen Fanartlar ({pendingFanart.length})
+                    {medyaMeta.pendingTitle} ({pendingItems.length})
                   </h2>
-                  <span className="text-xs text-slate-400">
-                    Onaylanan görseller artline_data/uploads/fanart/ klasörüne taşınır.
-                  </span>
+                  <span className="text-xs text-slate-400">{medyaMeta.pendingHint}</span>
                 </div>
 
-                {pendingFanart.length === 0 ? (
+                {pendingItems.length === 0 ? (
                   <div className="py-6 text-center text-xs text-slate-400 border border-dashed border-line rounded-xl">
-                    Şu anda onay bekleyen fanart bulunmuyor.
+                    {medyaMeta.pendingEmpty}
+                  </div>
+                ) : isVideoType ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                    {pendingVideos.map((item) => (
+                      <PendingVideoCard
+                        key={item.id}
+                        item={item}
+                        busyId={busyId}
+                        onApprove={(id, edits) => handleApproveMedia('videos', id, edits)}
+                        onReject={(target) => handleDeleteMedia('videos', target, 'pending')}
+                      />
+                    ))}
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-                    {pendingFanart.map((item) => (
+                    {pendingImageItems.map((item) => (
                       <PendingFanartCard
                         key={item.id}
                         item={item}
                         busyId={busyId}
-                        onApprove={handleApproveFanart}
-                        onReject={(target) => handleDeleteFanart(target, 'pending')}
+                        onApprove={(id, edits) => handleApproveMedia(medyaType, id, edits)}
+                        onReject={(target) => handleDeleteMedia(medyaType, target, 'pending')}
                       />
                     ))}
                   </div>
                 )}
               </section>
 
-              {/* Published Fanart Management */}
+              {/* Published management for the active type */}
               <section className="p-4 rounded-2xl bg-surface/90 border border-line/80 space-y-3">
                 <h2 className="text-sm font-bold text-slate-100">
-                  Yayındaki Fanartlar ({galleryItems.length})
+                  {medyaMeta.publishedTitle} ({publishedItems.length})
                 </h2>
 
-                {galleryItems.length === 0 ? (
+                {publishedItems.length === 0 ? (
                   <div className="py-6 text-center text-xs text-slate-400 border border-dashed border-line rounded-xl">
-                    Henüz yayınlanmış fanart yok.
+                    {medyaMeta.publishedEmpty}
+                  </div>
+                ) : isVideoType ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                    {galleryVideos.map((item) => (
+                      <PublishedVideoCard
+                        key={item.id}
+                        item={item}
+                        busyId={busyId}
+                        onEdit={(target) => setEditingVideo({ ...target })}
+                        onDelete={(target) => handleDeleteMedia('videos', target, 'approved')}
+                      />
+                    ))}
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-                    {galleryItems.map((item) => {
+                    {publishedImageItems.map((item) => {
                       const villageMeta = VILLAGE_META[item.village] ?? VILLAGE_META.genel;
                       return (
                         <article
@@ -852,7 +1470,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                             <div className="absolute top-2 right-2 flex items-center gap-1">
                               <button
                                 type="button"
-                                onClick={() => setEditingItem({ ...item })}
+                                onClick={() =>
+                                  setEditingImage({
+                                    type: medyaType === 'screenshots' ? 'screenshots' : 'fanart',
+                                    item: { ...item },
+                                  })
+                                }
                                 title="Bilgileri düzenle"
                                 className="h-7 w-7 rounded-lg bg-page/90 hover:bg-raised border border-line text-slate-200 inline-flex items-center justify-center"
                               >
@@ -861,7 +1484,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                               <button
                                 type="button"
                                 disabled={busyId === item.id}
-                                onClick={() => handleDeleteFanart(item, 'approved')}
+                                onClick={() => handleDeleteMedia(medyaType, item, 'approved')}
                                 title="Eseri sil"
                                 className="h-7 w-7 rounded-lg bg-page/90 hover:bg-rose-600 border border-line hover:border-rose-500 text-rose-300 hover:text-white inline-flex items-center justify-center"
                               >
@@ -888,20 +1511,39 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       </main>
 
       <FanartUploadModal
-        isOpen={isUploadOpen}
+        isOpen={isUploadOpen && !isVideoType}
         isAdmin={true}
-        source="fanart"
+        source={medyaType === 'screenshots' ? 'screenshots' : 'fanart'}
         onClose={() => setIsUploadOpen(false)}
-        onUploaded={handleUploadedFanart}
+        onUploaded={medyaType === 'screenshots' ? handleUploadedScreenshot : handleUploadedFanart}
       />
 
-      {editingItem && (
+      <VideoUploadModal
+        isOpen={isUploadOpen && isVideoType}
+        isAdmin={true}
+        onClose={() => setIsUploadOpen(false)}
+        onUploaded={handleUploadedVideo}
+      />
+
+      {editingImage && (
         <FanartEditModal
-          item={editingItem}
-          isBusy={busyId === editingItem.id}
-          onClose={() => setEditingItem(null)}
-          onSave={handleSaveFanartEdit}
-          onItemChange={setEditingItem}
+          item={editingImage.item}
+          isBusy={busyId === editingImage.item.id}
+          onClose={() => setEditingImage(null)}
+          onSave={handleSaveImageEdit}
+          onItemChange={(next) =>
+            setEditingImage((prev) => (prev ? { ...prev, item: next } : prev))
+          }
+        />
+      )}
+
+      {editingVideo && (
+        <VideoEditModal
+          item={editingVideo}
+          isBusy={busyId === editingVideo.id}
+          onClose={() => setEditingVideo(null)}
+          onSave={handleSaveVideoEdit}
+          onItemChange={setEditingVideo}
         />
       )}
     </div>

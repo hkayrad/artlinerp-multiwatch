@@ -57,6 +57,16 @@ export async function fetchScreenshotGallery(
   return Array.isArray(data.items) ? data.items : [];
 }
 
+export async function fetchPendingScreenshots(): Promise<FanartItem[]> {
+  const response = await fetch('/api/screenshots.php?scope=pending', {
+    method: 'GET',
+    credentials: 'same-origin',
+    headers: { Accept: 'application/json' },
+  });
+  const data = await parseApiResponse<{ items: FanartItem[] }>(response);
+  return Array.isArray(data.items) ? data.items : [];
+}
+
 export async function uploadScreenshot(payload: FanartUploadPayload): Promise<FanartUploadResult> {
   const fileError = validateScreenshotFile(payload.file);
   if (fileError) {
