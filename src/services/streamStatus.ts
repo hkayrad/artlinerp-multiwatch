@@ -15,10 +15,14 @@ export interface FetchStatusOptions {
 
 // 30s in-memory cache
 const cache = new Map<string, { data: LiveStatusInfo; timestamp: number }>();
+const inFlightRequests = new Map<string, Promise<LiveStatusInfo>>();
+const inFlightBatchRequests = new Map<string, Promise<Record<string, LiveStatusInfo>>>();
 const CACHE_DURATION_MS = 30 * 1000;
 
 export function clearStreamStatusCache(): void {
   cache.clear();
+  inFlightRequests.clear();
+  inFlightBatchRequests.clear();
 }
 
 function isDecapiUptimeLive(text: string): boolean {
@@ -28,6 +32,36 @@ function isDecapiUptimeLive(text: string): boolean {
     return false;
   }
   return /\b(second|minute|hour|day)s?\b/.test(lower);
+}
+
+function parseKickChannelPayload(
+  channelDisplay: string,
+  json: unknown
+): LiveStatusInfo {
+  const payload = json && typeof json === 'object' ? (json as Record<string, unknown>) : null;
+  const livestream =
+    payload?.livestream && typeof payload.livestream === 'object'
+      ? (payload.livestream as Record<string, unknown>)
+      : null;
+  const isLive = Boolean(livestream && livestream.is_live);
+  const thumbObj =
+    livestream?.thumbnail && typeof livestream.thumbnail === 'object'
+      ? (livestream.thumbnail as Record<string, unknown>)
+      : null;
+  const categories = Array.isArray(livestream?.categories) ? livestream.categories : [];
+  const firstCat =
+    categories[0] && typeof categories[0] === 'object'
+      ? (categories[0] as Record<string, unknown>)
+      : null;
+
+  return {
+    channel: channelDisplay,
+    isLive,
+    title: typeof livestream?.session_title === 'string' && livestream.session_title ? livestream.session_title : undefined,
+    viewers: typeof livestream?.viewer_count === 'number' ? livestream.viewer_count : undefined,
+    thumbnail: typeof thumbObj?.url === 'string' && thumbObj.url ? thumbObj.url : undefined,
+    category: typeof firstCat?.name === 'string' && firstCat.name ? firstCat.name : undefined,
+  };
 }
 
 /**
@@ -46,6 +80,10 @@ export async function fetchChannelStatus(
     if (cached && now - cached.timestamp < CACHE_DURATION_MS) {
       return cached.data;
     }
+    const pending = inFlightRequests.get(cacheKey);
+    if (pending) {
+      return pending;
+    }
   }
 
   const defaultOffline: LiveStatusInfo = {
@@ -53,80 +91,81 @@ export async function fetchChannelStatus(
     isLive: false,
   };
 
-  if (stream.platform === 'kick') {
-    try {
-      // kick.com sends no CORS headers and rate-limits browser polling, so the
-      // fetch goes through the same-origin api/kick.php relay (same pattern as ozet).
-      const response = await fetch(
-        `/api/kick.php?channel=${encodeURIComponent(channelLower)}`,
-        {
-          headers: { Accept: 'application/json' },
+  const run = async (): Promise<LiveStatusInfo> => {
+    if (stream.platform === 'kick') {
+      try {
+        // kick.com sends no CORS headers and rate-limits browser polling, so the
+        // fetch goes through the same-origin api/kick.php relay (same pattern as ozet).
+        const response = await fetch(
+          `/api/kick.php?channel=${encodeURIComponent(channelLower)}`,
+          {
+            headers: { Accept: 'application/json' },
+          }
+        );
+
+        if (!response.ok) {
+          return defaultOffline;
         }
+
+        const json = await response.json();
+        const result = parseKickChannelPayload(stream.channel, json);
+        cache.set(cacheKey, { data: result, timestamp: Date.now() });
+        return result;
+      } catch {
+        return defaultOffline;
+      }
+    }
+
+    // Twitch live check via DecAPI uptime endpoint with short timeout
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller
+      ? globalThis.setTimeout(() => controller.abort(), 4500)
+      : null;
+
+    try {
+      const response = await fetch(
+        `https://decapi.me/twitch/uptime/${encodeURIComponent(channelLower)}`,
+        controller ? { signal: controller.signal } : undefined
       );
 
       if (!response.ok) {
         return defaultOffline;
       }
 
-      const json = await response.json();
-      const livestream = json?.livestream;
-      const isLive = Boolean(livestream && livestream.is_live);
+      const text = await response.text();
+      const isLive = isDecapiUptimeLive(text);
+
+      if (!isLive) {
+        cache.set(cacheKey, { data: defaultOffline, timestamp: Date.now() });
+        return defaultOffline;
+      }
 
       const result: LiveStatusInfo = {
         channel: stream.channel,
-        isLive,
-        title: livestream?.session_title || undefined,
-        viewers: typeof livestream?.viewer_count === 'number' ? livestream.viewer_count : undefined,
-        thumbnail: livestream?.thumbnail?.url || undefined,
-        category: livestream?.categories?.[0]?.name || undefined,
+        isLive: true,
+        thumbnail: `https://static-cdn.jtvnw.net/previews-ttv/live_user_${encodeURIComponent(channelLower)}-640x360.jpg`,
       };
 
-      cache.set(cacheKey, { data: result, timestamp: now });
+      cache.set(cacheKey, { data: result, timestamp: Date.now() });
       return result;
     } catch {
       return defaultOffline;
+    } finally {
+      if (timeoutId !== null) {
+        globalThis.clearTimeout(timeoutId);
+      }
     }
+  };
+
+  const promise = run().finally(() => {
+    if (inFlightRequests.get(cacheKey) === promise) {
+      inFlightRequests.delete(cacheKey);
+    }
+  });
+  if (!options.force) {
+    inFlightRequests.set(cacheKey, promise);
   }
-
-  // Twitch live check via DecAPI uptime endpoint with short timeout
-  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timeoutId = controller
-    ? globalThis.setTimeout(() => controller.abort(), 4500)
-    : null;
-
-  try {
-    const response = await fetch(
-      `https://decapi.me/twitch/uptime/${encodeURIComponent(channelLower)}`,
-      controller ? { signal: controller.signal } : undefined
-    );
-
-    if (!response.ok) {
-      return defaultOffline;
-    }
-
-    const text = await response.text();
-    const isLive = isDecapiUptimeLive(text);
-
-    if (!isLive) {
-      cache.set(cacheKey, { data: defaultOffline, timestamp: now });
-      return defaultOffline;
-    }
-
-    const result: LiveStatusInfo = {
-      channel: stream.channel,
-      isLive: true,
-      thumbnail: `https://static-cdn.jtvnw.net/previews-ttv/live_user_${encodeURIComponent(channelLower)}-640x360.jpg`,
-    };
-
-    cache.set(cacheKey, { data: result, timestamp: now });
-    return result;
-  } catch {
-    return defaultOffline;
-  } finally {
-    if (timeoutId !== null) {
-      globalThis.clearTimeout(timeoutId);
-    }
-  }
+  return promise;
 }
 
 // Firing every channel at once (28+ parallel requests per 45s poll, per
@@ -134,6 +173,15 @@ export async function fetchChannelStatus(
 // the relay for everyone and blanks all online channels — so fan out in
 // small batches instead.
 const FETCH_CONCURRENCY = 6;
+
+function assignStatusKeys(
+  statusMap: Record<string, LiveStatusInfo>,
+  stream: StreamItem,
+  status: LiveStatusInfo
+): void {
+  statusMap[stream.id] = status;
+  statusMap[stream.channel.toLowerCase()] = status;
+}
 
 /**
  * Fetches live statuses for multiple channels, in bounded concurrent batches.
@@ -149,17 +197,118 @@ export async function fetchMultipleStreamStatuses(
     const results = await Promise.allSettled(
       batch.map(async stream => {
         const status = await fetchChannelStatus(stream, options);
-        return { id: stream.id, status };
+        return { stream, status };
       })
     );
 
     results.forEach(res => {
       if (res.status === 'fulfilled') {
-        statusMap[res.value.id] = res.value.status;
-        statusMap[res.value.status.channel.toLowerCase()] = res.value.status;
+        assignStatusKeys(statusMap, res.value.stream, res.value.status);
       }
     });
   }
 
+  return statusMap;
+}
+
+/**
+ * Polls Kick channels in a single batched HTTP request (?channels=...) to avoid
+ * spawning N separate PHP requests per poll cycle, while checking Twitch via DecAPI.
+ */
+export async function fetchBatchStreamStatuses(
+  streams: StreamItem[],
+  options: FetchStatusOptions = {}
+): Promise<Record<string, LiveStatusInfo>> {
+  const statusMap: Record<string, LiveStatusInfo> = {};
+  const kickMisses: StreamItem[] = [];
+  const twitchStreams: StreamItem[] = [];
+  const now = Date.now();
+
+  for (const stream of streams) {
+    if (stream.platform === 'twitch') {
+      twitchStreams.push(stream);
+      continue;
+    }
+
+    const channelLower = stream.channel.toLowerCase();
+    const cacheKey = `kick:${channelLower}`;
+    if (!options.force) {
+      const cached = cache.get(cacheKey);
+      if (cached && now - cached.timestamp < CACHE_DURATION_MS) {
+        assignStatusKeys(statusMap, stream, cached.data);
+        continue;
+      }
+    }
+    kickMisses.push(stream);
+  }
+
+  const kickTask = (async () => {
+    if (kickMisses.length === 0) return;
+    if (kickMisses.length === 1) {
+      const only = kickMisses[0];
+      assignStatusKeys(statusMap, only, await fetchChannelStatus(only, options));
+      return;
+    }
+
+    const slugs = Array.from(new Set(kickMisses.map(s => s.channel.toLowerCase()))).sort();
+    const batchKey = slugs.join(',');
+
+    const runBatch = async (): Promise<Record<string, LiveStatusInfo>> => {
+      try {
+        const response = await fetch(
+          `/api/kick.php?channels=${encodeURIComponent(batchKey)}`,
+          { headers: { Accept: 'application/json' } }
+        );
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        const json = (await response.json()) as { channels?: Record<string, unknown> };
+        const channelsPayload = json?.channels;
+        if (!channelsPayload || typeof channelsPayload !== 'object') {
+          throw new Error('Malformed batch payload');
+        }
+
+        const out: Record<string, LiveStatusInfo> = {};
+        const fetchedAt = Date.now();
+        for (const stream of kickMisses) {
+          const slug = stream.channel.toLowerCase();
+          const rawEntry = channelsPayload[slug];
+          const status = rawEntry
+            ? parseKickChannelPayload(stream.channel, rawEntry)
+            : { channel: stream.channel, isLive: false };
+          if (rawEntry) {
+            cache.set(`kick:${slug}`, { data: status, timestamp: fetchedAt });
+          }
+          assignStatusKeys(out, stream, status);
+        }
+        return out;
+      } catch {
+        return fetchMultipleStreamStatuses(kickMisses, options);
+      }
+    };
+
+    let batchPromise = !options.force ? inFlightBatchRequests.get(batchKey) : undefined;
+    if (!batchPromise) {
+      batchPromise = runBatch().finally(() => {
+        if (inFlightBatchRequests.get(batchKey) === batchPromise) {
+          inFlightBatchRequests.delete(batchKey);
+        }
+      });
+      if (!options.force) {
+        inFlightBatchRequests.set(batchKey, batchPromise);
+      }
+    }
+
+    Object.assign(statusMap, await batchPromise);
+  })();
+
+  const twitchTask =
+    twitchStreams.length > 0
+      ? fetchMultipleStreamStatuses(twitchStreams, options).then(res => {
+          Object.assign(statusMap, res);
+        })
+      : Promise.resolve();
+
+  await Promise.all([kickTask, twitchTask]);
   return statusMap;
 }

@@ -259,12 +259,12 @@ function ensure_videos_dirs(): void
     }
 }
 
-function json_response(array $payload, int $status = 200): never
+function json_response(array $payload, int $status = 200, string $cacheControl = 'no-store'): never
 {
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');
     header('X-Content-Type-Options: nosniff');
-    header('Cache-Control: no-store');
+    header('Cache-Control: ' . $cacheControl);
     if (strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET')) !== 'HEAD') {
         echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }

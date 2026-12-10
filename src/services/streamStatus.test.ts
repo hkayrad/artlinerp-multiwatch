@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
+  fetchBatchStreamStatuses,
   fetchChannelStatus,
   fetchMultipleStreamStatuses,
   clearStreamStatusCache,
@@ -160,5 +161,66 @@ describe('streamStatus', () => {
     expect(Object.keys(map)).toHaveLength(26); // id + lowercase channel keys
     expect(maxInFlight).toBeGreaterThan(1); // batches still overlap
     expect(maxInFlight).toBeLessThanOrEqual(6); // ...but never exceed the cap
+  });
+
+  it('batches multiple Kick channels into one ?channels= request and skips cached entries', async () => {
+    const kickB: StreamItem = {
+      id: 'kick-b',
+      name: 'Kick B',
+      channel: 'AlphaKick',
+      platform: 'kick',
+      village: 'suna',
+    };
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        channels: {
+          alphakick: { livestream: { is_live: true, viewer_count: 12, session_title: 'Live!' } },
+          testkick: { livestream: null },
+        },
+      }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const first = await fetchBatchStreamStatuses([kickStream, kickB]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/kick.php?channels=alphakick%2Ctestkick');
+    expect(first['kick-b'].isLive).toBe(true);
+    expect(first['kick-b'].viewers).toBe(12);
+    expect(first['kick-test'].isLive).toBe(false);
+
+    // Subsequent non-forced call within 30s hits cache with zero network calls.
+    const second = await fetchBatchStreamStatuses([kickStream, kickB]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(second['kick-b'].isLive).toBe(true);
+  });
+
+  it('deduplicates concurrent in-flight batch calls', async () => {
+    const kickB: StreamItem = {
+      id: 'kick-b',
+      name: 'Kick B',
+      channel: 'AlphaKick',
+      platform: 'kick',
+      village: 'suna',
+    };
+    const fetchMock = vi.fn(async () => {
+      await new Promise(resolve => setTimeout(resolve, 10));
+      return {
+        ok: true,
+        json: async () => ({
+          channels: {
+            alphakick: { livestream: null },
+            testkick: { livestream: null },
+          },
+        }),
+      };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await Promise.all([
+      fetchBatchStreamStatuses([kickStream, kickB]),
+      fetchBatchStreamStatuses([kickStream, kickB]),
+    ]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
