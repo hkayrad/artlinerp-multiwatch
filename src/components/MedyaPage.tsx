@@ -3,13 +3,17 @@ import {
   ArrowLeftRight,
   Image as ImageIcon,
   Images,
+  Play,
   RefreshCw,
   Search,
   Upload,
+  Video as VideoIcon,
 } from 'lucide-react';
 import { FanartItem, FanartUploadResult, FanartVillage } from '../types/fanart';
+import { VideoItem, VideoUploadResult } from '../types/media';
 import { fetchGallery, filterFanartItems, getAdminSession } from '../services/fanartService';
 import { fetchScreenshotGallery } from '../services/screenshotService';
+import { filterVideoItems, listVideos } from '../services/videoService';
 import { moveMediaItem } from '../services/mediaMove';
 import { FANART_VILLAGES, formatFanartDate } from '../utils/fanartMeta';
 import { MEDYA_SOURCES, MedyaImageSource } from '../utils/medyaSourceMeta';
@@ -20,6 +24,8 @@ import { ToastMessage } from './Toast';
 import { VillageEmblem } from './VillageEmblems';
 import { FanartUploadModal } from './FanartUploadModal';
 import { FanartLightbox } from './FanartLightbox';
+import { VideoUploadModal } from './VideoUploadModal';
+import { VideoLightbox } from './VideoLightbox';
 import { OptimizedImage } from './OptimizedImage';
 
 export type MedyaTab = 'eserler' | 'ekran-goruntuleri' | 'videolar';
@@ -46,7 +52,25 @@ export function medyaTabToSearch(tab: MedyaTab): string {
   return tab === 'eserler' ? '' : `?tab=${tab}`;
 }
 
-/** Which image source (if any) a tab rides — videos arrive in #37. */
+/**
+ * Videolar tab copy (#37): the SSR-reachable config surface for the video
+ * section — same parameterization precedent as MEDYA_SOURCES for the image
+ * tabs. The section itself is only DOM-reachable behind a tab switch, so
+ * the strings live here where the logic-only tests can pin them.
+ */
+export const VIDEO_SECTION_COPY = {
+  title: 'Artline Video Galerisi',
+  intro:
+    'Topluluğun oyun videoları ve highlight montajları. Kendi bağlantını gönder veya galeriyi keşfet.',
+  submitLabel: 'Video Gönder',
+  searchPlaceholder: 'Başlık veya yükleyici ara...',
+  emptyTitle: 'Henüz yayınlanmış video yok',
+  emptyHint: 'İlk video bağlantısını göndermek için yukarıdaki Video Gönder butonunu kullanın.',
+  pendingToast: 'Video gönderiniz alındı! Yönetici onayından sonra galeride görünecektir.',
+  loadErrorFallback: 'Video galerisi yüklenirken hata oluştu.',
+} as const;
+
+/** Which image source a tab rides — the video tab rides its own section (#37). */
 function tabToImageSource(tab: MedyaTab): MedyaImageSource | null {
   if (tab === 'eserler') return 'fanart';
   if (tab === 'ekran-goruntuleri') return 'screenshots';
@@ -211,6 +235,81 @@ export const FanartGallery: React.FC<FanartGalleryProps> = ({
   );
 };
 
+interface VillageFilterBarProps {
+  selectedVillage: FanartVillage | 'all';
+  onSelectVillage: (village: FanartVillage | 'all') => void;
+  villageCounts: Record<FanartVillage | 'all', number>;
+  searchQuery: string;
+  onSearchChange: (query: string) => void;
+  searchPlaceholder: string;
+}
+
+/**
+ * Village pills + search bar (#34 pattern, reused by #37): one markup, two
+ * consumers — the image sections and the video section — so the video tab's
+ * "same pattern as the image tabs" acceptance is structural, not duplicated.
+ * Labels come from VILLAGE_META and counts ride the pills (§6.4).
+ */
+const VillageFilterBar: React.FC<VillageFilterBarProps> = ({
+  selectedVillage,
+  onSelectVillage,
+  villageCounts,
+  searchQuery,
+  onSearchChange,
+  searchPlaceholder,
+}) => {
+  return (
+    <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => onSelectVillage('all')}
+          className={`h-9 px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+            selectedVillage === 'all'
+              ? VILLAGE_META.all.activeClass
+              : `bg-surface border-line text-slate-300 ${VILLAGE_META.all.hoverTextClass} hover:bg-raised`
+          }`}
+        >
+          <span>{VILLAGE_META.all.label}</span>
+          <span className="font-mono text-[10px] opacity-80">{villageCounts.all}</span>
+        </button>
+
+        {FANART_VILLAGES.map((v) => {
+          const villageMeta = VILLAGE_META[v];
+          const active = selectedVillage === v;
+          return (
+            <button
+              key={v}
+              type="button"
+              onClick={() => onSelectVillage(v)}
+              className={`h-9 px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                active
+                  ? villageMeta.activeClass
+                  : `bg-surface border-line text-slate-300 ${villageMeta.hoverTextClass ?? ''} hover:bg-raised`
+              }`}
+            >
+              <VillageEmblem village={v === 'genel' ? 'all' : v} className="w-3.5 h-3.5" />
+              <span>{villageMeta.label}</span>
+              <span className="font-mono text-[10px] opacity-80">{villageCounts[v]}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="relative w-full sm:w-72">
+        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <input
+          type="search"
+          value={searchQuery}
+          onChange={(e) => onSearchChange(e.target.value)}
+          placeholder={searchPlaceholder}
+          className="w-full h-10 pl-9 pr-3 rounded-lg bg-surface border border-line text-sm text-slate-100 placeholder:text-slate-500"
+        />
+      </div>
+    </section>
+  );
+};
+
 interface ImageGallerySectionProps {
   source: MedyaImageSource;
   isAdmin: boolean;
@@ -365,55 +464,15 @@ const ImageGallerySection: React.FC<ImageGallerySectionProps> = ({
         </div>
       </section>
 
-      {/* Filter Pills & Search */}
-      <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setSelectedVillage('all')}
-            className={`h-9 px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
-              selectedVillage === 'all'
-                ? VILLAGE_META.all.activeClass
-                : `bg-surface border-line text-slate-300 ${VILLAGE_META.all.hoverTextClass} hover:bg-raised`
-            }`}
-          >
-            <span>{VILLAGE_META.all.label}</span>
-            <span className="font-mono text-[10px] opacity-80">{villageCounts.all}</span>
-          </button>
-
-          {FANART_VILLAGES.map((v) => {
-            const villageMeta = VILLAGE_META[v];
-            const active = selectedVillage === v;
-            return (
-              <button
-                key={v}
-                type="button"
-                onClick={() => setSelectedVillage(v)}
-                className={`h-9 px-3.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
-                  active
-                    ? villageMeta.activeClass
-                    : `bg-surface border-line text-slate-300 ${villageMeta.hoverTextClass ?? ''} hover:bg-raised`
-                }`}
-              >
-                <VillageEmblem village={v === 'genel' ? 'all' : v} className="w-3.5 h-3.5" />
-                <span>{villageMeta.label}</span>
-                <span className="font-mono text-[10px] opacity-80">{villageCounts[v]}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="relative w-full sm:w-72">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Başlık veya çizer ara..."
-            className="w-full h-10 pl-9 pr-3 rounded-lg bg-surface border border-line text-sm text-slate-100 placeholder:text-slate-500"
-          />
-        </div>
-      </section>
+      {/* Filter Pills & Search — shared bar (#37 extraction, markup verbatim) */}
+      <VillageFilterBar
+        selectedVillage={selectedVillage}
+        onSelectVillage={setSelectedVillage}
+        villageCounts={villageCounts}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder="Başlık veya çizer ara..."
+      />
 
       {/* Gallery Content */}
       <FanartGallery
@@ -458,16 +517,292 @@ const ImageGallerySection: React.FC<ImageGallerySectionProps> = ({
   );
 };
 
+interface VideoGalleryProps {
+  isLoading: boolean;
+  loadError: string | null;
+  /** Full gallery — distinguishes the two empty-state messages. */
+  items: VideoItem[];
+  /** Filtered items — what the grid renders. */
+  filteredItems: VideoItem[];
+  /** Section-specific empty-state copy (VIDEO_SECTION_COPY). */
+  emptyTitle: string;
+  emptyHint: string;
+  onOpenItem: (id: string) => void;
+}
+
+/**
+ * Video grid (#37, revision 1): the same four kept states as FanartGallery,
+ * but every tile is a pure placeholder — revision 1 dropped poster capture,
+ * so the tile renders a play overlay over a flat page background and makes
+ * no image request at all. No move control here (D3 excludes videos from
+ * category moves).
+ */
+export const VideoGallery: React.FC<VideoGalleryProps> = ({
+  isLoading,
+  loadError,
+  items,
+  filteredItems,
+  emptyTitle,
+  emptyHint,
+  onOpenItem,
+}) => {
+  return (
+    <>
+      {loadError ? (
+        <div className="p-8 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-center space-y-3">
+          <p className="text-base font-semibold text-rose-300">{loadError}</p>
+          <p className="text-sm text-slate-400">
+            Yerel geliştirme için Docker Apache (<code className="text-slate-200">npm run preview:apache</code>) veya cPanel PHP sunucusunun çalıştığından emin olun.
+          </p>
+        </div>
+      ) : isLoading ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div
+              key={i}
+              className="aspect-video rounded-2xl bg-surface border border-raised animate-pulse"
+            />
+          ))}
+        </div>
+      ) : filteredItems.length === 0 ? (
+        <div className="py-20 px-6 rounded-2xl bg-surface/60 border border-dashed border-line text-center space-y-4">
+          <Play className="w-12 h-12 text-slate-500 mx-auto" />
+          <div className="space-y-1.5">
+            <h3 className="text-base font-bold text-slate-200">
+              {items.length === 0 ? emptyTitle : 'Aramayla eşleşen video bulunamadı'}
+            </h3>
+            <p className="text-sm text-slate-400">
+              {items.length === 0 ? emptyHint : 'Farklı bir köy filtresi veya arama kelimesi deneyin.'}
+            </p>
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">
+          {filteredItems.map((item) => {
+            const villageMeta = VILLAGE_META[item.village] ?? VILLAGE_META.genel;
+            return (
+              <article
+                key={item.id}
+                className="group fanart-card-cv bg-surface border border-line/80 hover:border-orange-500/50 rounded-2xl overflow-hidden flex flex-col transition-colors"
+              >
+                <div className="relative aspect-video bg-page overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => onOpenItem(item.id)}
+                    className="w-full h-full block focus:outline-none"
+                    aria-label={`${item.title} videosunu oynat`}
+                  >
+                    {/* Placeholder tile: play overlay only — no image request (#37). */}
+                    <div className="w-full h-full flex items-center justify-center">
+                      <Play className="w-10 h-10 text-slate-600 group-hover:text-orange-400 transition-colors" />
+                    </div>
+                  </button>
+
+                  <Badge
+                    variant="village"
+                    village={item.village}
+                    className="absolute top-2.5 left-2.5 backdrop-blur-sm"
+                  >
+                    <VillageEmblem
+                      village={item.village === 'genel' ? 'all' : item.village}
+                      className="w-3 h-3"
+                    />
+                    {villageMeta.label}
+                  </Badge>
+                </div>
+
+                <div className="p-4 space-y-1.5 flex-1 flex flex-col">
+                  <h3 className="text-sm sm:text-base font-bold text-slate-100 truncate">
+                    {item.title}
+                  </h3>
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="text-orange-400 font-semibold truncate">{item.uploader}</span>
+                    <span className="text-slate-500 font-mono shrink-0">
+                      {formatFanartDate(item.approvedAt || item.createdAt)}
+                    </span>
+                  </div>
+                  {item.description && (
+                    <p className="text-xs text-slate-400 line-clamp-2 pt-1">
+                      {item.description}
+                    </p>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
+};
+
+interface VideoSectionProps {
+  isAdmin: boolean;
+  onNotify: (toast: ToastMessage) => void;
+}
+
+/**
+ * The Videolar section (#37): the image section's body shape — fetch,
+ * village pills + search, grid, upload modal, lightbox — wired to the
+ * videos.php contract (revision 1: links only, no file fields anywhere).
+ * No move control (D3); admin submissions auto-approve server-side, so the
+ * approved toast is the only publish path. Keyed off the tab in MedyaPage,
+ * so it mounts fresh like the image sections.
+ */
+export const VideoSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify }) => {
+  const [items, setItems] = useState<VideoItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const [selectedVillage, setSelectedVillage] = useState<FanartVillage | 'all'>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isUploadOpen, setIsUploadOpen] = useState(false);
+  const [lightboxId, setLightboxId] = useState<string | null>(null);
+
+  const notify = useCallback(
+    (type: ToastMessage['type'], message: string) => {
+      onNotify({ id: `videos-${Date.now()}`, type, message });
+    },
+    [onNotify]
+  );
+
+  const refreshGallery = useCallback(async () => {
+    setIsLoading(true);
+    setLoadError(null);
+    try {
+      setItems(await listVideos('all'));
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : VIDEO_SECTION_COPY.loadErrorFallback);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshGallery();
+  }, [refreshGallery]);
+
+  const filteredItems = useMemo(
+    () => filterVideoItems(items, selectedVillage, searchQuery),
+    [items, selectedVillage, searchQuery]
+  );
+
+  const villageCounts = useMemo(() => {
+    const counts: Record<FanartVillage | 'all', number> = {
+      all: items.length,
+      konoha: 0,
+      suna: 0,
+      genel: 0,
+    };
+    for (const item of items) {
+      counts[item.village] = (counts[item.village] || 0) + 1;
+    }
+    return counts;
+  }, [items]);
+
+  const lightboxIndex = useMemo(
+    () => (lightboxId ? filteredItems.findIndex((i) => i.id === lightboxId) : -1),
+    [filteredItems, lightboxId]
+  );
+  const lightboxItem = lightboxIndex >= 0 ? filteredItems[lightboxIndex] : null;
+
+  const handleUploaded = (result: VideoUploadResult) => {
+    setIsUploadOpen(false);
+    if (result.status === 'approved') {
+      setItems((prev) => [result.item, ...prev]);
+      notify('success', `"${result.item.title}" galeriye yayınlandı.`);
+    } else {
+      notify('success', VIDEO_SECTION_COPY.pendingToast);
+    }
+  };
+
+  return (
+    <>
+      {/* Top Action Bar — mirrors the image sections' header shape */}
+      <section className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-line/70">
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-2">
+            <VideoIcon className="w-6 h-6 text-orange-400" />
+            <h2 className="text-xl sm:text-2xl font-bold text-slate-100 naruto-title">
+              {VIDEO_SECTION_COPY.title}
+            </h2>
+          </div>
+          <p className="text-sm text-slate-400">{VIDEO_SECTION_COPY.intro}</p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={refreshGallery}
+            title="Galeriyi yenile"
+            className="h-10 w-10 rounded-lg bg-surface hover:bg-raised border border-line text-slate-300 hover:text-white inline-flex items-center justify-center transition-colors"
+          >
+            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+          </button>
+
+          <Button variant="primary" className="h-10" onClick={() => setIsUploadOpen(true)}>
+            <Upload className="w-4 h-4" />
+            <span>{VIDEO_SECTION_COPY.submitLabel}</span>
+          </Button>
+        </div>
+      </section>
+
+      <VillageFilterBar
+        selectedVillage={selectedVillage}
+        onSelectVillage={setSelectedVillage}
+        villageCounts={villageCounts}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder={VIDEO_SECTION_COPY.searchPlaceholder}
+      />
+
+      {/* Gallery Content */}
+      <VideoGallery
+        isLoading={isLoading}
+        loadError={loadError}
+        items={items}
+        filteredItems={filteredItems}
+        emptyTitle={VIDEO_SECTION_COPY.emptyTitle}
+        emptyHint={VIDEO_SECTION_COPY.emptyHint}
+        onOpenItem={setLightboxId}
+      />
+
+      {/* Modals */}
+      <VideoUploadModal
+        isOpen={isUploadOpen}
+        isAdmin={isAdmin}
+        onClose={() => setIsUploadOpen(false)}
+        onUploaded={handleUploaded}
+      />
+
+      <VideoLightbox
+        item={lightboxItem}
+        hasPrev={lightboxIndex > 0}
+        hasNext={lightboxIndex >= 0 && lightboxIndex < filteredItems.length - 1}
+        onClose={() => setLightboxId(null)}
+        onPrev={() => {
+          if (lightboxIndex > 0) setLightboxId(filteredItems[lightboxIndex - 1].id);
+        }}
+        onNext={() => {
+          if (lightboxIndex >= 0 && lightboxIndex < filteredItems.length - 1) {
+            setLightboxId(filteredItems[lightboxIndex + 1].id);
+          }
+        }}
+      />
+    </>
+  );
+};
+
 interface MedyaPageProps {
   onNotify: (toast: ToastMessage) => void;
 }
 
 /**
- * Medya page (#32/#34): the tabbed media surface that absorbed the fanart
- * gallery. Eserler + Ekran Görüntüleri share one gallery section (keyed by
- * source); the Videolar tab is still a stub until #37. The admin session
- * resolves on mount and gates the admin upload/move surfaces — the public
- * page is no longer hardcoded to isAdmin={false}.
+ * Medya page (#32/#34/#37): the tabbed media surface that absorbed the
+ * fanart gallery. Eserler + Ekran Görüntüleri share one gallery section
+ * (keyed by source); the Videolar tab rides the video section (#37). The
+ * admin session resolves on mount and gates the admin upload/move surfaces —
+ * the public page is no longer hardcoded to isAdmin={false}.
  */
 export const MedyaPage: React.FC<MedyaPageProps> = ({ onNotify }) => {
   const [activeTab, setActiveTab] = useState<MedyaTab>(() =>
@@ -540,10 +875,7 @@ export const MedyaPage: React.FC<MedyaPageProps> = ({ onNotify }) => {
             onNotify={onNotify}
           />
         ) : (
-          /* Stub panel — replaced by the video grid in #37. */
-          <div className="py-20 px-6 rounded-2xl bg-surface/60 border border-dashed border-line text-center">
-            <p className="text-sm text-slate-400">Bu sekme henüz hazırlanıyor.</p>
-          </div>
+          <VideoSection isAdmin={isAdmin} onNotify={onNotify} />
         )}
       </div>
     </div>

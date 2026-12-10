@@ -4,11 +4,15 @@ import type { ComponentProps } from 'react';
 import {
   MedyaPage,
   FanartGallery,
+  VideoSection,
+  VideoGallery,
+  VIDEO_SECTION_COPY,
   parseMedyaTab,
   medyaTabToSearch,
 } from './MedyaPage';
 import { MEDYA_SOURCES } from '../utils/medyaSourceMeta';
 import type { FanartItem } from '../types/fanart';
+import type { VideoItem } from '../types/media';
 
 /**
  * Characterization of the Medya page (#32/#34) — the fanart gallery restyle
@@ -346,5 +350,124 @@ describe('FanartGallery comfy density (§4.5 + §4.2)', () => {
     expect(html).toContain('text-sm sm:text-base font-bold');
     expect(html).toContain('justify-between gap-2 text-xs');
     expect(html).toContain('text-xs text-slate-400 line-clamp-2');
+  });
+});
+
+describe('Videolar section (#37, revision 1)', () => {
+  function makeVideo(overrides: Partial<VideoItem> & Pick<VideoItem, 'id'>): VideoItem {
+    return {
+      title: `Video ${overrides.id}`,
+      uploader: 'Yükleyici',
+      village: 'genel',
+      linkUrl: 'https://youtu.be/dQw4w9WgXcQ',
+      sourceType: 'embed',
+      embedUrl: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+      createdAt: '2026-03-05T12:00:00.000Z',
+      uploadedBy: 'visitor',
+      ...overrides,
+    };
+  }
+
+  function renderVideoGallery(
+    overrides: Partial<ComponentProps<typeof VideoGallery>> = {}
+  ) {
+    const props: ComponentProps<typeof VideoGallery> = {
+      isLoading: false,
+      loadError: null,
+      items: [],
+      filteredItems: [],
+      emptyTitle: VIDEO_SECTION_COPY.emptyTitle,
+      emptyHint: VIDEO_SECTION_COPY.emptyHint,
+      onOpenItem: noop,
+      ...overrides,
+    };
+    return renderToStaticMarkup(<VideoGallery {...props} />);
+  }
+
+  it('pins the section copy until the tab is DOM-reachable', () => {
+    // Same parameterization precedent as MEDYA_SOURCES: the video section's
+    // user-visible copy is the SSR-reachable config surface (reaching the
+    // tab needs a DOM), mirroring the image tabs' sentence structure (§12).
+    expect(VIDEO_SECTION_COPY.title).toBe('Artline Video Galerisi');
+    expect(VIDEO_SECTION_COPY.submitLabel).toBe('Video Gönder');
+    expect(VIDEO_SECTION_COPY.searchPlaceholder).toBe('Başlık veya yükleyici ara...');
+    expect(VIDEO_SECTION_COPY.emptyTitle).toBe('Henüz yayınlanmış video yok');
+    expect(VIDEO_SECTION_COPY.pendingToast).toContain('Video gönderiniz alındı!');
+  });
+
+  it('renders the video section at its initial loading state', () => {
+    const html = renderToStaticMarkup(<VideoSection isAdmin={false} onNotify={noop} />);
+    // Header identity + intro (Turkish, §12) — same shape as the image
+    // sections' headers.
+    expect(html).toContain('Artline Video Galerisi');
+    expect(html).toContain('Topluluğun oyun videoları ve highlight montajları.');
+    // The CTA + refresh chip ride the same h-10 lift as the image sections.
+    expect(html).toContain('>Video Gönder<');
+    expect(buttonTag(html, 'Galeriyi yenile')).toContain('h-10 w-10');
+    // Village pills + search — the shared filter bar (same pattern as #34).
+    expect(html).toContain('>Tümü<');
+    expect(html).toContain('placeholder="Başlık veya yükleyici ara..."');
+    // Skeleton while loading (8 pulsing aspect-video tiles).
+    expect(html.match(/animate-pulse/g)).toHaveLength(8);
+  });
+
+  it('renders placeholder tiles with no image request for every video', () => {
+    // Revision 1 acceptance: every tile is a pure placeholder — the grid
+    // must not contain a single <img> element (no posters exist to fetch).
+    const embed = makeVideo({ id: 'v1', title: 'Konoha Düellosu', village: 'konoha' });
+    const direct = makeVideo({
+      id: 'v2',
+      title: 'Çöl Kaydı',
+      village: 'suna',
+      sourceType: 'direct',
+      embedUrl: undefined,
+      linkUrl: 'https://cdn.example.com/a.mp4',
+      description: 'Gece kaydı.',
+    });
+    const html = renderVideoGallery({ items: [embed, direct], filteredItems: [embed, direct] });
+
+    expect(html).not.toContain('<img');
+    expect(html.match(/<article/g)).toHaveLength(2);
+    // Play overlay + per-item open label; village badges from the shared meta.
+    expect(html).toContain('aria-label="Konoha Düellosu videosunu oynat"');
+    expect(html).toContain('bg-emerald-500/15 text-emerald-300 border-emerald-500/40');
+    expect(html).toContain('bg-amber-500/15 text-amber-300 border-amber-500/40');
+    // Card meta: title, uploader (D8 rename), date, description.
+    expect(html).toContain('Konoha Düellosu');
+    expect(html).toContain('Yükleyici');
+    expect(html).toContain('05 Mar 2026');
+    expect(html).toContain('Gece kaydı.');
+  });
+
+  it('keeps the four gallery states and the video vocabulary', () => {
+    // Error state rides the same rose semantic + server hint as FanartGallery.
+    const error = renderVideoGallery({ loadError: 'Sunucu hatası (500)' });
+    expect(error).toContain('border-rose-500/30');
+    expect(error).toContain('npm run preview:apache');
+
+    // Empty vs no-match distinction (same behavior as the image grid).
+    const empty = renderVideoGallery();
+    expect(empty).toContain('Henüz yayınlanmış video yok');
+    expect(
+      empty
+    ).toContain('İlk video bağlantısını göndermek için yukarıdaki Video Gönder butonunu kullanın.');
+    const noMatch = renderVideoGallery({
+      items: [makeVideo({ id: 'v1' })],
+      filteredItems: [],
+    });
+    expect(noMatch).toContain('Aramayla eşleşen video bulunamadı');
+
+    // Skeleton state: 8 pulsing tiles.
+    const loading = renderVideoGallery({ isLoading: true });
+    expect(loading.match(/animate-pulse/g)).toHaveLength(8);
+  });
+
+  it('carries no move chrome on video cards (D3)', () => {
+    // D3: category moves apply to the image domains only — the video grid
+    // must never render the move control, admin or visitor.
+    const item = makeVideo({ id: 'v1', village: 'konoha' });
+    const html = renderVideoGallery({ items: [item], filteredItems: [item] });
+    expect(html).not.toContain('Taşı:');
+    expect(html).not.toContain('top-2.5 right-2.5');
   });
 });

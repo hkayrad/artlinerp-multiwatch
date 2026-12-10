@@ -1,0 +1,118 @@
+import { describe, it, expect } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import type { ComponentProps } from 'react';
+import { VideoLightbox } from './VideoLightbox';
+import type { VideoItem } from '../types/media';
+
+/**
+ * Characterization of the video lightbox (#37, D6).
+ *
+ * WHY these pins: the playback contract is the acceptance surface — platform
+ * embeds must play through an iframe with the SERVER-NORMALIZED embedUrl
+ * (never the raw linkUrl, which may carry tracking params), direct URLs must
+ * play through the HTML5 <video> element with the stored linkUrl. The chrome
+ * mirrors FanartLightbox's visitor shape (village badge, title, uploader,
+ * date, source link) and carries NO admin chrome — D3 excludes videos from
+ * move controls, so a stray move button here would be a spec violation.
+ * Actual playback (iframe load, video decoding) needs a browser; the SSR
+ * render pins the element/URL wiring that drives it.
+ */
+
+type LightboxProps = ComponentProps<typeof VideoLightbox>;
+
+const noop = () => {};
+
+function makeVideo(overrides: Partial<VideoItem> & Pick<VideoItem, 'id'>): VideoItem {
+  return {
+    title: `Video ${overrides.id}`,
+    uploader: 'Yükleyici',
+    village: 'genel',
+    linkUrl: 'https://youtu.be/dQw4w9WgXcQ',
+    sourceType: 'embed',
+    embedUrl: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+    createdAt: '2026-03-05T12:00:00.000Z',
+    uploadedBy: 'visitor',
+    ...overrides,
+  };
+}
+
+function renderLightbox(overrides: Partial<LightboxProps> = {}) {
+  const props: LightboxProps = {
+    item: null,
+    hasPrev: false,
+    hasNext: false,
+    onClose: noop,
+    onPrev: noop,
+    onNext: noop,
+    ...overrides,
+  };
+  return renderToStaticMarkup(<VideoLightbox {...props} />);
+}
+
+describe('VideoLightbox playback contract (#37, D6)', () => {
+  it('renders nothing without an item', () => {
+    expect(renderLightbox()).toBe('');
+  });
+
+  it('plays platform embeds through an iframe with the normalized embedUrl', () => {
+    const item = makeVideo({ id: 'vd-1', title: 'Konoha Düellosu' });
+    const html = renderLightbox({ item });
+
+    // The iframe src is the server-normalized embed URL, never the raw link.
+    expect(html).toContain('src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"');
+    expect(html).not.toContain('src="https://youtu.be/dQw4w9WgXcQ"');
+    // Embeddable-player permissions + fullscreen (same contract as YouTube).
+    // SSR serializer lowercases `allowFullScreen` → `allowfullscreen` (the
+    // documented casing quirk — casing is not the contract).
+    expect(html).toContain('allowfullscreen');
+    expect(html).toContain('allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"');
+    // 16:9 stage, no HTML5 video element on the embed path.
+    expect(html).toContain('aspect-video');
+    expect(html).not.toMatch(/<video/);
+  });
+
+  it('plays direct URLs through the HTML5 video element', () => {
+    const item = makeVideo({
+      id: 'vd-2',
+      sourceType: 'direct',
+      embedUrl: undefined,
+      linkUrl: 'https://cdn.example.com/clip.mp4',
+    });
+    const html = renderLightbox({ item });
+
+    expect(html).toMatch(/<video[^>]*controls[^>]*>/);
+    expect(html).toContain('src="https://cdn.example.com/clip.mp4"');
+    expect(html).not.toMatch(/<iframe/);
+  });
+
+  it('keeps the visitor chrome: badge, title, uploader, date and source link', () => {
+    const item = makeVideo({
+      id: 'vd-3',
+      title: 'Çöl Kaydı',
+      uploader: '@kum_gorusu',
+      village: 'suna',
+      description: 'Gece kaydı.',
+    });
+    const html = renderLightbox({ item });
+
+    // Village badge from the shared meta vocabulary (§6.4).
+    expect(html).toContain('bg-amber-500/15 text-amber-300 border-amber-500/40');
+    expect(html).toContain('>Suna<');
+    // Card meta: title, uploader (D8 rename), description, tr-TR date.
+    expect(html).toContain('Çöl Kaydı');
+    expect(html).toContain('@kum_gorusu');
+    expect(html).toContain('Gece kaydı.');
+    expect(html).toContain('05 Mar 2026');
+    // Source link opens the ORIGINAL submitted URL in a new tab.
+    expect(html).toContain('href="https://youtu.be/dQw4w9WgXcQ"');
+    expect(html).toContain('rel="noopener noreferrer"');
+    expect(html).toContain('title="Kaynakta aç"');
+  });
+
+  it('carries no admin chrome — D3 excludes videos from move controls', () => {
+    const html = renderLightbox({ item: makeVideo({ id: 'vd-4' }) });
+    expect(html).not.toContain('Taşı:');
+    expect(html).not.toContain('Eseri sil');
+    expect(html).not.toContain('Doğrudan');
+  });
+});
