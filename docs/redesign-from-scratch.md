@@ -1,6 +1,6 @@
 # Ground-Up UI Redesign — Artline Multiwatch
 
-> Agreed via grilling session on 2026-12-08 (3 rounds, 18 decisions; shared understanding confirmed). **Not yet implemented** — this is the implementation spec.
+> Agreed via grilling session on 2026-12-08 (3 rounds, 18 decisions; shared understanding confirmed). **Implemented** on `master` (spec preserved for reference).
 > Branch: `redesign/from-scratch` (cut from `master` @ `6b01144`).
 > Supersedes `docs/ui-redesign.md`: the first effort (issues #1–#16, merged) restyled the old structure — per `GLOSSARY.md` that was a refactor, not a redesign. This spec changes the structure itself.
 
