@@ -45,6 +45,7 @@ import {
   approveVideo,
   deleteVideo,
   getPendingVideos,
+  getVideoThumbnailUrl,
   isStreamableUrl,
   listVideos,
   retryVideoMirror,
@@ -631,21 +632,33 @@ export const PendingVideoCard: React.FC<PendingVideoCardProps> = ({
   const [uploader, setUploader] = useState(item.uploader);
   const [village, setVillage] = useState<FanartVillage>(item.village);
   const isBusy = busyId === item.id;
+  const thumbnailUrl = getVideoThumbnailUrl(item);
 
   return (
     <div className="bg-page border border-line/80 rounded-xl overflow-hidden flex flex-col">
-      {/* Link preview — revision 1: new tab only, no server-side playback */}
+      {/* Link preview — thumbnail when available, new tab only, no server-side playback */}
       <div className="relative aspect-video bg-surface overflow-hidden flex flex-col items-center justify-center gap-2 p-3">
-        <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-orange-500/15 border border-orange-500/40 text-[10px] font-semibold text-orange-300">
+        {thumbnailUrl && (
+          <>
+            <OptimizedImage
+              src={thumbnailUrl}
+              alt={item.title}
+              loading="lazy"
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+            <div className="absolute inset-0 bg-black/55 pointer-events-none" />
+          </>
+        )}
+        <span className="relative z-10 self-start px-2 py-0.5 rounded-md bg-orange-500/15 border border-orange-500/40 text-[10px] font-semibold text-orange-300 backdrop-blur-sm mb-auto">
           Onay Bekliyor
         </span>
-        <Play className="w-8 h-8 text-slate-600" />
+        <Play className="relative z-10 w-8 h-8 text-slate-200/80" />
         <a
           href={item.linkUrl}
           target="_blank"
           rel="noopener noreferrer"
           title="Bağlantıyı yeni sekmede aç"
-          className="max-w-full text-xs text-orange-400 hover:text-orange-300 inline-flex items-center gap-1 transition-colors"
+          className="relative z-10 max-w-full text-xs text-orange-400 hover:text-orange-300 inline-flex items-center gap-1 transition-colors mb-auto"
         >
           <ExternalLink className="w-3.5 h-3.5 shrink-0" />
           <span className="truncate">{item.linkUrl}</span>
@@ -884,6 +897,7 @@ export const PublishedVideoCard: React.FC<PublishedVideoCardProps> = ({
 }) => {
   const villageMeta = VILLAGE_META[item.village] ?? VILLAGE_META.genel;
   const mirrorBadge = getMirrorBadgeMeta(item);
+  const thumbnailUrl = getVideoThumbnailUrl(item);
   const canTriggerMirror =
     Boolean(onRetryMirror) &&
     isStreamableUrl(item.originalLinkUrl ?? item.linkUrl) &&
@@ -898,9 +912,26 @@ export const PublishedVideoCard: React.FC<PublishedVideoCardProps> = ({
           target="_blank"
           rel="noopener noreferrer"
           title="Bağlantıyı yeni sekmede aç"
-          className="w-full h-full flex items-center justify-center"
+          className="relative w-full h-full flex items-center justify-center group"
         >
-          <Play className="w-8 h-8 text-slate-600 hover:text-orange-400 transition-colors" />
+          {thumbnailUrl ? (
+            <>
+              <OptimizedImage
+                src={thumbnailUrl}
+                alt={item.title}
+                loading="lazy"
+                className="w-full h-full object-cover"
+                fallbackNode={
+                  <Play className="w-8 h-8 text-slate-600 hover:text-orange-400 transition-colors" />
+                }
+              />
+              <div className="absolute inset-0 bg-black/25 group-hover:bg-black/40 transition-colors flex items-center justify-center pointer-events-none">
+                <Play className="w-8 h-8 text-white/90 group-hover:text-orange-400 transition-colors" />
+              </div>
+            </>
+          ) : (
+            <Play className="w-8 h-8 text-slate-600 hover:text-orange-400 transition-colors" />
+          )}
         </a>
         <Badge
           variant="village"

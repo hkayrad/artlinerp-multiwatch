@@ -19,8 +19,7 @@ $config = load_fanart_config();
 if ($method === 'GET') {
     if (($_GET['scope'] ?? '') === 'pending') {
         require_admin($config);
-        $pending = videos_read_store('pending.json');
-        $pending = array_values(array_filter($pending, 'is_array'));
+        $pending = backfill_video_thumbnails('pending.json', 4);
         usort($pending, static function (array $a, array $b): int {
             return strcmp((string)($b['createdAt'] ?? ''), (string)($a['createdAt'] ?? ''));
         });
@@ -29,7 +28,7 @@ if ($method === 'GET') {
 
     // Gallery: metadata-only records, so the read-time sort stands in for
     // fanart's sync sort — newest createdAt first, village filter identical.
-    $items = array_values(array_filter(videos_read_store('gallery.json'), 'is_array'));
+    $items = backfill_video_thumbnails('gallery.json', 4);
     $village = strtolower(trim((string)($_GET['village'] ?? '')));
     if ($village !== '' && $village !== 'all' && in_array($village, FANART_ALLOWED_VILLAGES, true)) {
         $items = array_values(array_filter(
@@ -97,6 +96,10 @@ if ($method === 'POST') {
     ];
     if ($link['sourceType'] === 'embed') {
         $record['embedUrl'] = $link['embedUrl'];
+    }
+    $thumbUrl = resolve_video_thumbnail_url($record, true);
+    if ($thumbUrl !== null) {
+        $record['thumbnailUrl'] = $thumbUrl;
     }
 
     if ($isAdmin) {

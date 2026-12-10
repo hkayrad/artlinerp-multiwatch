@@ -13,7 +13,7 @@ import { FanartItem, FanartUploadResult, FanartVillage } from '../types/fanart';
 import { VideoItem, VideoUploadResult } from '../types/media';
 import { fetchGallery, filterFanartItems, getAdminSession } from '../services/fanartService';
 import { fetchScreenshotGallery } from '../services/screenshotService';
-import { filterVideoItems, listVideos } from '../services/videoService';
+import { filterVideoItems, getVideoThumbnailUrl, listVideos } from '../services/videoService';
 import { moveMediaItem } from '../services/mediaMove';
 import { FANART_VILLAGES, formatFanartDate } from '../utils/fanartMeta';
 import { MEDYA_SOURCES, MedyaImageSource } from '../utils/medyaSourceMeta';
@@ -579,8 +579,9 @@ export const VideoGallery: React.FC<VideoGalleryProps> = ({
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">
-          {filteredItems.map((item) => {
+          {filteredItems.map((item, index) => {
             const villageMeta = VILLAGE_META[item.village] ?? VILLAGE_META.genel;
+            const thumbnailUrl = getVideoThumbnailUrl(item);
             return (
               <article
                 key={item.id}
@@ -590,13 +591,34 @@ export const VideoGallery: React.FC<VideoGalleryProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenItem(item.id)}
-                    className="w-full h-full block focus:outline-none"
+                    className="w-full h-full block focus:outline-none relative"
                     aria-label={`${item.title} videosunu oynat`}
                   >
-                    {/* Placeholder tile: play overlay only — no image request (#37). */}
-                    <div className="w-full h-full flex items-center justify-center">
-                      <Play className="w-10 h-10 text-slate-600 group-hover:text-orange-400 transition-colors" />
-                    </div>
+                    {thumbnailUrl ? (
+                      <>
+                        <OptimizedImage
+                          src={thumbnailUrl}
+                          alt={item.title}
+                          loading={index < 4 ? 'eager' : 'lazy'}
+                          fetchPriority={index < 2 ? 'high' : 'auto'}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          fallbackNode={
+                            <div className="w-full h-full flex items-center justify-center bg-page">
+                              <Play className="w-10 h-10 text-slate-600 group-hover:text-orange-400 transition-colors" />
+                            </div>
+                          }
+                        />
+                        <div className="absolute inset-0 bg-black/20 group-hover:bg-black/35 transition-colors flex items-center justify-center pointer-events-none">
+                          <span className="w-11 h-11 rounded-full bg-black/65 border border-white/20 flex items-center justify-center backdrop-blur-sm group-hover:border-orange-400/70 transition-colors">
+                            <Play className="w-5 h-5 text-white group-hover:text-orange-400 fill-current ml-0.5 transition-colors" />
+                          </span>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center">
+                        <Play className="w-10 h-10 text-slate-600 group-hover:text-orange-400 transition-colors" />
+                      </div>
+                    )}
                   </button>
 
                   <Badge

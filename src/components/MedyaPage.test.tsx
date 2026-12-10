@@ -411,9 +411,7 @@ describe('Videolar section (#37, revision 1)', () => {
     expect(html.match(/animate-pulse/g)).toHaveLength(8);
   });
 
-  it('renders placeholder tiles with no image request for every video', () => {
-    // Revision 1 acceptance: every tile is a pure placeholder — the grid
-    // must not contain a single <img> element (no posters exist to fetch).
+  it('renders thumbnails for videos with thumbnail sources and play placeholders for direct videos', () => {
     const embed = makeVideo({ id: 'v1', title: 'Konoha Düellosu', village: 'konoha' });
     const direct = makeVideo({
       id: 'v2',
@@ -426,7 +424,9 @@ describe('Videolar section (#37, revision 1)', () => {
     });
     const html = renderVideoGallery({ items: [embed, direct], filteredItems: [embed, direct] });
 
-    expect(html).not.toContain('<img');
+    // YouTube card renders its derived thumbnail via OptimizedImage; direct .mp4 stays placeholder-only.
+    expect(html.match(/<img/g)).toHaveLength(1);
+    expect(html).toContain('src="https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg"');
     expect(html.match(/<article/g)).toHaveLength(2);
     // Play overlay + per-item open label; village badges from the shared meta.
     expect(html).toContain('aria-label="Konoha Düellosu videosunu oynat"');
@@ -437,7 +437,7 @@ describe('Videolar section (#37, revision 1)', () => {
     expect(html).toContain('Yükleyici');
     expect(html).toContain('05 Mar 2026');
     expect(html).toContain('Gece kaydı.');
-    // Official YouTube attribution link renders on YouTube cards only (inline SVG, no <img>).
+    // Official YouTube attribution link renders on YouTube cards only (inline SVG, no <img> inside badge).
     expect(html).toContain('Konoha Düellosu — YouTube&#x27;da izle');
     expect(html).not.toContain('Çöl Kaydı — YouTube&#x27;da izle');
   });

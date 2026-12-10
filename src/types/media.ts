@@ -19,6 +19,8 @@ export interface VideoItem {
   sourceType: 'embed' | 'direct';
   /** Server-normalized embed URL (platform embeds only). */
   embedUrl?: string;
+  /** Resolved thumbnail image URL (YouTube i.ytimg.com or oEmbed thumbnail). */
+  thumbnailUrl?: string;
   createdAt: string;
   approvedAt?: string;
   uploadedBy: 'admin' | 'visitor';

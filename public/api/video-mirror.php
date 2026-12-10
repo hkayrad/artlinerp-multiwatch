@@ -110,9 +110,10 @@ if ($method === 'POST') {
                 $item['embedUrl'] = 'https://www.youtube-nocookie.com/embed/' . $ytId;
                 $item['sourceType'] = 'embed';
                 $item['youtubeVideoId'] = $ytId;
+                $item['thumbnailUrl'] = 'https://i.ytimg.com/vi/' . $ytId . '/hqdefault.jpg';
                 $item['mirrorStatus'] = 'completed';
                 $item['mirroredAt'] = $nowIso;
-                unset($item['mirrorError'], $item['mirrorPermanent'], $item['mirrorStartedAt']);
+                unset($item['mirrorError'], $item['mirrorPermanent'], $item['mirrorStartedAt'], $item['thumbnailCheckedAt']);
                 return $item;
             }
 

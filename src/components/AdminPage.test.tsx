@@ -363,8 +363,24 @@ describe('PublishedVideoCard mirror badges & retry gating', () => {
         onRetryMirror={noop}
       />
     );
-    expect(html).toContain("YouTube&#x27;da");
+    expect(html).toContain('YouTube&#x27;da');
+    expect(html).toContain('src="https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg"');
     expect(html).not.toContain('YouTube aktarımını başlat');
+  });
+
+  it('renders stored thumbnailUrl on PendingVideoCard and PublishedVideoCard', () => {
+    const pendingHtml = renderToStaticMarkup(
+      <PendingVideoCard
+        item={{
+          ...baseStreamable,
+          thumbnailUrl: 'https://cdn.streamable.com/image/xajhi6.jpg',
+        }}
+        busyId={null}
+        onApprove={noop}
+        onReject={noop}
+      />
+    );
+    expect(pendingHtml).toContain('src="https://cdn.streamable.com/image/xajhi6.jpg"');
   });
 
   it('shows no mirror badge or retry button for native non-Streamable videos', () => {

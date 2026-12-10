@@ -23,6 +23,65 @@ const DIRECT_VIDEO_EXTENSIONS = ['mp4', 'webm', 'ogg'];
 const YOUTUBE_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
 const STREAMABLE_PATH_PATTERN = /^\/(?:e\/)?([A-Za-z0-9_-]{4,16})$/;
 
+export function extractYouTubeId(rawUrl: string): string | null {
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+    let host = parsed.hostname.toLowerCase();
+    if (host.startsWith('www.')) host = host.slice(4);
+    const path = parsed.pathname;
+
+    if (host === 'youtube.com' || host === 'm.youtube.com') {
+      let ytId = '';
+      if (path === '/watch') {
+        ytId = parsed.searchParams.get('v') ?? '';
+      } else {
+        const m = path.match(/^\/(?:shorts|embed)\/([A-Za-z0-9_-]{11})$/);
+        if (m) ytId = m[1];
+      }
+      return YOUTUBE_ID_PATTERN.test(ytId) ? ytId : null;
+    }
+
+    if (host === 'youtube-nocookie.com') {
+      const m = path.match(/^\/embed\/([A-Za-z0-9_-]{11})$/);
+      return m && YOUTUBE_ID_PATTERN.test(m[1]) ? m[1] : null;
+    }
+
+    if (host === 'youtu.be') {
+      const m = path.match(/^\/([A-Za-z0-9_-]{11})$/);
+      return m && YOUTUBE_ID_PATTERN.test(m[1]) ? m[1] : null;
+    }
+
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function getVideoThumbnailUrl(
+  item: Pick<VideoItem, 'thumbnailUrl' | 'youtubeVideoId' | 'embedUrl' | 'linkUrl'>
+): string | null {
+  if (item.youtubeVideoId && YOUTUBE_ID_PATTERN.test(item.youtubeVideoId)) {
+    return `https://i.ytimg.com/vi/${item.youtubeVideoId}/hqdefault.jpg`;
+  }
+  if (item.thumbnailUrl) {
+    try {
+      const parsed = new URL(item.thumbnailUrl);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        return item.thumbnailUrl;
+      }
+    } catch {
+      // fall through to derived check
+    }
+  }
+  const ytId =
+    extractYouTubeId(item.embedUrl ?? '') ?? extractYouTubeId(item.linkUrl);
+  if (ytId) {
+    return `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`;
+  }
+  return null;
+}
+
 export function isStreamableUrl(rawUrl: string): boolean {
   try {
     const parsed = new URL(rawUrl.trim());

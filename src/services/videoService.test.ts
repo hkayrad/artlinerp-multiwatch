@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   detectVideoSource,
+  extractYouTubeId,
   filterVideoItems,
+  getVideoThumbnailUrl,
   isStreamableUrl,
   listVideos,
   getPendingVideos,
@@ -270,5 +272,35 @@ describe('videos.php wire contract (#37)', () => {
     expect(isStreamableUrl('https://www.streamable.com/e/xajhi6')).toBe(true);
     expect(isStreamableUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ')).toBe(false);
     expect(isStreamableUrl('not-a-url')).toBe(false);
+  });
+
+  it('resolves video thumbnails from youtubeVideoId, stored thumbnailUrl, or YouTube links', () => {
+    expect(extractYouTubeId(`https://www.youtube-nocookie.com/embed/${ytId}`)).toBe(ytId);
+    expect(
+      getVideoThumbnailUrl({
+        youtubeVideoId: ytId,
+        thumbnailUrl: 'https://cdn.streamable.com/image/old.jpg',
+        linkUrl: `https://www.youtube.com/watch?v=${ytId}`,
+      })
+    ).toBe(`https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`);
+
+    expect(
+      getVideoThumbnailUrl({
+        thumbnailUrl: 'https://cdn.streamable.com/image/xajhi6.jpg',
+        linkUrl: 'https://streamable.com/xajhi6',
+      })
+    ).toBe('https://cdn.streamable.com/image/xajhi6.jpg');
+
+    expect(
+      getVideoThumbnailUrl({
+        linkUrl: `https://youtu.be/${ytId}`,
+      })
+    ).toBe(`https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`);
+
+    expect(
+      getVideoThumbnailUrl({
+        linkUrl: 'https://cdn.example.com/clip.mp4',
+      })
+    ).toBeNull();
   });
 });

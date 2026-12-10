@@ -515,19 +515,10 @@ function videos_write_store(string $filename, array $data): bool
     return write_json_file(videos_data_dir() . '/' . $filename, $data);
 }
 
-/**
- * Atomically reads, mutates, and writes a single item in videos-data/gallery.json
- * under a single exclusive file lock so concurrent worker callbacks and admin
- * edits cannot clobber one another.
- *
- * $mutator receives the matching item array and returns the updated item array
- * (or null to abort without writing). Returns the updated item, or null if not
- * found or aborted.
- */
-function videos_mutate_gallery_item(string $id, callable $mutator): ?array
+function videos_mutate_store_item(string $storeFilename, string $id, callable $mutator): ?array
 {
     ensure_videos_dirs();
-    $path = videos_data_dir() . '/gallery.json';
+    $path = videos_data_dir() . '/' . $storeFilename;
     $fp = @fopen($path, 'c+b');
     if ($fp === false) {
         return null;
@@ -580,6 +571,16 @@ function videos_mutate_gallery_item(string $id, callable $mutator): ?array
 }
 
 /**
+ * Atomically reads, mutates, and writes a single item in videos-data/gallery.json
+ * under a single exclusive file lock so concurrent worker callbacks and admin
+ * edits cannot clobber one another.
+ */
+function videos_mutate_gallery_item(string $id, callable $mutator): ?array
+{
+    return videos_mutate_store_item('gallery.json', $id, $mutator);
+}
+
+/**
  * Extracts a Streamable shortcode from a watch or embed URL (or null if not Streamable).
  */
 function extract_streamable_code(string $rawUrl): ?string
@@ -605,6 +606,247 @@ function extract_streamable_code(string $rawUrl): ?string
         return $m[1];
     }
     return null;
+}
+
+function extract_youtube_id(string $rawUrl): ?string
+{
+    $url = trim($rawUrl);
+    $parts = parse_url($url);
+    if (!is_array($parts) || empty($parts['host']) || !isset($parts['scheme'])) {
+        return null;
+    }
+    $scheme = strtolower((string)$parts['scheme']);
+    if ($scheme !== 'http' && $scheme !== 'https') {
+        return null;
+    }
+    $host = strtolower((string)$parts['host']);
+    if (str_starts_with($host, 'www.')) {
+        $host = substr($host, 4);
+    }
+    $path = (string)($parts['path'] ?? '');
+
+    if ($host === 'youtube.com' || $host === 'm.youtube.com') {
+        $ytId = '';
+        if ($path === '/watch') {
+            $query = [];
+            if (isset($parts['query'])) {
+                parse_str((string)$parts['query'], $query);
+            }
+            $ytId = (string)($query['v'] ?? '');
+        } elseif (preg_match('#^/(?:shorts|embed)/([A-Za-z0-9_-]{11})$#', $path, $m)) {
+            $ytId = $m[1];
+        }
+        return preg_match('/^[A-Za-z0-9_-]{11}$/', $ytId) ? $ytId : null;
+    }
+
+    if ($host === 'youtube-nocookie.com' && preg_match('#^/embed/([A-Za-z0-9_-]{11})$#', $path, $m)) {
+        return $m[1];
+    }
+
+    if ($host === 'youtu.be' && preg_match('#^/([A-Za-z0-9_-]{11})$#', $path, $m)) {
+        return $m[1];
+    }
+
+    return null;
+}
+
+function extract_vimeo_id(string $rawUrl): ?string
+{
+    $url = trim($rawUrl);
+    $parts = parse_url($url);
+    if (!is_array($parts) || empty($parts['host']) || !isset($parts['scheme'])) {
+        return null;
+    }
+    $scheme = strtolower((string)$parts['scheme']);
+    if ($scheme !== 'http' && $scheme !== 'https') {
+        return null;
+    }
+    $host = strtolower((string)$parts['host']);
+    if (str_starts_with($host, 'www.')) {
+        $host = substr($host, 4);
+    }
+    $path = (string)($parts['path'] ?? '');
+
+    if ($host === 'vimeo.com' && preg_match('#^/(\d+)$#', $path, $m)) {
+        return $m[1];
+    }
+    if ($host === 'player.vimeo.com' && preg_match('#^/video/(\d+)$#', $path, $m)) {
+        return $m[1];
+    }
+    return null;
+}
+
+function fetch_json_url_short(string $url): ?array
+{
+    $raw = false;
+    if (function_exists('curl_init')) {
+        $ch = @curl_init($url);
+        if ($ch !== false) {
+            @curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_MAXREDIRS => 2,
+                CURLOPT_CONNECTTIMEOUT_MS => 1500,
+                CURLOPT_TIMEOUT_MS => 2500,
+                CURLOPT_HTTPHEADER => ['Accept: application/json', 'User-Agent: ArtlineMedya/1.0'],
+            ]);
+            $res = @curl_exec($ch);
+            $code = (int)@curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            @curl_close($ch);
+            if ($code >= 200 && $code < 300 && is_string($res)) {
+                $raw = $res;
+            }
+        }
+    } else {
+        $ctx = stream_context_create([
+            'http' => [
+                'method' => 'GET',
+                'header' => "Accept: application/json\r\nUser-Agent: ArtlineMedya/1.0\r\n",
+                'timeout' => 2.5,
+                'ignore_errors' => false,
+            ],
+        ]);
+        $raw = @file_get_contents($url, false, $ctx);
+    }
+
+    if (!is_string($raw) || trim($raw) === '') {
+        return null;
+    }
+    $decoded = json_decode($raw, true);
+    return is_array($decoded) ? $decoded : null;
+}
+
+function normalize_thumbnail_url(string $candidate): ?string
+{
+    $url = trim($candidate);
+    if ($url === '') {
+        return null;
+    }
+    if (str_starts_with($url, '//')) {
+        $url = 'https:' . $url;
+    }
+    $parts = parse_url($url);
+    if (!is_array($parts) || empty($parts['host']) || empty($parts['scheme'])) {
+        return null;
+    }
+    $scheme = strtolower((string)$parts['scheme']);
+    if ($scheme !== 'http' && $scheme !== 'https') {
+        return null;
+    }
+    return $url;
+}
+
+/**
+ * Resolves a thumbnail URL for an allowlisted video record without SSRF
+ * (only deterministic YouTube URLs or hardcoded oEmbed endpoints using
+ * strictly validated IDs are queried).
+ */
+function resolve_video_thumbnail_url(array $record, bool $allowNetwork = true): ?string
+{
+    $ytId = trim((string)($record['youtubeVideoId'] ?? ''));
+    if (!preg_match('/^[A-Za-z0-9_-]{11}$/', $ytId)) {
+        $ytId = extract_youtube_id((string)($record['embedUrl'] ?? ''))
+            ?? extract_youtube_id((string)($record['linkUrl'] ?? ''))
+            ?? '';
+    }
+    if ($ytId !== '') {
+        return 'https://i.ytimg.com/vi/' . $ytId . '/hqdefault.jpg';
+    }
+
+    if (!$allowNetwork) {
+        return null;
+    }
+
+    $streamableCode = extract_streamable_code((string)($record['embedUrl'] ?? ''))
+        ?? extract_streamable_code((string)($record['linkUrl'] ?? ''));
+    if ($streamableCode !== null) {
+        $oembed = fetch_json_url_short(
+            'https://api.streamable.com/oembed.json?url=' . rawurlencode('https://streamable.com/' . $streamableCode)
+        );
+        if (is_array($oembed) && !empty($oembed['thumbnail_url'])) {
+            $thumb = normalize_thumbnail_url((string)$oembed['thumbnail_url']);
+            if ($thumb !== null) {
+                return $thumb;
+            }
+        }
+        $videoMeta = fetch_json_url_short('https://api.streamable.com/videos/' . rawurlencode($streamableCode));
+        if (is_array($videoMeta) && !empty($videoMeta['thumbnail_url'])) {
+            return normalize_thumbnail_url((string)$videoMeta['thumbnail_url']);
+        }
+        return null;
+    }
+
+    $vimeoId = extract_vimeo_id((string)($record['embedUrl'] ?? ''))
+        ?? extract_vimeo_id((string)($record['linkUrl'] ?? ''));
+    if ($vimeoId !== null) {
+        $oembed = fetch_json_url_short(
+            'https://vimeo.com/api/oembed.json?url=' . rawurlencode('https://vimeo.com/' . $vimeoId)
+        );
+        if (is_array($oembed) && !empty($oembed['thumbnail_url'])) {
+            return normalize_thumbnail_url((string)$oembed['thumbnail_url']);
+        }
+    }
+
+    return null;
+}
+
+/**
+ * Lazily backfills missing thumbnailUrl entries for existing video records
+ * (YouTube deterministic URLs instantaneously; up to $limit oEmbed lookups
+ * per request, persisted atomically per item).
+ */
+function backfill_video_thumbnails(string $storeFilename, int $limit = 4): array
+{
+    $items = array_values(array_filter(videos_read_store($storeFilename), 'is_array'));
+    $oembedFetches = 0;
+
+    foreach ($items as &$item) {
+        $id = (string)($item['id'] ?? '');
+        if ($id === '' || !empty($item['thumbnailUrl'])) {
+            continue;
+        }
+        // Deterministic YouTube thumbnail needs no network call.
+        $ytThumb = resolve_video_thumbnail_url($item, false);
+        if ($ytThumb !== null) {
+            $item['thumbnailUrl'] = $ytThumb;
+            videos_mutate_store_item($storeFilename, $id, static function (array $fresh) use ($ytThumb): array {
+                if (empty($fresh['thumbnailUrl'])) {
+                    $fresh['thumbnailUrl'] = $ytThumb;
+                }
+                return $fresh;
+            });
+            continue;
+        }
+
+        if (!empty($item['thumbnailCheckedAt']) || $oembedFetches >= $limit) {
+            continue;
+        }
+        $oembedFetches++;
+        $resolved = resolve_video_thumbnail_url($item, true);
+        $checkedAt = gmdate('c');
+        if ($resolved !== null) {
+            $item['thumbnailUrl'] = $resolved;
+        } else {
+            $item['thumbnailCheckedAt'] = $checkedAt;
+        }
+        videos_mutate_store_item(
+            $storeFilename,
+            $id,
+            static function (array $fresh) use ($resolved, $checkedAt): array {
+                if (empty($fresh['thumbnailUrl'])) {
+                    if ($resolved !== null) {
+                        $fresh['thumbnailUrl'] = $resolved;
+                    } else {
+                        $fresh['thumbnailCheckedAt'] = $checkedAt;
+                    }
+                }
+                return $fresh;
+            }
+        );
+    }
+    unset($item);
+
+    return $items;
 }
 
 /**
