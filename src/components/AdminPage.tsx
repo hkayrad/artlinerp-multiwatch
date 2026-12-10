@@ -24,7 +24,13 @@ import {
   FanartUploadResult,
   FanartVillage,
 } from '../types/fanart';
-import { VideoItem, VideoMetadataUpdate, VideoUploadResult } from '../types/media';
+import {
+  KickClipItem,
+  KickClipUploadResult,
+  VideoItem,
+  VideoMetadataUpdate,
+  VideoUploadResult,
+} from '../types/media';
 import {
   approveSubmission,
   deleteFanart,
@@ -51,6 +57,13 @@ import {
   retryVideoMirror,
   updateVideo,
 } from '../services/videoService';
+import {
+  approveClip,
+  deleteClip,
+  getPendingClips,
+  listClips,
+  updateClip,
+} from '../services/clipService';
 import { StreamerVillage } from '../services/streamerService';
 import { OptimizedImage } from './OptimizedImage';
 import {
@@ -64,6 +77,7 @@ import { VILLAGE_META } from '../utils/villageMeta';
 import { AdminAuthForm } from './AdminAuthModal';
 import { FanartUploadModal } from './FanartUploadModal';
 import { VideoUploadModal } from './VideoUploadModal';
+import { ClipUploadModal } from './ClipUploadModal';
 import { StreamerAdminPanel } from './StreamerAdminPanel';
 import { ToastMessage } from './Toast';
 import { VillageEmblem } from './VillageEmblems';
@@ -86,7 +100,7 @@ type AdminTab = 'streamers' | 'suggestions' | 'medya';
  * three pending stores. The fanart queue keeps its verbatim vocabulary
  * (§12); the other two mirror the sentence structure.
  */
-export type AdminMediaType = 'fanart' | 'screenshots' | 'videos';
+export type AdminMediaType = 'fanart' | 'screenshots' | 'videos' | 'clips';
 
 interface MedyaAdminTypeMeta {
   id: AdminMediaType;
@@ -143,10 +157,26 @@ export const MEDYA_ADMIN_TYPES: Record<AdminMediaType, MedyaAdminTypeMeta> = {
     rejectedToast: 'Video gönderimi reddedildi ve silindi.',
     uploadLabel: 'Doğrudan Video Yükle',
   },
+  clips: {
+    id: 'clips',
+    label: 'Kick Klipleri',
+    pendingTitle: 'Onay Bekleyen Kick Klipleri',
+    pendingHint: 'Klipler bağlantı olarak onaylanır; Kick CDN üzerinden oynatılır.',
+    pendingEmpty: 'Şu anda onay bekleyen Kick klibi bulunmuyor.',
+    publishedTitle: 'Yayındaki Kick Klipleri',
+    publishedEmpty: 'Henüz yayınlanmış Kick klibi yok.',
+    rejectedToast: 'Kick klibi gönderimi reddedildi ve silindi.',
+    uploadLabel: 'Doğrudan Kick Klibi Ekle',
+  },
 };
 
-/** Type-filter order — the D1 tab order (Eserler | Ekran Görüntüleri | Videolar). */
-export const MEDYA_ADMIN_TYPE_ORDER: AdminMediaType[] = ['fanart', 'screenshots', 'videos'];
+/** Type-filter order matching NavRail page order. */
+export const MEDYA_ADMIN_TYPE_ORDER: AdminMediaType[] = [
+  'fanart',
+  'screenshots',
+  'videos',
+  'clips',
+];
 
 /**
  * Per-queue service bindings (#38): one table, three domains — the pending
@@ -175,6 +205,12 @@ export const MEDYA_QUEUE_SERVICES = {
     update: updateVideo,
     remove: deleteVideo,
     retryMirror: retryVideoMirror,
+  },
+  clips: {
+    fetchPending: getPendingClips,
+    approve: approveClip,
+    update: updateClip,
+    remove: deleteClip,
   },
 } as const;
 
@@ -609,10 +645,10 @@ export const FanartEditModal: React.FC<FanartEditModalProps> = ({
 );
 
 interface PendingVideoCardProps {
-  item: VideoItem;
+  item: VideoItem | KickClipItem;
   busyId: string | null;
   onApprove: (id: string, edits: { title: string; uploader: string; village: FanartVillage }) => void;
-  onReject: (item: VideoItem) => void;
+  onReject: (item: VideoItem | KickClipItem) => void;
 }
 
 /**
@@ -731,11 +767,11 @@ export const PendingVideoCard: React.FC<PendingVideoCardProps> = ({
 };
 
 interface VideoEditModalProps {
-  item: VideoItem;
+  item: VideoItem | KickClipItem;
   isBusy: boolean;
   onClose: () => void;
   onSave: (e: React.FormEvent) => void;
-  onItemChange: (next: VideoItem) => void;
+  onItemChange: (next: VideoItem | KickClipItem) => void;
 }
 
 /**
@@ -829,18 +865,31 @@ export const VideoEditModal: React.FC<VideoEditModalProps> = ({
 );
 
 interface PublishedVideoCardProps {
-  item: VideoItem;
+  item: VideoItem | KickClipItem;
   busyId: string | null;
-  onEdit: (item: VideoItem) => void;
-  onDelete: (item: VideoItem) => void;
+  onEdit: (item: VideoItem | KickClipItem) => void;
+  onDelete: (item: VideoItem | KickClipItem) => void;
   onRetryMirror?: (item: VideoItem) => void;
 }
 
-function getMirrorBadgeMeta(item: VideoItem): {
+function getMirrorBadgeMeta(item: VideoItem | KickClipItem): {
   label: string;
   title?: string;
   className: string;
 } | null {
+  if ('clipId' in item) {
+    return item.channelSlug
+      ? {
+          label: `@${item.channelSlug}`,
+          title: `Kick kanalı: @${item.channelSlug}`,
+          className: 'bg-page/90 border-line text-slate-200 font-mono',
+        }
+      : {
+          label: 'Kick',
+          title: 'Kick Klibi',
+          className: 'bg-page/90 border-line text-slate-200',
+        };
+  }
   const hasStreamableSource = isStreamableUrl(item.originalLinkUrl ?? item.linkUrl);
   if (item.mirrorStatus === 'completed') {
     return {
@@ -900,6 +949,7 @@ export const PublishedVideoCard: React.FC<PublishedVideoCardProps> = ({
   const thumbnailUrl = getVideoThumbnailUrl(item);
   const canTriggerMirror =
     Boolean(onRetryMirror) &&
+    !('clipId' in item) &&
     isStreamableUrl(item.originalLinkUrl ?? item.linkUrl) &&
     item.mirrorStatus !== 'completed' &&
     item.mirrorStatus !== 'processing';
@@ -953,7 +1003,7 @@ export const PublishedVideoCard: React.FC<PublishedVideoCardProps> = ({
           </span>
         )}
         <div className="absolute top-2 right-2 flex items-center gap-1">
-          {canTriggerMirror && onRetryMirror && (
+          {canTriggerMirror && onRetryMirror && !('clipId' in item) && (
             <button
               type="button"
               disabled={busyId === item.id}
@@ -1018,6 +1068,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const [galleryScreenshots, setGalleryScreenshots] = useState<FanartItem[]>([]);
   const [pendingVideos, setPendingVideos] = useState<VideoItem[]>([]);
   const [galleryVideos, setGalleryVideos] = useState<VideoItem[]>([]);
+  const [pendingClips, setPendingClips] = useState<KickClipItem[]>([]);
+  const [galleryClips, setGalleryClips] = useState<KickClipItem[]>([]);
 
   const [busyId, setBusyId] = useState<string | null>(null);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
@@ -1028,7 +1080,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     type: 'fanart' | 'screenshots';
     item: FanartItem;
   } | null>(null);
-  const [editingVideo, setEditingVideo] = useState<VideoItem | null>(null);
+  const [editingVideo, setEditingVideo] = useState<{
+    type: 'videos' | 'clips';
+    item: VideoItem | KickClipItem;
+  } | null>(null);
 
   const notify = useCallback(
     (type: ToastMessage['type'], message: string) => {
@@ -1046,6 +1101,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       nextGalleryScreenshots,
       nextPendingVideos,
       nextGalleryVideos,
+      nextPendingClips,
+      nextGalleryClips,
     ] = await Promise.all([
       fetchChannelSuggestions(),
       MEDYA_QUEUE_SERVICES.fanart.fetchPending(),
@@ -1054,6 +1111,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       fetchScreenshotGallery('all'),
       MEDYA_QUEUE_SERVICES.videos.fetchPending(),
       listVideos('all'),
+      MEDYA_QUEUE_SERVICES.clips.fetchPending(),
+      listClips('all'),
     ]);
     setSuggestions(nextSuggestions);
     setPendingFanart(nextPendingFanart);
@@ -1062,6 +1121,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     setGalleryScreenshots(nextGalleryScreenshots);
     setPendingVideos(nextPendingVideos);
     setGalleryVideos(nextGalleryVideos);
+    setPendingClips(nextPendingClips);
+    setGalleryClips(nextGalleryClips);
   }, []);
 
   const refreshAll = useCallback(async () => {
@@ -1079,6 +1140,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         setGalleryScreenshots([]);
         setPendingVideos([]);
         setGalleryVideos([]);
+        setPendingClips([]);
+        setGalleryClips([]);
       }
     } catch (err) {
       notify('error', err instanceof Error ? err.message : 'Yönetim verileri yüklenemedi.');
@@ -1112,6 +1175,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       setGalleryScreenshots([]);
       setPendingVideos([]);
       setGalleryVideos([]);
+      setPendingClips([]);
+      setGalleryClips([]);
       notify('info', 'Yönetici oturumu kapatıldı.');
     } catch (err) {
       notify('error', err instanceof Error ? err.message : 'Çıkış yapılamadı.');
@@ -1176,9 +1241,15 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     notify('success', `"${result.item.title}" doğrudan galeriye yayınlandı.`);
   };
 
-  // One approval path across the three queues (#38): the domain service and
+  const handleUploadedClip = (result: KickClipUploadResult) => {
+    setIsUploadOpen(false);
+    setGalleryClips((prev) => [result.item, ...prev]);
+    notify('success', `"${result.item.title}" doğrudan klipler sayfasına yayınlandı.`);
+  };
+
+  // One approval path across the four queues (#38): the domain service and
   // the state slots are chosen by type; the queue cards pass their own
-  // metadata edits (artist for images, uploader for videos — D8).
+  // metadata edits (artist for images, uploader for videos/clips — D8).
   const handleApproveMedia = async (
     type: AdminMediaType,
     id: string,
@@ -1187,10 +1258,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     setBusyId(id);
     try {
       const approved = await MEDYA_QUEUE_SERVICES[type].approve(id, edits);
-      if (type === 'videos') {
+      if (type === 'clips') {
+        setPendingClips((prev) => prev.filter((p) => p.id !== id));
+        setGalleryClips((prev) => [approved as KickClipItem, ...prev]);
+      } else if (type === 'videos') {
         setPendingVideos((prev) => prev.filter((p) => p.id !== id));
-        // The type discriminator guarantees the videos service returned a
-        // VideoItem; TS cannot correlate the union return with the branch.
         setGalleryVideos((prev) => [approved as VideoItem, ...prev]);
       } else if (type === 'screenshots') {
         setPendingScreenshots((prev) => prev.filter((p) => p.id !== id));
@@ -1208,18 +1280,20 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   };
 
   // One removal path (reject from a pending queue, delete from the published
-  // gallery) across the three queues (#38): the queue vocabulary differs per
+  // gallery) across the four queues (#38): the queue vocabulary differs per
   // type, the busy gate and the server call flow do not.
   const handleDeleteMedia = async (
     type: AdminMediaType,
-    item: FanartItem | VideoItem,
+    item: FanartItem | VideoItem | KickClipItem,
     scope: 'approved' | 'pending'
   ) => {
     setBusyId(item.id);
     try {
       await MEDYA_QUEUE_SERVICES[type].remove(item.id, scope);
       if (scope === 'pending') {
-        if (type === 'videos') {
+        if (type === 'clips') {
+          setPendingClips((prev) => prev.filter((p) => p.id !== item.id));
+        } else if (type === 'videos') {
           setPendingVideos((prev) => prev.filter((p) => p.id !== item.id));
         } else if (type === 'screenshots') {
           setPendingScreenshots((prev) => prev.filter((p) => p.id !== item.id));
@@ -1228,7 +1302,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         }
         notify('info', MEDYA_ADMIN_TYPES[type].rejectedToast);
       } else {
-        if (type === 'videos') {
+        if (type === 'clips') {
+          setGalleryClips((prev) => prev.filter((g) => g.id !== item.id));
+        } else if (type === 'videos') {
           setGalleryVideos((prev) => prev.filter((g) => g.id !== item.id));
         } else if (type === 'screenshots') {
           setGalleryScreenshots((prev) => prev.filter((g) => g.id !== item.id));
@@ -1288,15 +1364,24 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const handleSaveVideoEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingVideo) return;
-    setBusyId(editingVideo.id);
+    const { type, item } = editingVideo;
+    setBusyId(item.id);
     try {
-      const updated = await MEDYA_QUEUE_SERVICES.videos.update(editingVideo.id, {
-        title: editingVideo.title,
-        uploader: editingVideo.uploader,
-        village: editingVideo.village,
-        description: editingVideo.description ?? '',
+      const updated = await MEDYA_QUEUE_SERVICES[type].update(item.id, {
+        title: item.title,
+        uploader: item.uploader,
+        village: item.village,
+        description: item.description ?? '',
       });
-      setGalleryVideos((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+      if (type === 'clips') {
+        setGalleryClips((prev) =>
+          prev.map((c) => (c.id === updated.id ? (updated as KickClipItem) : c))
+        );
+      } else {
+        setGalleryVideos((prev) =>
+          prev.map((v) => (v.id === updated.id ? (updated as VideoItem) : v))
+        );
+      }
       setEditingVideo(null);
       notify('success', `"${updated.title}" güncellendi.`);
     } catch (err) {
@@ -1348,13 +1433,23 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   // image types share the FanartItem-shaped cards.
   const medyaMeta = MEDYA_ADMIN_TYPES[medyaType];
   const isVideoType = medyaType === 'videos';
+  const isClipType = medyaType === 'clips';
+  const isImageType = !isVideoType && !isClipType;
   const pendingImageItems = medyaType === 'screenshots' ? pendingScreenshots : pendingFanart;
   const publishedImageItems =
     medyaType === 'screenshots' ? galleryScreenshots : galleryFanart;
-  const pendingItems: (FanartItem | VideoItem)[] = isVideoType ? pendingVideos : pendingImageItems;
-  const publishedItems: (FanartItem | VideoItem)[] = isVideoType
-    ? galleryVideos
-    : publishedImageItems;
+  const pendingVideoOrClipItems: (VideoItem | KickClipItem)[] = isClipType
+    ? pendingClips
+    : pendingVideos;
+  const publishedVideoOrClipItems: (VideoItem | KickClipItem)[] = isClipType
+    ? galleryClips
+    : galleryVideos;
+  const pendingItems: (FanartItem | VideoItem | KickClipItem)[] = isImageType
+    ? pendingImageItems
+    : pendingVideoOrClipItems;
+  const publishedItems: (FanartItem | VideoItem | KickClipItem)[] = isImageType
+    ? publishedImageItems
+    : publishedVideoOrClipItems;
 
   return (
     <div className="flex-1 min-h-0 flex flex-col bg-page">
@@ -1404,7 +1499,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               rosterCount={rosterStreams.length}
               suggestionsCount={suggestions.length}
               medyaPendingCount={
-                pendingFanart.length + pendingScreenshots.length + pendingVideos.length
+                pendingFanart.length +
+                pendingScreenshots.length +
+                pendingVideos.length +
+                pendingClips.length
               }
             />
 
@@ -1467,11 +1565,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 {MEDYA_ADMIN_TYPE_ORDER.map((typeId) => {
                   const typeMeta = MEDYA_ADMIN_TYPES[typeId];
                   const count =
-                    typeId === 'videos'
-                      ? pendingVideos.length
-                      : typeId === 'screenshots'
-                        ? pendingScreenshots.length
-                        : pendingFanart.length;
+                    typeId === 'clips'
+                      ? pendingClips.length
+                      : typeId === 'videos'
+                        ? pendingVideos.length
+                        : typeId === 'screenshots'
+                          ? pendingScreenshots.length
+                          : pendingFanart.length;
                   return (
                     <button
                       key={typeId}
@@ -1505,15 +1605,15 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   <div className="py-6 text-center text-xs text-slate-400 border border-dashed border-line rounded-xl">
                     {medyaMeta.pendingEmpty}
                   </div>
-                ) : isVideoType ? (
+                ) : !isImageType ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-                    {pendingVideos.map((item) => (
+                    {pendingVideoOrClipItems.map((item) => (
                       <PendingVideoCard
                         key={item.id}
                         item={item}
                         busyId={busyId}
-                        onApprove={(id, edits) => handleApproveMedia('videos', id, edits)}
-                        onReject={(target) => handleDeleteMedia('videos', target, 'pending')}
+                        onApprove={(id, edits) => handleApproveMedia(medyaType, id, edits)}
+                        onReject={(target) => handleDeleteMedia(medyaType, target, 'pending')}
                       />
                     ))}
                   </div>
@@ -1542,16 +1642,21 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                   <div className="py-6 text-center text-xs text-slate-400 border border-dashed border-line rounded-xl">
                     {medyaMeta.publishedEmpty}
                   </div>
-                ) : isVideoType ? (
+                ) : !isImageType ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-                    {galleryVideos.map((item) => (
+                    {publishedVideoOrClipItems.map((item) => (
                       <PublishedVideoCard
                         key={item.id}
                         item={item}
                         busyId={busyId}
-                        onEdit={(target) => setEditingVideo({ ...target })}
-                        onDelete={(target) => handleDeleteMedia('videos', target, 'approved')}
-                        onRetryMirror={handleRetryVideoMirror}
+                        onEdit={(target) =>
+                          setEditingVideo({
+                            type: isClipType ? 'clips' : 'videos',
+                            item: { ...target },
+                          })
+                        }
+                        onDelete={(target) => handleDeleteMedia(medyaType, target, 'approved')}
+                        onRetryMirror={isVideoType ? handleRetryVideoMirror : undefined}
                       />
                     ))}
                   </div>
@@ -1634,7 +1739,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       </main>
 
       <FanartUploadModal
-        isOpen={isUploadOpen && !isVideoType}
+        isOpen={isUploadOpen && isImageType}
         isAdmin={true}
         source={medyaType === 'screenshots' ? 'screenshots' : 'fanart'}
         onClose={() => setIsUploadOpen(false)}
@@ -1646,6 +1751,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         isAdmin={true}
         onClose={() => setIsUploadOpen(false)}
         onUploaded={handleUploadedVideo}
+      />
+
+      <ClipUploadModal
+        isOpen={isUploadOpen && isClipType}
+        isAdmin={true}
+        onClose={() => setIsUploadOpen(false)}
+        onUploaded={handleUploadedClip}
       />
 
       {editingImage && (
@@ -1662,11 +1774,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({
 
       {editingVideo && (
         <VideoEditModal
-          item={editingVideo}
-          isBusy={busyId === editingVideo.id}
+          item={editingVideo.item}
+          isBusy={busyId === editingVideo.item.id}
           onClose={() => setEditingVideo(null)}
           onSave={handleSaveVideoEdit}
-          onItemChange={setEditingVideo}
+          onItemChange={(next) =>
+            setEditingVideo((prev) => (prev ? { ...prev, item: next } : prev))
+          }
         />
       )}
     </div>

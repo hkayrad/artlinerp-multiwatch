@@ -6,13 +6,18 @@ import {
   FanartGallery,
   VideoSection,
   VideoGallery,
+  ClipGallery,
+  StandaloneImagePage,
+  StandaloneVideoPage,
+  StandaloneClipPage,
   VIDEO_SECTION_COPY,
+  CLIP_SECTION_COPY,
   parseMedyaTab,
   medyaTabToSearch,
 } from './MedyaPage';
 import { MEDYA_SOURCES } from '../utils/medyaSourceMeta';
 import type { FanartItem } from '../types/fanart';
-import type { VideoItem } from '../types/media';
+import type { KickClipItem, VideoItem } from '../types/media';
 
 /**
  * Characterization of the Medya page (#32/#34) — the fanart gallery restyle
@@ -472,5 +477,77 @@ describe('Videolar section (#37, revision 1)', () => {
     const html = renderVideoGallery({ items: [item], filteredItems: [item] });
     expect(html).not.toContain('Taşı:');
     expect(html).not.toContain('top-2.5 right-2.5');
+  });
+});
+
+function makeClip(overrides: Partial<KickClipItem> & Pick<KickClipItem, 'id'>): KickClipItem {
+  return {
+    title: `Klip ${overrides.id}`,
+    uploader: 'Yükleyici',
+    village: 'genel',
+    linkUrl: `https://kick.com/zade/clips/${overrides.id}`,
+    sourceType: 'direct',
+    clipId: overrides.id,
+    channelSlug: 'zade',
+    thumbnailUrl: 'https://clips.kick.com/clips/thumb.webp',
+    streamUrl: 'https://clips.kick.com/clips/playlist.m3u8',
+    duration: 75,
+    createdAt: '2026-12-10T10:00:00.000Z',
+    uploadedBy: 'visitor',
+    ...overrides,
+  };
+}
+
+describe('ClipGallery & Standalone media pages (#Kick clips standalone pages)', () => {
+  it('renders the Kick clips header, CTA, and standalone page wrapper without cross-tab bar', () => {
+    const html = renderToStaticMarkup(<StandaloneClipPage onNotify={noop} />);
+    expect(html).toContain('Artline Kick Klipleri');
+    expect(html).toContain(CLIP_SECTION_COPY.intro);
+    expect(html).toContain('>Klip Gönder<');
+    // Standalone page has no multi-tab Medya switcher bar.
+    expect(html).not.toContain('aria-label="Medya kategorileri"');
+    expect(html.match(/animate-pulse/g)).toHaveLength(8);
+  });
+
+  it('renders StandaloneImagePage and StandaloneVideoPage cleanly', () => {
+    const eserHtml = renderToStaticMarkup(<StandaloneImagePage source="fanart" onNotify={noop} />);
+    expect(eserHtml).toContain(MEDYA_SOURCES.fanart.title);
+    expect(eserHtml).not.toContain('aria-label="Medya kategorileri"');
+
+    const ssHtml = renderToStaticMarkup(
+      <StandaloneImagePage source="screenshots" onNotify={noop} />
+    );
+    expect(ssHtml).toContain(MEDYA_SOURCES.screenshots.title);
+    expect(ssHtml).not.toContain('aria-label="Medya kategorileri"');
+
+    const videoHtml = renderToStaticMarkup(<StandaloneVideoPage onNotify={noop} />);
+    expect(videoHtml).toContain('Artline Video Galerisi');
+    expect(videoHtml).not.toContain('aria-label="Medya kategorileri"');
+  });
+
+  it('renders clip thumbnails, formatted durations, and @channelSlug badges in ClipGallery', () => {
+    const clip = makeClip({
+      id: 'clip_111',
+      title: 'Konoha Savunması',
+      village: 'konoha',
+      channelSlug: 'zade',
+      duration: 75,
+    });
+    const html = renderToStaticMarkup(
+      <ClipGallery
+        isLoading={false}
+        loadError={null}
+        items={[clip]}
+        filteredItems={[clip]}
+        emptyTitle={CLIP_SECTION_COPY.emptyTitle}
+        emptyHint={CLIP_SECTION_COPY.emptyHint}
+        onOpenItem={noop}
+      />
+    );
+    expect(html).toContain('src="https://clips.kick.com/clips/thumb.webp"');
+    expect(html).toContain('aria-label="Konoha Savunması klibini oynat"');
+    expect(html).toContain('>1:15<');
+    expect(html).toContain('>@zade<');
+    expect(html).toContain('Konoha Savunması');
   });
 });

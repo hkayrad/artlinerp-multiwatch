@@ -79,14 +79,22 @@ describe('fanartService helpers', () => {
 });
 
 describe('useAppRoute path helpers', () => {
-  it('parses root, /medya, the /fanart alias, and /admin including trailing slashes', () => {
-    // #40 (D1): /medya is the canonical media route; /fanart is a dev-server
-    // alias for it (production 301s /fanart → /medya via Apache).
+  it('parses root, standalone media routes, legacy /medya & /fanart aliases, and /admin including trailing slashes', () => {
     expect(parseAppRoute('/')).toBe('multiwatch');
-    expect(parseAppRoute('/medya')).toBe('medya');
-    expect(parseAppRoute('/medya/')).toBe('medya');
-    expect(parseAppRoute('/fanart')).toBe('medya');
-    expect(parseAppRoute('/fanart/')).toBe('medya');
+    expect(parseAppRoute('/eserler')).toBe('eserler');
+    expect(parseAppRoute('/eserler/')).toBe('eserler');
+    expect(parseAppRoute('/ekran-goruntuleri')).toBe('ekran-goruntuleri');
+    expect(parseAppRoute('/ekran-goruntuleri/')).toBe('ekran-goruntuleri');
+    expect(parseAppRoute('/videolar')).toBe('videolar');
+    expect(parseAppRoute('/videolar/')).toBe('videolar');
+    expect(parseAppRoute('/klipler')).toBe('klipler');
+    expect(parseAppRoute('/klipler/')).toBe('klipler');
+    expect(parseAppRoute('/medya')).toBe('eserler');
+    expect(parseAppRoute('/medya/', '?tab=screenshots')).toBe('ekran-goruntuleri');
+    expect(parseAppRoute('/medya', '?tab=videos')).toBe('videolar');
+    expect(parseAppRoute('/medya', '?tab=clips')).toBe('klipler');
+    expect(parseAppRoute('/fanart')).toBe('eserler');
+    expect(parseAppRoute('/fanart/')).toBe('eserler');
     expect(parseAppRoute('/admin')).toBe('admin');
     expect(parseAppRoute('/admin/')).toBe('admin');
     expect(parseAppRoute('/unknown')).toBe('multiwatch');
@@ -94,7 +102,10 @@ describe('useAppRoute path helpers', () => {
 
   it('maps routes back to canonical paths', () => {
     expect(routeToPath('multiwatch')).toBe('/');
-    expect(routeToPath('medya')).toBe('/medya');
+    expect(routeToPath('eserler')).toBe('/eserler');
+    expect(routeToPath('ekran-goruntuleri')).toBe('/ekran-goruntuleri');
+    expect(routeToPath('videolar')).toBe('/videolar');
+    expect(routeToPath('klipler')).toBe('/klipler');
     expect(routeToPath('admin')).toBe('/admin');
   });
 });

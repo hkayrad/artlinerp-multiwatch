@@ -64,7 +64,7 @@ def load_config(env_path: Path | None = None) -> WorkerConfig:
         website_api_url=os.getenv("WEBSITE_API_URL", "").strip(),
         mirror_shared_secret=os.getenv("MIRROR_SHARED_SECRET", "").strip(),
         site_public_url=os.getenv(
-            "SITE_PUBLIC_URL", "https://naruto.hkayrad.tr/medya?tab=videolar"
+            "SITE_PUBLIC_URL", "https://naruto.hkayrad.tr/videolar"
         ).strip(),
         google_client_id=os.getenv("GOOGLE_CLIENT_ID", "").strip(),
         google_client_secret=os.getenv("GOOGLE_CLIENT_SECRET", "").strip(),

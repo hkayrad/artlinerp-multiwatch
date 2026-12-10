@@ -198,11 +198,9 @@ export function detectVideoSource(rawUrl: string): VideoSource | null {
  * Gallery filter — mirror of filterFanartItems with the D8 field rename
  * (artist→uploader); same village + free-text semantics.
  */
-export function filterVideoItems(
-  items: VideoItem[],
-  village: FanartVillage | 'all',
-  query: string
-): VideoItem[] {
+export function filterVideoItems<
+  T extends { village: FanartVillage; title: string; uploader: string; description?: string }
+>(items: T[], village: FanartVillage | 'all', query: string): T[] {
   const q = query.trim().toLowerCase();
   return items.filter(item => {
     if (village !== 'all' && item.village !== village) {

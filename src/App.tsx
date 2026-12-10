@@ -9,7 +9,11 @@ import { Toolbar } from './components/Toolbar';
 import { RosterDrawer } from './components/RosterDrawer';
 import { StreamGrid } from './components/StreamGrid';
 import { ChatDrawer } from './components/ChatDrawer';
-import { MedyaPage } from './components/MedyaPage';
+import {
+  StandaloneClipPage,
+  StandaloneImagePage,
+  StandaloneVideoPage,
+} from './components/MedyaPage';
 import { AdminPage } from './components/AdminPage';
 import { ChannelSuggestModal } from './components/ChannelSuggestModal';
 import { Toast } from './components/Toast';
@@ -261,9 +265,27 @@ export const App: React.FC = () => {
           />
         </div>
 
-        {route === 'medya' && (
+        {route === 'eserler' && (
           <div className="flex-1 min-h-0 min-w-0 flex flex-col animate-page-in">
-            <MedyaPage onNotify={setToast} />
+            <StandaloneImagePage source="fanart" onNotify={setToast} />
+          </div>
+        )}
+
+        {route === 'ekran-goruntuleri' && (
+          <div className="flex-1 min-h-0 min-w-0 flex flex-col animate-page-in">
+            <StandaloneImagePage source="screenshots" onNotify={setToast} />
+          </div>
+        )}
+
+        {route === 'videolar' && (
+          <div className="flex-1 min-h-0 min-w-0 flex flex-col animate-page-in">
+            <StandaloneVideoPage onNotify={setToast} />
+          </div>
+        )}
+
+        {route === 'klipler' && (
+          <div className="flex-1 min-h-0 min-w-0 flex flex-col animate-page-in">
+            <StandaloneClipPage onNotify={setToast} />
           </div>
         )}
 

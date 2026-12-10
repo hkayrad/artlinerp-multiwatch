@@ -31,8 +31,8 @@ Options -Indexes
   RewriteRule ^screenshots-media/([^/]+)$ api/screenshots.php?image=$1 [B,L]
   RewriteRule ^screenshots-media/ - [R=404,L]
 
-  # Legacy /fanart URL → /medya (301) — the Medya page absorbed the fanart gallery (#40)
-  RewriteRule ^fanart$ /medya [R=301,L]
+  # Legacy /fanart URL → /eserler (301) — standalone pages per media type
+  RewriteRule ^fanart$ /eserler [R=301,L]
 
   # Static legal pages for Google OAuth / YouTube API verification (readable without JS)
   RewriteRule ^privacy/?$ privacy.html [L]

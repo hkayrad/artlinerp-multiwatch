@@ -143,6 +143,11 @@ function videos_data_dir(): string
     return fanart_storage_root_dir() . '/videos-data';
 }
 
+function clips_data_dir(): string
+{
+    return fanart_storage_root_dir() . '/clips-data';
+}
+
 function screenshots_public_image_url(string $filename): string
 {
     return '/screenshots-media/' . rawurlencode($filename);
@@ -256,6 +261,13 @@ function ensure_videos_dirs(): void
 {
     if (!is_dir(videos_data_dir())) {
         @mkdir(videos_data_dir(), 0755, true);
+    }
+}
+
+function ensure_clips_dirs(): void
+{
+    if (!is_dir(clips_data_dir())) {
+        @mkdir(clips_data_dir(), 0755, true);
     }
 }
 
@@ -515,10 +527,8 @@ function videos_write_store(string $filename, array $data): bool
     return write_json_file(videos_data_dir() . '/' . $filename, $data);
 }
 
-function videos_mutate_store_item(string $storeFilename, string $id, callable $mutator): ?array
+function json_store_mutate_item(string $path, string $id, callable $mutator): ?array
 {
-    ensure_videos_dirs();
-    $path = videos_data_dir() . '/' . $storeFilename;
     $fp = @fopen($path, 'c+b');
     if ($fp === false) {
         return null;
@@ -568,6 +578,196 @@ function videos_mutate_store_item(string $storeFilename, string $id, callable $m
     flock($fp, LOCK_UN);
     fclose($fp);
     return $updatedItem;
+}
+
+function videos_mutate_store_item(string $storeFilename, string $id, callable $mutator): ?array
+{
+    ensure_videos_dirs();
+    return json_store_mutate_item(videos_data_dir() . '/' . $storeFilename, $id, $mutator);
+}
+
+function clips_read_store(string $filename): array
+{
+    ensure_clips_dirs();
+    return read_json_file(clips_data_dir() . '/' . $filename);
+}
+
+function clips_write_store(string $filename, array $data): bool
+{
+    ensure_clips_dirs();
+    return write_json_file(clips_data_dir() . '/' . $filename, $data);
+}
+
+function clips_mutate_store_item(string $storeFilename, string $id, callable $mutator): ?array
+{
+    ensure_clips_dirs();
+    return json_store_mutate_item(clips_data_dir() . '/' . $storeFilename, $id, $mutator);
+}
+
+/**
+ * Validates and normalizes a Kick clip URL:
+ *   kick.com/<channel>/clips/<clip_id>
+ *   kick.com/clips/<clip_id>
+ *   kick.com/<channel>?clip=<clip_id>
+ */
+function parse_kick_clip_link(string $rawUrl): ?array
+{
+    $url = trim($rawUrl);
+    $parts = parse_url($url);
+    if (!is_array($parts) || empty($parts['host']) || !isset($parts['scheme'])) {
+        return null;
+    }
+    $scheme = strtolower((string)$parts['scheme']);
+    if ($scheme !== 'http' && $scheme !== 'https') {
+        return null;
+    }
+    $host = strtolower((string)$parts['host']);
+    if (str_starts_with($host, 'www.')) {
+        $host = substr($host, 4);
+    }
+    if ($host !== 'kick.com') {
+        return null;
+    }
+    $path = (string)($parts['path'] ?? '');
+    $query = [];
+    if (isset($parts['query'])) {
+        parse_str((string)$parts['query'], $query);
+    }
+
+    $channelSlug = null;
+    $clipId = null;
+    if (preg_match('#^/([A-Za-z0-9_-]{2,40})/clips/([A-Za-z0-9_-]{6,64})/?$#', $path, $m)) {
+        $channelSlug = strtolower($m[1]);
+        $clipId = $m[2];
+    } elseif (preg_match('#^/clips/([A-Za-z0-9_-]{6,64})/?$#', $path, $m)) {
+        $clipId = $m[1];
+    } elseif (preg_match('#^/([A-Za-z0-9_-]{2,40})/?$#', $path, $m) && !empty($query['clip'])) {
+        $candidate = trim((string)$query['clip']);
+        if (preg_match('/^[A-Za-z0-9_-]{6,64}$/', $candidate)) {
+            $channelSlug = strtolower($m[1]);
+            $clipId = $candidate;
+        }
+    }
+
+    if ($clipId === null) {
+        return null;
+    }
+
+    $normalizedUrl = $channelSlug !== null
+        ? 'https://kick.com/' . $channelSlug . '/clips/' . $clipId
+        : 'https://kick.com/clips/' . $clipId;
+
+    return [
+        'clipId' => $clipId,
+        'channelSlug' => $channelSlug,
+        'linkUrl' => $normalizedUrl,
+    ];
+}
+
+/**
+ * Queries Kick's clip metadata endpoint for a validated clip ID (hardcoded host,
+ * no SSRF) and extracts playable HLS streamUrl, thumbnailUrl, title, and credits.
+ */
+function fetch_kick_clip_metadata(string $clipId): ?array
+{
+    if (!preg_match('/^[A-Za-z0-9_-]{6,64}$/', $clipId)) {
+        return null;
+    }
+    $data = fetch_json_url_short('https://kick.com/api/v2/clips/' . rawurlencode($clipId));
+    if (!is_array($data)) {
+        return null;
+    }
+    $clip = is_array($data['clip'] ?? null) ? $data['clip'] : $data;
+    if (!is_array($clip) || empty($clip['id'])) {
+        return null;
+    }
+
+    $streamUrl = normalize_thumbnail_url((string)($clip['video_url'] ?? $clip['clip_url'] ?? ''));
+    $thumbnailUrl = normalize_thumbnail_url((string)($clip['thumbnail_url'] ?? ''));
+    $title = normalize_text_field((string)($clip['title'] ?? ''), 80);
+    $channelArr = is_array($clip['channel'] ?? null) ? $clip['channel'] : [];
+    $creatorArr = is_array($clip['creator'] ?? null) ? $clip['creator'] : [];
+    $channelSlug = strtolower(trim((string)($channelArr['slug'] ?? '')));
+    $channelName = normalize_text_field((string)($channelArr['username'] ?? $channelSlug), 50);
+    $creatorName = normalize_text_field((string)($creatorArr['username'] ?? ''), 50);
+    $duration = (int)($clip['duration'] ?? 0);
+
+    return [
+        'clipId' => (string)$clip['id'],
+        'streamUrl' => $streamUrl,
+        'thumbnailUrl' => $thumbnailUrl,
+        'title' => $title !== '' ? $title : null,
+        'channelSlug' => $channelSlug !== '' ? $channelSlug : null,
+        'channelName' => $channelName !== '' ? $channelName : null,
+        'creatorName' => $creatorName !== '' ? $creatorName : null,
+        'duration' => $duration > 0 ? $duration : null,
+    ];
+}
+
+function backfill_kick_clips(string $storeFilename, int $limit = 4): array
+{
+    $items = array_values(array_filter(clips_read_store($storeFilename), 'is_array'));
+    $fetches = 0;
+
+    foreach ($items as &$item) {
+        $id = (string)($item['id'] ?? '');
+        $clipId = (string)($item['clipId'] ?? '');
+        if ($id === '' || $clipId === '') {
+            continue;
+        }
+        $needsStream = empty($item['streamUrl']);
+        $needsThumb = empty($item['thumbnailUrl']);
+        if ((!$needsStream && !$needsThumb) || !empty($item['clipCheckedAt']) || $fetches >= $limit) {
+            continue;
+        }
+
+        $fetches++;
+        $meta = fetch_kick_clip_metadata($clipId);
+        $checkedAt = gmdate('c');
+        if ($meta !== null) {
+            if ($needsStream && !empty($meta['streamUrl'])) {
+                $item['streamUrl'] = $meta['streamUrl'];
+            }
+            if ($needsThumb && !empty($meta['thumbnailUrl'])) {
+                $item['thumbnailUrl'] = $meta['thumbnailUrl'];
+            }
+            if (empty($item['channelSlug']) && !empty($meta['channelSlug'])) {
+                $item['channelSlug'] = $meta['channelSlug'];
+            }
+            if (empty($item['duration']) && !empty($meta['duration'])) {
+                $item['duration'] = $meta['duration'];
+            }
+        } else {
+            $item['clipCheckedAt'] = $checkedAt;
+        }
+
+        clips_mutate_store_item(
+            $storeFilename,
+            $id,
+            static function (array $fresh) use ($meta, $checkedAt): array {
+                if ($meta !== null) {
+                    if (empty($fresh['streamUrl']) && !empty($meta['streamUrl'])) {
+                        $fresh['streamUrl'] = $meta['streamUrl'];
+                    }
+                    if (empty($fresh['thumbnailUrl']) && !empty($meta['thumbnailUrl'])) {
+                        $fresh['thumbnailUrl'] = $meta['thumbnailUrl'];
+                    }
+                    if (empty($fresh['channelSlug']) && !empty($meta['channelSlug'])) {
+                        $fresh['channelSlug'] = $meta['channelSlug'];
+                    }
+                    if (empty($fresh['duration']) && !empty($meta['duration'])) {
+                        $fresh['duration'] = $meta['duration'];
+                    }
+                } elseif (empty($fresh['clipCheckedAt'])) {
+                    $fresh['clipCheckedAt'] = $checkedAt;
+                }
+                return $fresh;
+            }
+        );
+    }
+    unset($item);
+
+    return $items;
 }
 
 /**

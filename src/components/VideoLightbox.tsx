@@ -1,15 +1,18 @@
 import React, { useEffect } from 'react';
 import { X, ChevronLeft, ChevronRight, ExternalLink } from 'lucide-react';
-import { VideoItem } from '../types/media';
+import { KickClipItem, VideoItem } from '../types/media';
 import { formatFanartDate } from '../utils/fanartMeta';
 import { VILLAGE_META } from '../utils/villageMeta';
 import { VillageEmblem } from './VillageEmblems';
 import { Badge } from './ui/Badge';
 import { resolveLightboxNavAction } from './FanartLightbox';
 import { getYouTubeWatchUrl, isYouTubeVideo, YouTubeBadge } from './YouTubeBadge';
+import { HlsVideoPlayer } from './HlsVideoPlayer';
+
+export type PlayableMediaItem = VideoItem | KickClipItem;
 
 interface VideoLightboxProps {
-  item: VideoItem | null;
+  item: PlayableMediaItem | null;
   hasPrev: boolean;
   hasNext: boolean;
   onClose: () => void;
@@ -51,7 +54,9 @@ export const VideoLightbox: React.FC<VideoLightboxProps> = ({
   if (!item) return null;
 
   const villageMeta = VILLAGE_META[item.village] ?? VILLAGE_META.genel;
-  const showYouTubeBrand = isYouTubeVideo(item);
+  const showYouTubeBrand = 'embedUrl' in item || 'youtubeVideoId' in item ? isYouTubeVideo(item as VideoItem) : false;
+  const playbackSrc = 'streamUrl' in item && item.streamUrl ? item.streamUrl : item.linkUrl;
+  const channelSlug = 'channelSlug' in item ? item.channelSlug : undefined;
 
   return (
     <div
@@ -76,6 +81,11 @@ export const VideoLightbox: React.FC<VideoLightboxProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          {channelSlug && (
+            <span className="h-8 px-2.5 rounded-lg bg-surface border border-line font-mono text-xs text-slate-200 inline-flex items-center">
+              @{channelSlug}
+            </span>
+          )}
           {showYouTubeBrand && (
             <YouTubeBadge
               href={getYouTubeWatchUrl(item)}
@@ -136,12 +146,11 @@ export const VideoLightbox: React.FC<VideoLightboxProps> = ({
               />
             </div>
           ) : (
-            <video
-              controls
-              preload="metadata"
-              src={item.linkUrl}
-              aria-label={item.title}
-              className="max-h-full max-w-full rounded-xl border border-line/80 bg-black"
+            <HlsVideoPlayer
+              src={playbackSrc}
+              fallbackUrl={item.linkUrl}
+              title={item.title}
+              poster={item.thumbnailUrl}
             />
           )}
         </div>

@@ -1,38 +1,71 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-export type AppRoute = 'multiwatch' | 'medya' | 'admin';
+export type AppRoute =
+  | 'multiwatch'
+  | 'eserler'
+  | 'ekran-goruntuleri'
+  | 'videolar'
+  | 'klipler'
+  | 'admin';
 
-export function parseAppRoute(pathname: string): AppRoute {
+const LEGACY_MEDYA_TABS: Record<string, AppRoute> = {
+  eserler: 'eserler',
+  fanart: 'eserler',
+  'ekran-goruntuleri': 'ekran-goruntuleri',
+  screenshots: 'ekran-goruntuleri',
+  videolar: 'videolar',
+  videos: 'videolar',
+  klipler: 'klipler',
+  clips: 'klipler',
+};
+
+export function parseAppRoute(pathname: string, search = ''): AppRoute {
   const normalized = pathname.replace(/\/+$/, '') || '/';
-  if (normalized === '/medya') return 'medya';
-  // Dev-server alias (#40, D1): production 301s /fanart → /medya via Apache;
-  // the vite dev server has no redirect layer, so it parses to medya too.
-  if (normalized === '/fanart') return 'medya';
+  if (normalized === '/eserler' || normalized === '/fanart') return 'eserler';
+  if (normalized === '/ekran-goruntuleri') return 'ekran-goruntuleri';
+  if (normalized === '/videolar') return 'videolar';
+  if (normalized === '/klipler') return 'klipler';
+  if (normalized === '/medya') {
+    const tab = new URLSearchParams(search).get('tab') ?? '';
+    return LEGACY_MEDYA_TABS[tab] ?? 'eserler';
+  }
   if (normalized === '/admin') return 'admin';
   return 'multiwatch';
 }
 
 export function routeToPath(route: AppRoute): string {
-  if (route === 'medya') return '/medya';
-  if (route === 'admin') return '/admin';
-  return '/';
+  switch (route) {
+    case 'eserler':
+      return '/eserler';
+    case 'ekran-goruntuleri':
+      return '/ekran-goruntuleri';
+    case 'videolar':
+      return '/videolar';
+    case 'klipler':
+      return '/klipler';
+    case 'admin':
+      return '/admin';
+    default:
+      return '/';
+  }
 }
 
 export function useAppRoute() {
   const [route, setRoute] = useState<AppRoute>(() => {
     if (typeof window === 'undefined') return 'multiwatch';
-    return parseAppRoute(window.location.pathname);
+    return parseAppRoute(window.location.pathname, window.location.search);
   });
 
   const savedMultiwatchSearchRef = useRef<string>(
-    typeof window !== 'undefined' && parseAppRoute(window.location.pathname) === 'multiwatch'
+    typeof window !== 'undefined' &&
+      parseAppRoute(window.location.pathname, window.location.search) === 'multiwatch'
       ? window.location.search
       : ''
   );
 
   useEffect(() => {
     const onPopState = () => {
-      const next = parseAppRoute(window.location.pathname);
+      const next = parseAppRoute(window.location.pathname, window.location.search);
       if (next === 'multiwatch') {
         savedMultiwatchSearchRef.current = window.location.search;
       }

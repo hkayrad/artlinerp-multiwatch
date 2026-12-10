@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Tv, Images } from 'lucide-react';
+import { Tv, Palette, Camera, Video, Clapperboard } from 'lucide-react';
 import { siteConfig } from '../config/siteConfig';
 import { AppRoute } from '../hooks/useAppRoute';
 import { RailOverflowMenu } from './RailOverflowMenu';
@@ -29,9 +29,10 @@ interface NavRailProps {
  */
 const ROUTES: { route: AppRoute; label: string; Icon: React.FC<{ className?: string }> }[] = [
   { route: 'multiwatch', label: 'Yayınlar', Icon: Tv },
-  // #40 (D1): the Medya page absorbed the fanart gallery — one rail entry
-  // for the whole media surface (Eserler / Ekran Görüntüleri / Videolar).
-  { route: 'medya', label: 'Medya', Icon: Images },
+  { route: 'eserler', label: 'Eserler', Icon: Palette },
+  { route: 'ekran-goruntuleri', label: 'Ekran Görüntüleri', Icon: Camera },
+  { route: 'videolar', label: 'Videolar', Icon: Video },
+  { route: 'klipler', label: 'Kick Klipleri', Icon: Clapperboard },
 ];
 
 /**

@@ -13,6 +13,7 @@ const PRESERVED_TOP_ENTRIES = new Set([
   // on deploy would wipe the approved screenshots + video galleries.
   "screenshots-data",
   "videos-data",
+  "clips-data",
   "streamers.json",
 ]);
 const PRESERVED_WELL_KNOWN = new Set(["acme-challenge", "pki-validation"]);
@@ -315,6 +316,7 @@ Optional:
     "fanart.php",
     "screenshots.php",
     "videos.php",
+    "clips.php",
     "video-mirror.php",
     "media-move.php",
   ];

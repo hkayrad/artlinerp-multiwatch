@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ComponentProps } from 'react';
 import { VideoLightbox } from './VideoLightbox';
-import type { VideoItem } from '../types/media';
+import type { KickClipItem, VideoItem } from '../types/media';
 
 /**
  * Characterization of the video lightbox (#37, D6).
@@ -130,5 +130,28 @@ describe('VideoLightbox playback contract (#37, D6)', () => {
       }),
     });
     expect(directHtml).not.toContain("YouTube&#x27;da izle");
+  });
+
+  it('plays Kick clips through the direct/HLS video player with @channelSlug attribution', () => {
+    const kickClip: KickClipItem = {
+      id: 'kc-1',
+      title: 'Zade Klip',
+      uploader: 'Topluluk',
+      village: 'konoha',
+      linkUrl: 'https://kick.com/zade/clips/clip_01M9G2',
+      sourceType: 'direct',
+      clipId: 'clip_01M9G2',
+      channelSlug: 'zade',
+      thumbnailUrl: 'https://clips.kick.com/clips/thumb.webp',
+      streamUrl: 'https://clips.kick.com/clips/playlist.m3u8',
+      createdAt: '2026-12-10T10:00:00.000Z',
+      uploadedBy: 'visitor',
+    };
+    const html = renderLightbox({ item: kickClip });
+    expect(html).toMatch(/<video[^>]*controls[^>]*>/);
+    expect(html).toContain('poster="https://clips.kick.com/clips/thumb.webp"');
+    expect(html).toContain('@zade');
+    expect(html).toContain('href="https://kick.com/zade/clips/clip_01M9G2"');
+    expect(html).not.toMatch(/<iframe/);
   });
 });

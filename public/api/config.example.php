@@ -27,5 +27,5 @@ return [
     // Optional Streamable -> YouTube mirror worker (separate cPanel server)
     // 'mirror_worker_url' => 'https://mirror.example.com/webhook',
     // 'mirror_shared_secret' => '', // 64-char hex secret shared with worker/.env
-    // 'site_public_url' => 'https://naruto.hkayrad.tr/medya?tab=videolar',
+    // 'site_public_url' => 'https://naruto.hkayrad.tr/videolar',
 ];

@@ -33,6 +33,12 @@ import {
   retryVideoMirror,
   updateVideo,
 } from '../services/videoService';
+import {
+  approveClip,
+  deleteClip,
+  getPendingClips,
+  updateClip,
+} from '../services/clipService';
 
 /**
  * Characterization of the admin consistency pass (spec: docs/ui-redesign.md
@@ -198,22 +204,25 @@ describe('AdminTabBar — the Medya tab (#38)', () => {
 });
 
 describe('Medya type config (#38)', () => {
-  it('orders the type filter Eserler | Ekran Görüntüleri | Videolar', () => {
-    // D1's public tab order doubles as the admin queue order.
-    expect(MEDYA_ADMIN_TYPE_ORDER).toEqual(['fanart', 'screenshots', 'videos']);
+  it('orders the type filter Eserler | Ekran Görüntüleri | Videolar | Kick Klipleri', () => {
+    // Public standalone route order doubles as the admin queue order.
+    expect(MEDYA_ADMIN_TYPE_ORDER).toEqual(['fanart', 'screenshots', 'videos', 'clips']);
   });
 
-  it('labels the queues with the D1 tab names', () => {
+  it('labels the queues with the section names', () => {
     expect(MEDYA_ADMIN_TYPES.fanart.label).toBe('Eserler');
     expect(MEDYA_ADMIN_TYPES.screenshots.label).toBe('Ekran Görüntüleri');
     expect(MEDYA_ADMIN_TYPES.videos.label).toBe('Videolar');
+    expect(MEDYA_ADMIN_TYPES.clips.label).toBe('Kick Klipleri');
   });
 
-  it('marks the video queue as link-only in its hint', () => {
-    // Revision 1: approving a video never moves a file — the pending hint
+  it('marks the video and clip queues as link-only in their hints', () => {
+    // Revision 1: approving a video or clip never moves a file — the pending hint
     // must say so, or admins expect an upload folder that does not exist.
     expect(MEDYA_ADMIN_TYPES.videos.pendingHint).toContain('bağlantı');
     expect(MEDYA_ADMIN_TYPES.videos.pendingHint).not.toContain('klasörüne taşınır');
+    expect(MEDYA_ADMIN_TYPES.clips.pendingHint).toContain('Kick');
+    expect(MEDYA_ADMIN_TYPES.clips.pendingHint).not.toContain('klasörüne taşınır');
   });
 });
 
@@ -242,6 +251,13 @@ describe('MEDYA_QUEUE_SERVICES — per-type endpoint wiring (#38)', () => {
     expect(MEDYA_QUEUE_SERVICES.videos.update).toBe(updateVideo);
     expect(MEDYA_QUEUE_SERVICES.videos.remove).toBe(deleteVideo);
     expect(MEDYA_QUEUE_SERVICES.videos.retryMirror).toBe(retryVideoMirror);
+  });
+
+  it('binds Kick Klipleri to the clips.php contract', () => {
+    expect(MEDYA_QUEUE_SERVICES.clips.fetchPending).toBe(getPendingClips);
+    expect(MEDYA_QUEUE_SERVICES.clips.approve).toBe(approveClip);
+    expect(MEDYA_QUEUE_SERVICES.clips.update).toBe(updateClip);
+    expect(MEDYA_QUEUE_SERVICES.clips.remove).toBe(deleteClip);
   });
 });
 

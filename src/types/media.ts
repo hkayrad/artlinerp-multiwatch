@@ -53,3 +53,47 @@ export interface VideoMetadataUpdate {
   village?: FanartVillage;
   description?: string;
 }
+
+export interface KickClipItem {
+  id: string;
+  clipId: string;
+  title: string;
+  uploader: string;
+  village: FanartVillage;
+  description?: string;
+  linkUrl: string;
+  sourceType: 'direct';
+  channelSlug?: string;
+  streamUrl?: string;
+  thumbnailUrl?: string;
+  duration?: number;
+  createdAt: string;
+  approvedAt?: string;
+  uploadedBy: 'admin' | 'visitor';
+}
+
+export interface KickClipLookup {
+  clipId: string;
+  linkUrl: string;
+  channelSlug: string | null;
+  title: string | null;
+  channelName: string | null;
+  creatorName: string | null;
+  thumbnailUrl: string | null;
+  streamUrl: string | null;
+  duration: number | null;
+}
+
+export interface KickClipPayload {
+  linkUrl: string;
+  title: string;
+  uploader: string;
+  village: FanartVillage;
+  description?: string;
+  website?: string;
+}
+
+export interface KickClipUploadResult {
+  status: 'approved' | 'pending';
+  item: KickClipItem;
+}

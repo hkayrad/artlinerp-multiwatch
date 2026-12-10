@@ -55,5 +55,5 @@ On the website server, add to `api/config.php`:
 ```php
 'mirror_worker_url' => 'https://<worker-domain>/webhook',
 'mirror_shared_secret' => '<same-64-char-hex-secret>',
-'site_public_url' => 'https://naruto.hkayrad.tr/medya?tab=videolar',
+'site_public_url' => 'https://naruto.hkayrad.tr/videolar',
 ```
