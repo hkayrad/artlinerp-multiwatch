@@ -590,6 +590,21 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
                         />
                       </button>
                     )}
+                    {isAdded && activeId && activeStreams.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => onFocusStream(activeId, true)}
+                        title="Tiyatro modunda ana ekrana al"
+                        aria-label={`${stream.name} yayınına odaklan`}
+                        className={`p-1.5 rounded-md transition-colors ${
+                          isFocused
+                            ? 'bg-orange-500/20 text-orange-300'
+                            : 'text-slate-400 hover:text-slate-100 hover:bg-raised'
+                        }`}
+                      >
+                        <Expand className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                     {isAdded && activeId ? (
                       <button
                         type="button"
@@ -621,28 +636,6 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
                   <p className="mt-1 pl-[42px] text-[11px] text-slate-400 truncate">
                     {status.title}
                   </p>
-                )}
-
-                {/* Quick Controls for Active Streams — Odak only since the
-                    sound controls were removed (2026-12-09): the kick.cx
-                    embed parses no muted param and each embed owns its
-                    volume UI, so app-side mute/solo was fiction. */}
-                {isAdded && activeId && (
-                  <div className="mt-1.5 pl-[42px] flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onFocusStream(activeId, true)}
-                      title="Tiyatro modunda ana ekrana al"
-                      className={`flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium transition-colors ${
-                        isFocused
-                          ? 'bg-orange-500/20 text-orange-300'
-                          : 'text-slate-400 hover:text-slate-100 hover:bg-page/60'
-                      }`}
-                    >
-                      <Expand className="w-3 h-3" />
-                      <span>Odak</span>
-                    </button>
-                  </div>
                 )}
               </div>
             );

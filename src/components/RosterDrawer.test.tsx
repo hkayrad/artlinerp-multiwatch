@@ -251,21 +251,20 @@ describe('RosterDrawer feature parity', () => {
     expect(html).toContain('cursor-default');
   });
 
-  it('keeps the row quick controls (Odak only) for added streams — sound controls removed', () => {
-    const html = renderRoster();
-    // The added (on-screen) row carries the quick-control strip...
-    expect(html).toContain('>Odak<');
-    expect(html).toContain('title="Tiyatro modunda ana ekrana al"');
-    // ...exactly once: the offline row has no quick controls.
-    expect(html.match(/>Odak</g)).toHaveLength(1);
-    // Sound controls are gone for good (2026-12-09): the kick.cx embed
-    // parses no muted param at all and each embed owns its volume UI,
-    // so app-side mute/solo was fiction.
-    expect(html).not.toContain('>Solo<');
-    expect(html).not.toContain('Sessiz');
-    expect(html).not.toContain('Sesli');
+  it('renders inline Odak control only when multiple streams are open', () => {
+    const single = renderRoster();
+    expect(single).not.toContain('title="Tiyatro modunda ana ekrana al"');
+
+    const multi = renderRoster({ activeStreams: [kickStream, sunaStream] });
+    expect(multi).toContain('title="Tiyatro modunda ana ekrana al"');
+    expect(multi.match(/Tiyatro modunda ana ekrana al/g)).toHaveLength(2);
+    expect(multi).not.toContain('>Solo<');
+    expect(multi).not.toContain('Sessiz');
+    expect(multi).not.toContain('Sesli');
     // The focused state keeps its orange treatment.
-    expect(renderRoster({ focusedStreamId: 'k1' })).toContain('bg-orange-500/20 text-orange-300');
+    expect(
+      renderRoster({ activeStreams: [kickStream, sunaStream], focusedStreamId: 'k1' })
+    ).toContain('bg-orange-500/20 text-orange-300');
   });
 
   it('omits the duplicate creator footer (consolidated in RailOverflowMenu)', () => {
@@ -328,10 +327,10 @@ describe('RosterDrawer restyle discipline', () => {
     );
   });
 
-  it('keeps the row quick controls clean without extra border rules (§4.5)', () => {
-    const html = renderRoster();
+  it('keeps the inline Odak control compact', () => {
+    const html = renderRoster({ activeStreams: [kickStream, sunaStream] });
     expect(buttonTag(html, 'Tiyatro modunda ana ekrana al')).toContain(
-      'py-1 rounded-md text-xs font-medium'
+      'p-1.5 rounded-md'
     );
   });
 

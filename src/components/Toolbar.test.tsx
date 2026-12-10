@@ -262,4 +262,18 @@ describe('Toolbar (multiwatch workspace bar)', () => {
     expect(html).toContain('rail-control flex items-center gap-0.5');
     expect(html).toContain('rail-controls-stack flex items-center gap-1.5');
   });
+
+  it('surfaces Watch Groups on a dedicated toolbar button when presets or save handler exist', () => {
+    const html = renderToolbar({
+      onSaveCustomPreset: () => true,
+      customPresets: [
+        { id: 'g1', name: 'ANBU', channels: [{ platform: 'kick', channel: 'zade' }] },
+      ],
+    });
+
+    const btn = buttonTag(html, 'aria-label="İzleme grupları"');
+    expect(btn).toContain('aria-expanded="false"');
+    expect(html).toContain('İzleme gruplarını kaydet veya yükle');
+    expect(html).toContain('>1<');
+  });
 });

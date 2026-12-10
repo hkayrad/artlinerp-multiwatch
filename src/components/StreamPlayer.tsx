@@ -327,16 +327,16 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
               </span>
             )}
             {stream.roleTag && (
-              <span className="tile-meta text-[10px] px-1.5 py-0.5 rounded bg-black/45 text-slate-400 truncate">
+              <span className="tile-meta tile-meta-secondary text-[10px] px-1.5 py-0.5 rounded bg-black/45 text-slate-400 truncate max-w-[140px]">
                 {stream.roleTag}
               </span>
             )}
             {liveStatus?.isLive && liveStatus.title && (
               <span
                 title={liveStatus.title}
-                className="tile-meta hidden xl:inline text-[11px] text-slate-400 truncate max-w-[200px]"
+                className="tile-meta tile-meta-secondary hidden xl:inline text-[11px] text-slate-400 truncate max-w-[200px]"
               >
-                • {liveStatus.title}
+                {liveStatus.title}
               </span>
             )}
             <button

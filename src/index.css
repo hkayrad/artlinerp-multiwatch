@@ -75,7 +75,8 @@ body.chat-resize-drag iframe {
 }
 
 .stream-tile .tile-action-label,
-.stream-tile .tile-meta {
+.stream-tile .tile-meta,
+.stream-tile .tile-meta.tile-meta-secondary {
   display: none;
 }
 
@@ -87,6 +88,12 @@ body.chat-resize-drag iframe {
 
 @container (min-width: 440px) {
   .stream-tile .tile-meta {
+    display: inline-flex;
+  }
+}
+
+@container (min-width: 560px) {
+  .stream-tile .tile-meta.tile-meta-secondary {
     display: inline-flex;
   }
 }

@@ -301,25 +301,29 @@ export const App: React.FC = () => {
 
         {route === 'eserler' && (
           <div className="flex-1 min-h-0 min-w-0 flex flex-col animate-page-in">
-            <StandaloneImagePage source="fanart" onNotify={setToast} />
+            <StandaloneImagePage source="fanart" onNotify={setToast} onNavigateRoute={navigate} />
           </div>
         )}
 
         {route === 'ekran-goruntuleri' && (
           <div className="flex-1 min-h-0 min-w-0 flex flex-col animate-page-in">
-            <StandaloneImagePage source="screenshots" onNotify={setToast} />
+            <StandaloneImagePage
+              source="screenshots"
+              onNotify={setToast}
+              onNavigateRoute={navigate}
+            />
           </div>
         )}
 
         {route === 'videolar' && (
           <div className="flex-1 min-h-0 min-w-0 flex flex-col animate-page-in">
-            <StandaloneVideoPage onNotify={setToast} />
+            <StandaloneVideoPage onNotify={setToast} onNavigateRoute={navigate} />
           </div>
         )}
 
         {route === 'klipler' && (
           <div className="flex-1 min-h-0 min-w-0 flex flex-col animate-page-in">
-            <StandaloneClipPage onNotify={setToast} />
+            <StandaloneClipPage onNotify={setToast} onNavigateRoute={navigate} />
           </div>
         )}
 

@@ -305,8 +305,8 @@ describe('FanartGallery comfy density (§4.5 + §4.2)', () => {
   it('lifts cards and type to comfortable steps', () => {
     const item = makeItem({ id: 'k1', village: 'konoha', description: 'Konoha sonrası.' });
     const html = renderGallery({ items: [item], filteredItems: [item] });
-    // Card padding p-3 -> p-4 with roomier internal rhythm.
-    expect(html).toContain('p-4 space-y-1.5');
+    // Image-first open metadata below thumbnail with clean rhythm.
+    expect(html).toContain('pt-3 px-0.5 space-y-1');
     // §4.2: the 9–11px floor is the exception, not the rule — the card title
     // steps up from text-xs and the meta/description from text-[11px].
     expect(html).toContain('text-sm sm:text-base font-bold');

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { FanartItem, FanartUploadResult, FanartVillage } from '../types/fanart';
 import { KickClipItem, KickClipUploadResult, VideoItem, VideoUploadResult } from '../types/media';
+import { AppRoute } from '../hooks/useAppRoute';
 import { fetchGallery, filterFanartItems, getAdminSession } from '../services/fanartService';
 import { fetchScreenshotGallery } from '../services/screenshotService';
 import { deleteVideo, filterVideoItems, getVideoThumbnailUrl, listVideos } from '../services/videoService';
@@ -254,9 +255,9 @@ export const FanartGallery: React.FC<FanartGalleryProps> = ({
             return (
               <article
                 key={item.id}
-                className="group fanart-card-cv bg-surface/90 border border-line/40 hover:border-orange-500/50 rounded-2xl overflow-hidden flex flex-col transition-colors"
+                className="group fanart-card-cv flex flex-col"
               >
-                <div className="relative aspect-[4/3] bg-page overflow-hidden">
+                <div className="relative aspect-[4/3] bg-surface rounded-xl overflow-hidden border border-line/40 group-hover:border-orange-500/50 transition-colors">
                   <button
                     type="button"
                     onClick={() => onOpenItem(item.id)}
@@ -290,7 +291,7 @@ export const FanartGallery: React.FC<FanartGalleryProps> = ({
                   <Badge
                     variant="village"
                     village={item.village}
-                    className="absolute top-2.5 left-2.5 backdrop-blur-sm"
+                    className="absolute top-2.5 left-2.5 backdrop-blur-sm opacity-90 group-hover:opacity-100 transition-opacity"
                   >
                     <VillageEmblem
                       village={item.village === 'genel' ? 'all' : item.village}
@@ -316,7 +317,7 @@ export const FanartGallery: React.FC<FanartGalleryProps> = ({
                   )}
                 </div>
 
-                <div className="p-4 space-y-1.5 flex-1 flex flex-col">
+                <div className="pt-3 px-0.5 space-y-1 flex-1 flex flex-col">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-sm sm:text-base font-bold text-slate-100 truncate">
                       <button
@@ -819,9 +820,9 @@ export const VideoGallery: React.FC<VideoGalleryProps> = ({
             return (
               <article
                 key={item.id}
-                className="group fanart-card-cv bg-surface/90 border border-line/40 hover:border-orange-500/50 rounded-2xl overflow-hidden flex flex-col transition-colors"
+                className="group fanart-card-cv flex flex-col"
               >
-                <div className="relative aspect-video bg-page overflow-hidden">
+                <div className="relative aspect-video bg-surface rounded-xl overflow-hidden border border-line/40 group-hover:border-orange-500/50 transition-colors">
                   <button
                     type="button"
                     onClick={() => onOpenItem(item.id)}
@@ -858,7 +859,7 @@ export const VideoGallery: React.FC<VideoGalleryProps> = ({
                   <Badge
                     variant="village"
                     village={item.village}
-                    className="absolute top-2.5 left-2.5 backdrop-blur-sm"
+                    className="absolute top-2.5 left-2.5 backdrop-blur-sm opacity-90 group-hover:opacity-100 transition-opacity"
                   >
                     <VillageEmblem
                       village={item.village === 'genel' ? 'all' : item.village}
@@ -882,7 +883,7 @@ export const VideoGallery: React.FC<VideoGalleryProps> = ({
                   )}
                 </div>
 
-                <div className="p-4 space-y-1.5 flex-1 flex flex-col">
+                <div className="pt-3 px-0.5 space-y-1 flex-1 flex flex-col">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-sm sm:text-base font-bold text-slate-100 truncate">
                       <button
@@ -1233,9 +1234,9 @@ export const ClipGallery: React.FC<ClipGalleryProps> = ({
             return (
               <article
                 key={item.id}
-                className="group fanart-card-cv bg-surface/90 border border-line/40 hover:border-orange-500/50 rounded-2xl overflow-hidden flex flex-col transition-colors"
+                className="group fanart-card-cv flex flex-col"
               >
-                <div className="relative aspect-video bg-page overflow-hidden">
+                <div className="relative aspect-video bg-surface rounded-xl overflow-hidden border border-line/40 group-hover:border-orange-500/50 transition-colors">
                   <button
                     type="button"
                     onClick={() => onOpenItem(item.id)}
@@ -1272,7 +1273,7 @@ export const ClipGallery: React.FC<ClipGalleryProps> = ({
                   <Badge
                     variant="village"
                     village={item.village}
-                    className="absolute top-2.5 left-2.5 backdrop-blur-sm"
+                    className="absolute top-2.5 left-2.5 backdrop-blur-sm opacity-90 group-hover:opacity-100 transition-opacity"
                   >
                     <VillageEmblem
                       village={item.village === 'genel' ? 'all' : item.village}
@@ -1304,7 +1305,7 @@ export const ClipGallery: React.FC<ClipGalleryProps> = ({
                     ))}
                 </div>
 
-                <div className="p-4 space-y-1.5 flex-1 flex flex-col">
+                <div className="pt-3 px-0.5 space-y-1 flex-1 flex flex-col">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-sm sm:text-base font-bold text-slate-100 truncate">
                       <button
@@ -1599,40 +1600,83 @@ function useIsAdminSession(): boolean {
   return isAdmin;
 }
 
+const MEDIA_NAV_ITEMS: { route: AppRoute; label: string }[] = [
+  { route: 'eserler', label: 'Eserler' },
+  { route: 'ekran-goruntuleri', label: 'Ekran Görüntüleri' },
+  { route: 'videolar', label: 'Videolar' },
+  { route: 'klipler', label: 'Kick Klipleri' },
+];
+
+const MediaSiblingNav: React.FC<{
+  activeRoute: AppRoute;
+  onNavigateRoute?: (route: AppRoute) => void;
+}> = ({ activeRoute, onNavigateRoute }) => {
+  if (!onNavigateRoute) return null;
+  return (
+    <nav aria-label="Medya kategorileri" className="flex flex-wrap items-center gap-1.5">
+      {MEDIA_NAV_ITEMS.map(({ route, label }) => {
+        const isActive = activeRoute === route;
+        return (
+          <button
+            key={route}
+            type="button"
+            onClick={() => onNavigateRoute(route)}
+            aria-current={isActive ? 'page' : undefined}
+            className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+              isActive
+                ? 'bg-orange-500/15 text-orange-300'
+                : 'text-slate-400 hover:text-slate-100 hover:bg-raised/70'
+            }`}
+          >
+            {label}
+          </button>
+        );
+      })}
+    </nav>
+  );
+};
+
 export const StandaloneImagePage: React.FC<{
   source: MedyaImageSource;
   onNotify: (toast: ToastMessage) => void;
-}> = ({ source, onNotify }) => {
+  onNavigateRoute?: (route: AppRoute) => void;
+}> = ({ source, onNotify, onNavigateRoute }) => {
   const isAdmin = useIsAdminSession();
+  const activeRoute: AppRoute = source === 'screenshots' ? 'ekran-goruntuleri' : 'eserler';
   return (
     <div className="flex-1 min-h-0 overflow-y-auto p-6 sm:p-8">
       <div className="max-w-7xl mx-auto space-y-6">
+        <MediaSiblingNav activeRoute={activeRoute} onNavigateRoute={onNavigateRoute} />
         <ImageGallerySection key={source} source={source} isAdmin={isAdmin} onNotify={onNotify} />
       </div>
     </div>
   );
 };
 
-export const StandaloneVideoPage: React.FC<{ onNotify: (toast: ToastMessage) => void }> = ({
-  onNotify,
-}) => {
+export const StandaloneVideoPage: React.FC<{
+  onNotify: (toast: ToastMessage) => void;
+  onNavigateRoute?: (route: AppRoute) => void;
+}> = ({ onNotify, onNavigateRoute }) => {
   const isAdmin = useIsAdminSession();
   return (
     <div className="flex-1 min-h-0 overflow-y-auto p-6 sm:p-8">
       <div className="max-w-7xl mx-auto space-y-6">
+        <MediaSiblingNav activeRoute="videolar" onNavigateRoute={onNavigateRoute} />
         <VideoSection isAdmin={isAdmin} onNotify={onNotify} />
       </div>
     </div>
   );
 };
 
-export const StandaloneClipPage: React.FC<{ onNotify: (toast: ToastMessage) => void }> = ({
-  onNotify,
-}) => {
+export const StandaloneClipPage: React.FC<{
+  onNotify: (toast: ToastMessage) => void;
+  onNavigateRoute?: (route: AppRoute) => void;
+}> = ({ onNotify, onNavigateRoute }) => {
   const isAdmin = useIsAdminSession();
   return (
     <div className="flex-1 min-h-0 overflow-y-auto p-6 sm:p-8">
       <div className="max-w-7xl mx-auto space-y-6">
+        <MediaSiblingNav activeRoute="klipler" onNavigateRoute={onNavigateRoute} />
         <ClipSection isAdmin={isAdmin} onNotify={onNotify} />
       </div>
     </div>

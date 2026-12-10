@@ -346,6 +346,6 @@ describe('StreamPlayer overlay during drag', () => {
     const html = renderPlayer({ liveStatus });
     expect(html).toContain('aria-label="Yayın kontrollerini göster"');
     expect(html).toContain('[@media(hover:hover)]:hidden');
-    expect(html).toContain('• Jonin Chuunin Exam');
+    expect(html).toContain('Jonin Chuunin Exam');
   });
 });
