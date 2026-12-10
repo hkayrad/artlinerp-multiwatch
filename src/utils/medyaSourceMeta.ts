@@ -34,6 +34,12 @@ export interface MedyaSourceMeta {
   emptyHint: string;
   /** Gallery fetch-failure fallback copy. */
   loadErrorFallback: string;
+  /**
+   * Move control (#35, D3): the destination category this source's items
+   * move to — tab vocabulary, so the admin button reads "Taşı: <label>"
+   * and the success toast names the same destination.
+   */
+  moveDestinationLabel: string;
 }
 
 export const MEDYA_SOURCES: Record<MedyaImageSource, MedyaSourceMeta> = {
@@ -50,6 +56,8 @@ export const MEDYA_SOURCES: Record<MedyaImageSource, MedyaSourceMeta> = {
     emptyTitle: 'Henüz yayınlanmış fanart yok',
     emptyHint: 'İlk çalışmayı göndermek için yukarıdaki Fanart Gönder butonunu kullanın.',
     loadErrorFallback: 'Fanart galerisi yüklenirken hata oluştu.',
+    // Fanart rides the Eserler tab; its items move to the screenshots store.
+    moveDestinationLabel: 'Ekran Görüntüleri',
   },
   screenshots: {
     id: 'screenshots',
@@ -65,5 +73,7 @@ export const MEDYA_SOURCES: Record<MedyaImageSource, MedyaSourceMeta> = {
     emptyHint:
       'İlk kareyi göndermek için yukarıdaki Ekran Görüntüsü Gönder butonunu kullanın.',
     loadErrorFallback: 'Ekran görüntüleri galerisi yüklenirken hata oluştu.',
+    // Screenshots ride the Ekran Görüntüleri tab; their items move to fanart.
+    moveDestinationLabel: 'Eserler',
   },
 };

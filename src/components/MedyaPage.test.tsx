@@ -123,6 +123,11 @@ describe('MedyaPage tab bar & ?tab= sync (#34, D1)', () => {
     // The fanart source keeps its verbatim vocabulary (§12 — no new terms).
     expect(MEDYA_SOURCES.fanart.title).toBe('Artline Fanart Galerisi');
     expect(MEDYA_SOURCES.fanart.submitLabel).toBe('Fanart Gönder');
+    // Move destinations (#35, D3) name the OPPOSITE tab: a fanart item (the
+    // Eserler tab) moves to Ekran Görüntüleri, and a screenshot moves back
+    // to Eserler. The button label is "Taşı: <moveDestinationLabel>".
+    expect(MEDYA_SOURCES.fanart.moveDestinationLabel).toBe('Ekran Görüntüleri');
+    expect(MEDYA_SOURCES.screenshots.moveDestinationLabel).toBe('Eserler');
   });
 });
 
@@ -212,6 +217,8 @@ describe('MedyaPage initial state & gating (SSR)', () => {
     expect(html).not.toContain('Doğrudan');
     expect(html).not.toContain('Eseri sil');
     expect(html).not.toContain('>Sil<');
+    // The admin move control (#35) is equally absent on the visitor surface.
+    expect(html).not.toContain('Taşı:');
   });
 });
 
@@ -275,6 +282,31 @@ describe('FanartGallery states & badges (§6.4 + §4.3)', () => {
     // Perf contracts kept: content-visibility cards + eager first images.
     expect(html).toContain('fanart-card-cv');
     expect(html).toContain('loading="eager"');
+  });
+
+  it('renders the move control on cards only when the admin control is passed', () => {
+    // #35, D3: the card control is presence-gated — the page passes
+    // moveControl only when isAdmin, so visitors never render the button.
+    // The label names the destination category ("Taşı: ...").
+    const item = makeItem({ id: 'k1', village: 'konoha', title: 'Yağmur Sonrası' });
+    const withMove = renderGallery({
+      items: [item],
+      filteredItems: [item],
+      moveControl: { label: 'Taşı: Ekran Görüntüleri', onMove: noop },
+    });
+    expect(withMove).toContain('title="Taşı: Ekran Görüntüleri"');
+    expect(withMove).toContain('aria-label="Yağmur Sonrası — Taşı: Ekran Görüntüleri"');
+    // Sits top-right over the artwork; the village badge owns the top-left.
+    expect(withMove).toContain('absolute top-2.5 right-2.5');
+    // Neutral chrome — move is not a danger action (§4.3 keeps rose for delete).
+    const moveBtn =
+      (withMove.match(/<button[^>]*top-2\.5 right-2\.5[^>]*>/g) ?? [])[0] ?? '';
+    expect(moveBtn).not.toContain('rose');
+
+    // Without the control (visitor surface) no move chrome renders at all.
+    const withoutMove = renderGallery({ items: [item], filteredItems: [item] });
+    expect(withoutMove).not.toContain('Taşı:');
+    expect(withoutMove).not.toContain('top-2.5 right-2.5');
   });
 
   it('keeps village colors confined to the badges on card chrome (§4.3)', () => {

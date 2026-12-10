@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { X, ChevronLeft, ChevronRight, ExternalLink, Loader2, Trash2 } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, ExternalLink, Loader2, Trash2, ArrowLeftRight } from 'lucide-react';
 import { FanartItem } from '../types/fanart';
 import { formatFanartDate } from '../utils/fanartMeta';
 import { VILLAGE_META } from '../utils/villageMeta';
@@ -16,6 +16,13 @@ interface FanartLightboxProps {
   onPrev: () => void;
   onNext: () => void;
   onDelete?: (item: FanartItem) => void;
+  /**
+   * Admin move control (#35, D3): rendered next to delete when both the
+   * admin flag and the handler are present — the label names the
+   * destination category ("Taşı: ...").
+   */
+  moveLabel?: string;
+  onMove?: (item: FanartItem) => void;
 }
 
 /**
@@ -46,6 +53,8 @@ export const FanartLightbox: React.FC<FanartLightboxProps> = ({
   onPrev,
   onNext,
   onDelete,
+  moveLabel,
+  onMove,
 }) => {
   const fullImgRef = useRef<HTMLImageElement | null>(null);
   const [fullLoaded, setFullLoaded] = useState(false);
@@ -129,6 +138,21 @@ export const FanartLightbox: React.FC<FanartLightboxProps> = ({
             <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
             <span className="hidden sm:inline">Orijinal</span>
           </a>
+
+          {/* Move control (#35): neutral chrome next to the rose delete —
+              gated on the admin flag AND the handler, same as delete. */}
+          {isAdmin && onMove && moveLabel && (
+            <button
+              type="button"
+              onClick={() => onMove(item)}
+              aria-label={moveLabel}
+              title={moveLabel}
+              className="h-8 px-2.5 rounded-lg bg-surface hover:bg-raised border border-line text-xs text-slate-200 inline-flex items-center gap-1.5 transition-colors"
+            >
+              <ArrowLeftRight className="w-3.5 h-3.5 text-slate-400" />
+              <span className="hidden sm:inline">{moveLabel}</span>
+            </button>
+          )}
 
           {isAdmin && onDelete && (
             <button

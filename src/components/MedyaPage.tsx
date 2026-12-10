@@ -1,8 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Image as ImageIcon, Images, RefreshCw, Search, Upload } from 'lucide-react';
+import {
+  ArrowLeftRight,
+  Image as ImageIcon,
+  Images,
+  RefreshCw,
+  Search,
+  Upload,
+} from 'lucide-react';
 import { FanartItem, FanartUploadResult, FanartVillage } from '../types/fanart';
 import { fetchGallery, filterFanartItems, getAdminSession } from '../services/fanartService';
 import { fetchScreenshotGallery } from '../services/screenshotService';
+import { moveMediaItem } from '../services/mediaMove';
 import { FANART_VILLAGES, formatFanartDate } from '../utils/fanartMeta';
 import { MEDYA_SOURCES, MedyaImageSource } from '../utils/medyaSourceMeta';
 import { VILLAGE_META } from '../utils/villageMeta';
@@ -55,6 +63,11 @@ interface FanartGalleryProps {
   /** Source-specific empty-state copy (MEDYA_SOURCES). */
   emptyTitle: string;
   emptyHint: string;
+  /**
+   * Admin move control (#35, D3): presence gates rendering — visitors never
+   * see the button. The label names the destination category ("Taşı: ...").
+   */
+  moveControl?: { label: string; onMove: (item: FanartItem) => void };
   onOpenItem: (id: string) => void;
 }
 
@@ -76,6 +89,7 @@ export const FanartGallery: React.FC<FanartGalleryProps> = ({
   filteredItems,
   emptyTitle,
   emptyHint,
+  moveControl,
   onOpenItem,
 }) => {
   return (
@@ -154,6 +168,22 @@ export const FanartGallery: React.FC<FanartGalleryProps> = ({
                     />
                     {villageMeta.label}
                   </Badge>
+
+                  {/* Admin move control (#35): sibling of the lightbox
+                      trigger (nested buttons are invalid), top-right — the
+                      village badge owns the top-left. Neutral chrome: move
+                      is not a danger action (rose stays delete-only). */}
+                  {moveControl && (
+                    <button
+                      type="button"
+                      onClick={() => moveControl.onMove(item)}
+                      title={moveControl.label}
+                      aria-label={`${item.title} — ${moveControl.label}`}
+                      className="absolute top-2.5 right-2.5 h-8 w-8 rounded-lg bg-page/85 hover:bg-raised border border-line text-slate-300 hover:text-white inline-flex items-center justify-center backdrop-blur-sm transition-colors"
+                    >
+                      <ArrowLeftRight className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
 
                 <div className="p-4 space-y-1.5 flex-1 flex flex-col">
@@ -210,6 +240,7 @@ const ImageGallerySection: React.FC<ImageGallerySectionProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [lightboxId, setLightboxId] = useState<string | null>(null);
+  const [movingId, setMovingId] = useState<string | null>(null);
 
   const notify = useCallback(
     (type: ToastMessage['type'], message: string) => {
@@ -276,6 +307,32 @@ const ImageGallerySection: React.FC<ImageGallerySectionProps> = ({
       notify('success', meta.pendingToast);
     }
   };
+
+  // Admin category move (#35, D3): on success the item leaves the current
+  // list (counts derive from it, so they refresh too) and the lightbox
+  // closes if it was open on the moved item; on failure the item stays and
+  // the server message toasts. The movingId guard makes double-clicks inert.
+  const handleMove = useCallback(
+    async (item: FanartItem) => {
+      if (movingId) return;
+      setMovingId(item.id);
+      try {
+        await moveMediaItem(item.id, source);
+        setItems((prev) => prev.filter((i) => i.id !== item.id));
+        setLightboxId((prev) => (prev === item.id ? null : prev));
+        notify('success', `"${item.title}" ${meta.moveDestinationLabel} galerisine taşındı.`);
+      } catch (err) {
+        notify('error', err instanceof Error ? err.message : 'Eser taşınamadı.');
+      } finally {
+        setMovingId(null);
+      }
+    },
+    [movingId, source, meta.moveDestinationLabel, notify]
+  );
+
+  const moveControl = isAdmin
+    ? { label: `Taşı: ${meta.moveDestinationLabel}`, onMove: handleMove }
+    : undefined;
 
   return (
     <>
@@ -366,6 +423,7 @@ const ImageGallerySection: React.FC<ImageGallerySectionProps> = ({
         filteredItems={filteredItems}
         emptyTitle={meta.emptyTitle}
         emptyHint={meta.emptyHint}
+        moveControl={moveControl}
         onOpenItem={setLightboxId}
       />
 
@@ -384,6 +442,8 @@ const ImageGallerySection: React.FC<ImageGallerySectionProps> = ({
         hasNext={lightboxIndex >= 0 && lightboxIndex < filteredItems.length - 1}
         preloadUrls={lightboxPreloadUrls}
         isAdmin={isAdmin}
+        moveLabel={moveControl?.label}
+        onMove={moveControl?.onMove}
         onClose={() => setLightboxId(null)}
         onPrev={() => {
           if (lightboxIndex > 0) setLightboxId(filteredItems[lightboxIndex - 1].id);

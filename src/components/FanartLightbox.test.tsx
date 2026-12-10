@@ -167,6 +167,44 @@ describe('admin delete (§6.4)', () => {
   });
 });
 
+describe('admin move control (#35, D3)', () => {
+  it('shows the move action to admins that carry a handler and a label', () => {
+    const html = renderLightbox({
+      isAdmin: true,
+      moveLabel: 'Taşı: Ekran Görüntüleri',
+      onMove: noop,
+    });
+    // The label names the DESTINATION category (tab vocabulary) — that is
+    // the whole point of the control: an admin must know where the item goes.
+    expect(html).toContain('title="Taşı: Ekran Görüntüleri"');
+    expect(html).toContain('>Taşı: Ekran Görüntüleri<');
+  });
+
+  it('never shows move on the public gallery surface', () => {
+    // MedyaPage's image section renders the lightbox without move props for
+    // visitors; the control must not appear even by accident.
+    const html = renderLightbox({ moveLabel: 'Taşı: Eserler', onMove: noop });
+    expect(html).not.toContain('Taşı:');
+  });
+
+  it('gates move on the admin flag, the handler and the label together', () => {
+    // Same three-way gate as delete: any missing half hides the control, so
+    // a half-wired admin surface can never expose a move that does nothing.
+    expect(renderLightbox({ moveLabel: 'Taşı: Eserler' })).not.toContain('Taşı:');
+    expect(renderLightbox({ onMove: noop })).not.toContain('Taşı:');
+    expect(renderLightbox({ isAdmin: true, moveLabel: 'Taşı: Eserler' })).not.toContain('Taşı:');
+  });
+
+  it('keeps move chrome neutral — rose stays delete-only (§4.3)', () => {
+    const html = renderLightbox({ isAdmin: true, moveLabel: 'Taşı: Eserler', onMove: noop });
+    // Move is not a danger action: it must not ride the rose semantic that
+    // is confined to delete.
+    const moveBtn = (html.match(/<button[^>]*Taşı: Eserler[^>]*>/g) ?? [])[0] ?? '';
+    expect(moveBtn).not.toContain('rose');
+    expect(moveBtn).toContain('bg-surface');
+  });
+});
+
 describe('chrome language + color discipline (§4.2/§4.3)', () => {
   it('drops the sky semantic from the original link (§4.3)', () => {
     const html = renderLightbox();
