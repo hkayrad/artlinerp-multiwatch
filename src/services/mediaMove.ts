@@ -1,5 +1,6 @@
 import { FanartItem } from '../types/fanart';
 import { MedyaImageSource } from '../utils/medyaSourceMeta';
+import { parseApiResponse } from './apiResponse';
 
 /**
  * Cross-store category move (#35, D2/D3): relocates an approved image
@@ -21,24 +22,13 @@ export async function moveMediaItem(id: string, from: MedyaImageSource): Promise
     body: JSON.stringify({ id, from }),
   });
 
-  let payload: unknown = null;
-  try {
-    payload = await response.json();
-  } catch {
-    // non-JSON response (e.g., 500 HTML page or PHP unavailable)
-  }
+  const payload = await parseApiResponse<{ item: FanartItem }>(response);
 
-  if (!response.ok) {
-    const serverMessage =
-      payload && typeof payload === 'object' && 'error' in payload && typeof payload.error === 'string'
-        ? payload.error
-        : `Sunucu hatası (${response.status})`;
-    throw new Error(serverMessage);
-  }
-
+  // Domain-specific shape check on top of the shared parser: the move
+  // response must carry the migrated item.
   if (!payload || typeof payload !== 'object' || !('item' in payload)) {
     throw new Error('Sunucudan geçersiz yanıt alındı (PHP API çalışıyor mu?).');
   }
 
-  return (payload as { item: FanartItem }).item;
+  return payload.item;
 }

@@ -6,6 +6,7 @@ import {
   FanartVillage,
 } from '../types/fanart';
 import { filterFanartItems, validateFanartFile } from './fanartService';
+import { parseApiResponse } from './apiResponse';
 
 /**
  * Screenshots service (#34, D4): the mirror of fanartService against
@@ -16,33 +17,11 @@ import { filterFanartItems, validateFanartFile } from './fanartService';
  * The pure helpers are NOT duplicated: the file-validation and filter rules
  * are identical across image domains by decision, so the fanartService
  * implementations are the single source, re-exported under screenshot names
- * (if the rules ever diverge, unwrap here — one place).
+ * (if the rules ever diverge, unwrap here — one place). The response parser
+ * likewise comes from the shared apiResponse module.
  */
 export const validateScreenshotFile = validateFanartFile;
 export const filterScreenshotItems = filterFanartItems;
-
-async function parseApiResponse<T>(response: Response): Promise<T> {
-  let payload: unknown = null;
-  try {
-    payload = await response.json();
-  } catch {
-    // non-JSON response (e.g., 500 HTML page or PHP unavailable)
-  }
-
-  if (!response.ok) {
-    const serverMessage =
-      payload && typeof payload === 'object' && 'error' in payload && typeof payload.error === 'string'
-        ? payload.error
-        : `Sunucu hatası (${response.status})`;
-    throw new Error(serverMessage);
-  }
-
-  if (payload === null) {
-    throw new Error('Sunucudan geçersiz yanıt alındı (PHP API çalışıyor mu?).');
-  }
-
-  return payload as T;
-}
 
 export async function fetchScreenshotGallery(
   village: FanartVillage | 'all' = 'all'

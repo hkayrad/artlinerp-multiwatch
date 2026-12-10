@@ -5,6 +5,7 @@ import {
   VideoUploadResult,
 } from '../types/media';
 import { FanartVillage } from '../types/fanart';
+import { parseApiResponse } from './apiResponse';
 
 /**
  * Videos service (#37): client mirror of the videos.php contract (revision 1
@@ -142,29 +143,6 @@ export function filterVideoItems(
       (item.description ?? '').toLowerCase().includes(q)
     );
   });
-}
-
-async function parseApiResponse<T>(response: Response): Promise<T> {
-  let payload: unknown = null;
-  try {
-    payload = await response.json();
-  } catch {
-    // non-JSON response (e.g., 500 HTML page or PHP unavailable)
-  }
-
-  if (!response.ok) {
-    const serverMessage =
-      payload && typeof payload === 'object' && 'error' in payload && typeof payload.error === 'string'
-        ? payload.error
-        : `Sunucu hatası (${response.status})`;
-    throw new Error(serverMessage);
-  }
-
-  if (payload === null) {
-    throw new Error('Sunucudan geçersiz yanıt alındı (PHP API çalışıyor mu?).');
-  }
-
-  return payload as T;
 }
 
 export async function listVideos(village: FanartVillage | 'all' = 'all'): Promise<VideoItem[]> {
