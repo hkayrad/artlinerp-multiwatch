@@ -115,7 +115,7 @@ export function detectVideoSource(rawUrl: string): VideoSource | null {
     }
     return {
       sourceType: 'embed',
-      embedUrl: `https://streamable.com/embed/${streamable[1]}`,
+      embedUrl: `https://streamable.com/e/${streamable[1]}`,
     };
   }
 

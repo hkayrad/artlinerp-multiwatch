@@ -57,7 +57,9 @@ describe('detectVideoSource — allowlist/normalization mirrors the server (#36 
     });
     expect(detectVideoSource('https://streamable.com/abc123xy')).toEqual({
       sourceType: 'embed',
-      embedUrl: 'https://streamable.com/embed/abc123xy',
+      // Streamable's iframe embed path is /e/<code> (streamable-support docs);
+      // /embed/<code> 404s, so the lightbox iframe showed a dead page.
+      embedUrl: 'https://streamable.com/e/abc123xy',
     });
   });
 

@@ -102,7 +102,7 @@ unified pool. User chose separate stores anyway; the migration is isolated in `m
 - `VideoLightbox` (new): iframe `embedUrl` for platform embeds; HTML5 `<video controls>` for direct
   URLs. The server **normalizes and stores `embedUrl`** at submit time (YouTube
   `youtube-nocookie.com/embed/<id>`, Vimeo `player.vimeo.com/video/<id>`, Streamable
-  `streamable.com/embed/<id>`); the client just iframes it. Prev/next navigation like `FanartLightbox`.
+  `streamable.com/e/<id>`); the client just iframes it. Prev/next navigation like `FanartLightbox`.
 - Tiles: placeholder + play icon for **every** video (revision 1 — no local files, no posters).
   Future enhancement (not in scope): per-provider thumbnails via oEmbed (`thumbnail_url`, no API key
   needed for YouTube/Vimeo).

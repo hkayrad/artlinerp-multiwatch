@@ -524,7 +524,7 @@ function videos_write_store(string $filename, array $data): bool
  * Embeds (normalized to privacy-friendly embed URLs):
  *   YouTube watch?v= / youtu.be/ / shorts/ → youtube-nocookie.com/embed/<id>
  *   Vimeo vimeo.com/<numeric-id>           → player.vimeo.com/video/<id>
- *   Streamable streamable.com/<id>         → streamable.com/embed/<id>
+ *   Streamable streamable.com/<id>         → streamable.com/e/<id>
  */
 function parse_video_link(string $rawUrl): ?array
 {
@@ -595,7 +595,9 @@ function parse_video_link(string $rawUrl): ?array
         return [
             'sourceType' => 'embed',
             'linkUrl' => $url,
-            'embedUrl' => 'https://streamable.com/embed/' . $m[1],
+            // Streamable's iframe embed path is /e/<id> (support docs);
+            // /embed/<id> 404s — the lightbox iframe would show a dead page.
+            'embedUrl' => 'https://streamable.com/e/' . $m[1],
         ];
     }
 
