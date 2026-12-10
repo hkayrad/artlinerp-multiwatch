@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ALL_CONFIG_STREAMS, StreamItem } from './config/siteConfig';
 import { fetchStreamers } from './services/streamerService';
 import { useMultiwatch } from './hooks/useMultiwatch';
-import { useAppRoute } from './hooks/useAppRoute';
+import { useAppRoute, AppRoute } from './hooks/useAppRoute';
 import { useServerStatus } from './hooks/useServerStatus';
 import { NavRail } from './components/NavRail';
 import { Toolbar } from './components/Toolbar';
@@ -24,6 +24,10 @@ import { YouTubeBadge } from './components/YouTubeBadge';
  *  unmount from clipping the last unit — the whole window totals the
  *  user's 300ms (index.css rail-control stagger). */
 const RAIL_CONTROL_FLY_OUT_MS = 300;
+
+export function shouldShowLegalFooter(route: AppRoute, streamCount: number): boolean {
+  return route !== 'multiwatch' || streamCount === 0;
+}
 
 export const App: React.FC = () => {
   const { route, navigate } = useAppRoute();
@@ -73,6 +77,10 @@ export const App: React.FC = () => {
     toast,
     chatWidth,
     chatHeight,
+    notificationsEnabled,
+    notificationPermission,
+    favoriteKeys,
+    customPresets,
     setChatWidth,
     setChatHeight,
     setLayoutMode,
@@ -88,7 +96,16 @@ export const App: React.FC = () => {
     removeStream,
     clearAllStreams,
     shareLink,
-  } = useMultiwatch(rosterStreams);
+    toggleFavorite,
+    watchFavorites,
+    saveCustomPreset,
+    loadCustomPreset,
+    deleteCustomPreset,
+    toggleNotifications,
+  } = useMultiwatch(rosterStreams, {
+    isActive: isMultiwatch,
+    onNotificationSelect: () => navigate('multiwatch'),
+  });
 
   // Stable close for the Toast lifecycle: the auto-dismiss effect keys on
   // onClose identity, so App re-renders (status polling, drawer toggles)
@@ -167,6 +184,9 @@ export const App: React.FC = () => {
         onNavigateRoute={navigate}
         onToggleRoster={() => setIsRosterOpen(prev => !prev)}
         onOpenSuggestChannel={() => setIsSuggestModalOpen(true)}
+        notificationsEnabled={notificationsEnabled}
+        notificationPermission={notificationPermission}
+        onToggleNotifications={toggleNotifications}
         serverStatuses={serverStatuses}
       >
         {/* Multiwatch workspace controls ride in the rail (2026-12-08:
@@ -190,6 +210,10 @@ export const App: React.FC = () => {
             onToggleRoster={() => setIsRosterOpen(prev => !prev)}
             onShareLink={shareLink}
             onClearAll={clearAllStreams}
+            customPresets={customPresets}
+            onSaveCustomPreset={saveCustomPreset}
+            onLoadCustomPreset={loadCustomPreset}
+            onDeleteCustomPreset={deleteCustomPreset}
           />
         )}
       </NavRail>
@@ -232,6 +256,9 @@ export const App: React.FC = () => {
             onClearAll={clearAllStreams}
             onFocusStream={focusStream}
             onOpenSuggestChannel={() => setIsSuggestModalOpen(true)}
+            favoriteKeys={favoriteKeys}
+            onToggleFavorite={toggleFavorite}
+            onWatchFavorites={watchFavorites}
           />
 
           <main className="flex-1 min-h-0 flex flex-col min-w-0 overflow-hidden bg-page">
@@ -251,6 +278,10 @@ export const App: React.FC = () => {
               onAddStream={addStream}
               onAddMultipleStreams={addMultipleStreams}
               onOpenSuggestChannel={() => setIsSuggestModalOpen(true)}
+              favoriteKeys={favoriteKeys}
+              onOpenFeaturedMedia={(targetRoute, itemId) =>
+                navigate(targetRoute, `?id=${encodeURIComponent(itemId)}`)
+              }
             />
           </main>
 
@@ -300,44 +331,46 @@ export const App: React.FC = () => {
           </div>
         )}
 
-        <footer
-          aria-label="Yasal bağlantılar ve YouTube bildirimi"
-          className="shrink-0 border-t border-line/70 bg-surface/90 px-3 py-1.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[11px] text-slate-400"
-        >
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <span className="font-semibold text-slate-300">Artline Naruto RP</span>
-            <a
-              href="/privacy"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-slate-100 underline underline-offset-2 transition-colors"
-            >
-              Gizlilik Politikası (Privacy Policy)
-            </a>
-            <a
-              href="/terms"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-slate-100 underline underline-offset-2 transition-colors"
-            >
-              Kullanım Şartları (Terms of Service)
-            </a>
-            <a
-              href="https://www.youtube.com/t/terms"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-slate-100 underline underline-offset-2 transition-colors"
-            >
-              YouTube Terms of Service
-            </a>
-          </div>
-          <YouTubeBadge
-            href="https://www.youtube.com"
-            label="YouTube"
-            title="YouTube"
-            compact
-          />
-        </footer>
+        {shouldShowLegalFooter(route, streams.length) && (
+          <footer
+            aria-label="Yasal bağlantılar ve YouTube bildirimi"
+            className="shrink-0 border-t border-line/70 bg-surface/90 px-3 py-1.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[11px] text-slate-400"
+          >
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="font-semibold text-slate-300">Artline Naruto RP</span>
+              <a
+                href="/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-slate-100 underline underline-offset-2 transition-colors"
+              >
+                Gizlilik Politikası (Privacy Policy)
+              </a>
+              <a
+                href="/terms"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-slate-100 underline underline-offset-2 transition-colors"
+              >
+                Kullanım Şartları (Terms of Service)
+              </a>
+              <a
+                href="https://www.youtube.com/t/terms"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-slate-100 underline underline-offset-2 transition-colors"
+              >
+                YouTube Terms of Service
+              </a>
+            </div>
+            <YouTubeBadge
+              href="https://www.youtube.com"
+              label="YouTube"
+              title="YouTube"
+              compact
+            />
+          </footer>
+        )}
       </div>
 
       {/* Channel suggest — reachable from the rail overflow on every route */}

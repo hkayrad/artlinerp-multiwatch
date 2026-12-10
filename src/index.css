@@ -125,16 +125,28 @@ body.chat-resize-drag iframe {
    be explicit: 0ms is only the initial value, so without it the exit rule
    (nth-last-child(5) → 224ms) would win the cascade while hovered and the
    move pair would enter LAST instead of first (probe caught it). */
-.group:hover .tile-control {
+.group:hover .tile-control,
+.group:focus-within .tile-control,
+.group[data-controls-open="true"] .tile-control {
   opacity: 1;
   visibility: visible;
   transform: translateY(0) scale(1);
 }
-.group:hover .tile-control:nth-child(1) { transition-delay: 0s; }
-.group:hover .tile-control:nth-child(2) { transition-delay: 56ms; }
-.group:hover .tile-control:nth-child(3) { transition-delay: 112ms; }
-.group:hover .tile-control:nth-child(4) { transition-delay: 168ms; }
-.group:hover .tile-control:nth-child(5) { transition-delay: 224ms; }
+.group:hover .tile-control:nth-child(1),
+.group:focus-within .tile-control:nth-child(1),
+.group[data-controls-open="true"] .tile-control:nth-child(1) { transition-delay: 0s; }
+.group:hover .tile-control:nth-child(2),
+.group:focus-within .tile-control:nth-child(2),
+.group[data-controls-open="true"] .tile-control:nth-child(2) { transition-delay: 56ms; }
+.group:hover .tile-control:nth-child(3),
+.group:focus-within .tile-control:nth-child(3),
+.group[data-controls-open="true"] .tile-control:nth-child(3) { transition-delay: 112ms; }
+.group:hover .tile-control:nth-child(4),
+.group:focus-within .tile-control:nth-child(4),
+.group[data-controls-open="true"] .tile-control:nth-child(4) { transition-delay: 168ms; }
+.group:hover .tile-control:nth-child(5),
+.group:focus-within .tile-control:nth-child(5),
+.group[data-controls-open="true"] .tile-control:nth-child(5) { transition-delay: 224ms; }
 
 /* Exit — LIFO, counted from the rendered end: remove flies first, the move
    pair trails. */

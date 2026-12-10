@@ -9,6 +9,7 @@ import {
   ChevronRight,
   GripVertical,
   Users,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { StreamItem } from '../config/siteConfig';
 import { LiveStatusInfo } from '../services/streamStatus';
@@ -179,6 +180,11 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
     }, 100);
   };
 
+  const [controlsOpen, setControlsOpen] = useState(false);
+  useEffect(() => {
+    if (isAnyDragging) setControlsOpen(false);
+  }, [isAnyDragging]);
+
   const handleReload = (e: React.MouseEvent) => {
     e.stopPropagation();
     setReloadKey(prev => prev + 1);
@@ -197,6 +203,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
   return (
     <div
       ref={containerRef}
+      data-controls-open={controlsOpen ? 'true' : undefined}
       className="stream-tile group w-full h-full min-h-0 min-w-0 flex items-center justify-center"
     >
       <div
@@ -324,6 +331,31 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
                 {stream.roleTag}
               </span>
             )}
+            {liveStatus?.isLive && liveStatus.title && (
+              <span
+                title={liveStatus.title}
+                className="tile-meta hidden xl:inline text-[11px] text-slate-400 truncate max-w-[200px]"
+              >
+                • {liveStatus.title}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setControlsOpen(prev => !prev);
+              }}
+              aria-expanded={controlsOpen}
+              aria-label={controlsOpen ? 'Yayın kontrollerini gizle' : 'Yayın kontrollerini göster'}
+              title={controlsOpen ? 'Kontrolleri gizle' : 'Kontrolleri göster'}
+              className={`pointer-events-auto [@media(hover:hover)]:hidden p-1 rounded transition-colors shrink-0 ${
+                controlsOpen
+                  ? 'bg-orange-600 text-white'
+                  : 'text-slate-300 hover:text-white bg-raised/80'
+              }`}
+            >
+              <SlidersHorizontal className="w-3 h-3" />
+            </button>
           </div>
 
         </div>
@@ -382,7 +414,11 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
               convention (bright accent, dark text, bold). */}
           <div
             className={`tile-controls absolute inset-x-0 top-10 z-10 flex flex-wrap items-center justify-center gap-1.5 px-2 pointer-events-none ${
-              isAnyDragging ? 'tile-controls-dragging' : 'group-hover:pointer-events-auto'
+              isAnyDragging
+                ? 'tile-controls-dragging'
+                : controlsOpen
+                ? 'pointer-events-auto'
+                : 'group-hover:pointer-events-auto group-focus-within:pointer-events-auto'
             }`}
           >
             {onMove && (canMovePrev || canMoveNext) && (

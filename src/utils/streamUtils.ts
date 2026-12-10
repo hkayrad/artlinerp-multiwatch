@@ -1,6 +1,10 @@
 import { Platform, StreamItem } from '../config/siteConfig';
 import type { LiveStatusInfo } from '../services/streamStatus';
 
+export interface ParseChannelOptions {
+  lowercase?: boolean;
+}
+
 /**
  * URL veya kullanıcı adı girdisini platform ve kanal adına ayrıştırır.
  * Desteklenen formatlar:
@@ -10,26 +14,29 @@ import type { LiveStatusInfo } from '../services/streamStatus';
  */
 export function parseChannelInput(
   input: string,
-  defaultPlatform: Platform = 'twitch'
+  defaultPlatform: Platform = 'twitch',
+  options: ParseChannelOptions = {}
 ): { channel: string; platform: Platform } {
+  const { lowercase = true } = options;
   const trimmed = input.trim().replace(/^@/, '');
+  const format = (value: string) => (lowercase ? value.toLowerCase() : value);
 
   // Twitch URL eşleşmesi
-  const twitchMatch = trimmed.match(/(?:https?:\/\/)?(?:www\.)?twitch\.tv\/([a-zA-Z0-9_]{3,30})/i);
+  const twitchMatch = trimmed.match(/(?:https?:\/\/)?(?:www\.)?twitch\.tv\/([a-zA-Z0-9_-]{2,40})/i);
   if (twitchMatch) {
-    return { channel: twitchMatch[1].toLowerCase(), platform: 'twitch' };
+    return { channel: format(twitchMatch[1]), platform: 'twitch' };
   }
 
   // Kick URL eşleşmesi
-  const kickMatch = trimmed.match(/(?:https?:\/\/)?(?:www\.)?kick\.com\/([a-zA-Z0-9_]{3,30})/i);
+  const kickMatch = trimmed.match(/(?:https?:\/\/)?(?:www\.)?kick\.com\/([a-zA-Z0-9_-]{2,40})/i);
   if (kickMatch) {
-    return { channel: kickMatch[1].toLowerCase(), platform: 'kick' };
+    return { channel: format(kickMatch[1]), platform: 'kick' };
   }
 
   // Sadece kullanıcı adı verilmişse
-  const cleanUsername = trimmed.replace(/[^a-zA-Z0-9_]/g, '').toLowerCase();
+  const cleanUsername = trimmed.replace(/[^a-zA-Z0-9_-]/g, '');
   return {
-    channel: cleanUsername,
+    channel: format(cleanUsername),
     platform: defaultPlatform,
   };
 }

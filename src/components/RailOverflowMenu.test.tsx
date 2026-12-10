@@ -101,4 +101,31 @@ describe('RailOverflowMenu', () => {
     expect(klipler).toContain('>Kopyala<');
     expect(klipler).toContain('aria-label="Yönetici Paneli"');
   });
+
+  it('renders the go-live notification toggle when supported and shows denied hint (#31)', () => {
+    const enabled = renderMenu({
+      notificationSupported: true,
+      notificationPermission: 'granted',
+      notificationsEnabled: true,
+      onToggleNotifications: noop,
+    });
+    expect(enabled).toContain('Yayın bildirimi');
+    expect(enabled).toContain('aria-checked="true"');
+
+    const denied = renderMenu({
+      notificationSupported: true,
+      notificationPermission: 'denied',
+      notificationsEnabled: false,
+      onToggleNotifications: noop,
+    });
+    expect(denied).toContain('Tarayıcı bildirimleri kapalı — site ayarlarından açabilirsiniz.');
+    expect(denied).toContain('aria-checked="false"');
+
+    const unsupported = renderMenu({
+      notificationSupported: false,
+      notificationPermission: 'unsupported',
+      onToggleNotifications: noop,
+    });
+    expect(unsupported).not.toContain('Yayın bildirimi');
+  });
 });

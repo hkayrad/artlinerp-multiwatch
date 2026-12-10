@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { ALL_CONFIG_STREAMS, StreamItem, siteConfig } from '../config/siteConfig';
+import { ALL_CONFIG_STREAMS, Platform, StreamItem, siteConfig } from '../config/siteConfig';
 import { LayoutMode } from '../components/StreamGrid';
 import {
   hydrateStreamsFromQuery,
@@ -9,9 +9,43 @@ import {
   swapStreamsById,
 } from '../utils/streamUtils';
 import { ToastMessage } from '../components/Toast';
+import { StreamLiveState } from '../services/streamStatus';
+import {
+  detectGoLiveTransitions,
+  getNotificationPermission,
+  isNotificationSupported,
+  NotificationPermissionState,
+  requestNotificationPermission,
+  sendGoLiveNotification,
+  streamNotificationKey,
+} from '../services/notifications';
 import { useLiveStatus } from './useLiveStatus';
+import { parseAppRoute } from './useAppRoute';
+import { copyTextToClipboard } from '../utils/mediaGalleryUtils';
 
 export type VillagePresetMode = 'live' | 'all';
+
+export interface CustomPresetChannel {
+  platform: Platform;
+  channel: string;
+}
+
+export interface CustomPreset {
+  id: string;
+  name: string;
+  channels: CustomPresetChannel[];
+  layoutMode?: LayoutMode;
+}
+
+export interface UseMultiwatchOptions {
+  isActive?: boolean;
+  onNotificationSelect?: () => void;
+}
+
+export function buildMultiwatchShareUrl(origin: string, streams: StreamItem[]): string {
+  const queryString = serializeStreamsToQuery(streams);
+  return queryString ? `${origin}/?streams=${queryString}` : `${origin}/`;
+}
 
 interface MultiwatchHistoryState {
   streamsQuery: string;
@@ -27,9 +61,54 @@ interface SavedUiPrefs {
   /** User-resized chat drawer geometry (md+); null = responsive default. */
   chatWidth?: number | null;
   chatHeight?: number | null;
+  notificationsEnabled?: boolean;
+  favoriteStreamers?: string[];
+  customPresets?: CustomPreset[];
 }
 
 const UI_PREFS_STORAGE_KEY = 'artline_multiwatch_prefs';
+
+function normalizeFavoriteKeys(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  for (const entry of raw) {
+    if (typeof entry !== 'string') continue;
+    const trimmed = entry.trim().toLowerCase();
+    if (/^(kick|twitch):[a-z0-9_-]{2,40}$/.test(trimmed)) {
+      seen.add(trimmed);
+    }
+  }
+  return Array.from(seen);
+}
+
+function normalizeCustomPresets(raw: unknown): CustomPreset[] {
+  if (!Array.isArray(raw)) return [];
+  const out: CustomPreset[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as Record<string, unknown>;
+    const id = typeof obj.id === 'string' && obj.id.trim() ? obj.id.trim() : '';
+    const name = typeof obj.name === 'string' ? obj.name.trim().slice(0, 40) : '';
+    if (!id || !name || !Array.isArray(obj.channels)) continue;
+    const channels: CustomPresetChannel[] = [];
+    for (const ch of obj.channels) {
+      if (!ch || typeof ch !== 'object') continue;
+      const c = ch as Record<string, unknown>;
+      const platform: Platform | null = c.platform === 'twitch' ? 'twitch' : c.platform === 'kick' ? 'kick' : null;
+      const channel = typeof c.channel === 'string' ? c.channel.trim().toLowerCase() : '';
+      if (platform && channel) {
+        channels.push({ platform, channel });
+      }
+    }
+    if (channels.length === 0) continue;
+    const layoutMode: LayoutMode | undefined =
+      obj.layoutMode === 'auto' || obj.layoutMode === '2x2' || obj.layoutMode === 'theatre'
+        ? obj.layoutMode
+        : undefined;
+    out.push({ id, name, channels, layoutMode });
+  }
+  return out;
+}
 
 function loadUiPrefs(): SavedUiPrefs {
   if (typeof window === 'undefined') return {};
@@ -60,7 +139,13 @@ function getDefaultStreams(rosterStreams: StreamItem[]): StreamItem[] {
   return rosterStreams.filter(s => s.isDefaultActive);
 }
 
-export function useMultiwatch(rosterStreams: StreamItem[] = ALL_CONFIG_STREAMS) {
+export function useMultiwatch(
+  rosterStreams: StreamItem[] = ALL_CONFIG_STREAMS,
+  options: UseMultiwatchOptions = {}
+) {
+  const { isActive = true, onNotificationSelect } = options;
+  const onNotificationSelectRef = useRef(onNotificationSelect);
+  onNotificationSelectRef.current = onNotificationSelect;
   const rosterStreamsRef = useRef(rosterStreams);
   rosterStreamsRef.current = rosterStreams;
 
@@ -125,10 +210,40 @@ export function useMultiwatch(rosterStreams: StreamItem[] = ALL_CONFIG_STREAMS) 
     const saved = loadUiPrefs().chatHeight;
     return typeof saved === 'number' && Number.isFinite(saved) ? saved : null;
   });
+  const [notificationsEnabled, setNotificationsEnabled] = useState<boolean>(() =>
+    Boolean(loadUiPrefs().notificationsEnabled)
+  );
+  const [notificationPermission, setNotificationPermission] = useState<NotificationPermissionState>(
+    () => getNotificationPermission()
+  );
+  const [favoriteStreamers, setFavoriteStreamers] = useState<string[]>(() =>
+    normalizeFavoriteKeys(loadUiPrefs().favoriteStreamers)
+  );
+  const [customPresets, setCustomPresets] = useState<CustomPreset[]>(() =>
+    normalizeCustomPresets(loadUiPrefs().customPresets)
+  );
 
   useEffect(() => {
-    saveUiPrefs({ layoutMode, isRosterOpen, isChatOpen, chatWidth, chatHeight });
-  }, [layoutMode, isRosterOpen, isChatOpen, chatWidth, chatHeight]);
+    saveUiPrefs({
+      layoutMode,
+      isRosterOpen,
+      isChatOpen,
+      chatWidth,
+      chatHeight,
+      notificationsEnabled,
+      favoriteStreamers,
+      customPresets,
+    });
+  }, [
+    layoutMode,
+    isRosterOpen,
+    isChatOpen,
+    chatWidth,
+    chatHeight,
+    notificationsEnabled,
+    favoriteStreamers,
+    customPresets,
+  ]);
 
   const setChatWidth = useCallback((value: number) => {
     setChatWidthState(value);
@@ -188,7 +303,7 @@ export function useMultiwatch(rosterStreams: StreamItem[] = ALL_CONFIG_STREAMS) 
   streamsRef.current = streams;
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || !isActive) return;
 
     const queryString = serializeStreamsToQuery(streams);
     const nextUrl = queryString
@@ -224,8 +339,13 @@ export function useMultiwatch(rosterStreams: StreamItem[] = ALL_CONFIG_STREAMS) 
       return;
     }
 
+    if (window.location.pathname + window.location.search === nextUrl) {
+      window.history.replaceState(snapshot, '', nextUrl);
+      return;
+    }
+
     window.history.pushState(snapshot, '', nextUrl);
-  }, [streams, activeVillage, layoutMode, focusedStreamId]);
+  }, [isActive, streams, activeVillage, layoutMode, focusedStreamId]);
 
   useEffect(() => {
     setStreams(prev => {
@@ -268,6 +388,9 @@ export function useMultiwatch(rosterStreams: StreamItem[] = ALL_CONFIG_STREAMS) 
     if (typeof window === 'undefined') return;
 
     const handlePopState = (event: PopStateEvent) => {
+      if (parseAppRoute(window.location.pathname, window.location.search) !== 'multiwatch') {
+        return;
+      }
       isApplyingPopstateRef.current = true;
 
       const searchParams = new URLSearchParams(window.location.search);
@@ -451,20 +574,191 @@ export function useMultiwatch(rosterStreams: StreamItem[] = ALL_CONFIG_STREAMS) 
 
   // Share link
   const shareLink = useCallback(() => {
-    const url = window.location.href;
-    navigator.clipboard.writeText(url).then(
-      () => {
+    if (typeof window === 'undefined') return;
+    const url = buildMultiwatchShareUrl(window.location.origin, streams);
+    copyTextToClipboard(url).then((ok) => {
+      if (ok) {
         showToast('URL kopyalandı!');
-      },
-      () => {
+      } else {
         showToast('URL kopyalanamadı, lütfen adres çubuğundan kopyalayın.', 'error');
       }
-    );
-  }, [showToast]);
+    });
+  }, [streams, showToast]);
 
   const existingStreamChannels = useMemo(() => {
     return new Set(streams.map(s => s.channel.toLowerCase()));
   }, [streams]);
+
+  const favoriteKeys = useMemo(() => new Set(favoriteStreamers), [favoriteStreamers]);
+
+  const toggleFavorite = useCallback((platform: Platform, channel: string) => {
+    const key = `${platform}:${channel.toLowerCase()}`;
+    setFavoriteStreamers(prev =>
+      prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key]
+    );
+  }, []);
+
+  const watchFavorites = useCallback(() => {
+    const favPool = rosterStreams.filter(s =>
+      favoriteKeys.has(`${s.platform}:${s.channel.toLowerCase()}`)
+    );
+    if (favPool.length === 0) {
+      showToast('Henüz favori yayıncı seçmediniz.', 'info');
+      return;
+    }
+    const liveFavs = selectVillagePresetStreams(favPool, statuses, 'live');
+    const chosen = liveFavs.length > 0 ? liveFavs : favPool;
+    hasUserInteractedRef.current = true;
+    setStreams(chosen);
+    if (chosen.length > 4) {
+      setLayoutModeState(curr => (curr === '2x2' ? 'auto' : curr));
+    }
+    setFocusedStreamId(chosen[0]?.id || null);
+    setActiveVillage('custom');
+    showToast(
+      liveFavs.length > 0
+        ? `Favoriler: ${chosen.length} canlı POV yüklendi`
+        : `Favoriler: ${chosen.length} kayıtlı POV yüklendi`
+    );
+  }, [rosterStreams, favoriteKeys, statuses, showToast]);
+
+  const saveCustomPreset = useCallback(
+    (rawName: string) => {
+      const name = rawName.trim().slice(0, 40);
+      if (!name) {
+        showToast('Lütfen izleme grubu için bir ad girin.', 'error');
+        return false;
+      }
+      const current = streamsRef.current;
+      if (current.length === 0) {
+        showToast('Kaydetmek için önce en az bir yayın açın.', 'info');
+        return false;
+      }
+      const channels: CustomPresetChannel[] = current.map(s => ({
+        platform: s.platform,
+        channel: s.channel.toLowerCase(),
+      }));
+      setCustomPresets(prev => {
+        const existingIdx = prev.findIndex(
+          p => p.name.toLowerCase() === name.toLowerCase()
+        );
+        const nextPreset: CustomPreset = {
+          id: existingIdx >= 0 ? prev[existingIdx].id : `preset-${Date.now()}`,
+          name,
+          channels,
+          layoutMode,
+        };
+        if (existingIdx >= 0) {
+          const copy = [...prev];
+          copy[existingIdx] = nextPreset;
+          return copy;
+        }
+        return [nextPreset, ...prev].slice(0, 12);
+      });
+      showToast(`"${name}" izleme grubu kaydedildi`);
+      return true;
+    },
+    [layoutMode, showToast]
+  );
+
+  const loadCustomPreset = useCallback(
+    (presetId: string) => {
+      const preset = customPresets.find(p => p.id === presetId);
+      if (!preset) return;
+      const query = preset.channels
+        .map(c => `${c.platform === 'twitch' ? 't' : 'k'}:${c.channel}`)
+        .join(',');
+      const hydrated = hydrateStreamsFromQuery(query, rosterStreams, streamsRef.current);
+      if (hydrated.length === 0) return;
+
+      hasUserInteractedRef.current = true;
+      setStreams(hydrated);
+      const targetLayout = preset.layoutMode ?? siteConfig.defaultLayout;
+      setLayoutModeState(
+        targetLayout === '2x2' && hydrated.length > 4 ? 'auto' : targetLayout
+      );
+      setFocusedStreamId(hydrated[0]?.id || null);
+      setActiveVillage('custom');
+      showToast(`"${preset.name}" izleme grubu yüklendi (${hydrated.length} POV)`);
+    },
+    [customPresets, rosterStreams, showToast]
+  );
+
+  const deleteCustomPreset = useCallback(
+    (presetId: string) => {
+      const target = customPresets.find(p => p.id === presetId);
+      setCustomPresets(prev => prev.filter(p => p.id !== presetId));
+      if (target) {
+        showToast(`"${target.name}" izleme grubu silindi`, 'info');
+      }
+    },
+    [customPresets, showToast]
+  );
+
+  const toggleNotifications = useCallback(async () => {
+    if (!isNotificationSupported()) return;
+    if (notificationsEnabled) {
+      setNotificationsEnabled(false);
+      showToast('Yayın bildirimleri kapatıldı', 'info');
+      return;
+    }
+
+    const permission = await requestNotificationPermission();
+    setNotificationPermission(permission);
+    if (permission === 'granted') {
+      setNotificationsEnabled(true);
+      showToast('Yayın bildirimleri açıldı');
+    } else {
+      setNotificationsEnabled(false);
+      showToast('Tarayıcı bildirimleri kapalı — site ayarlarından açabilirsiniz.', 'info');
+    }
+  }, [notificationsEnabled, showToast]);
+
+  // Go-live notification detection (#31): fires only on confirmed offline -> live.
+  const prevConfirmedStatesRef = useRef<Map<string, StreamLiveState>>(new Map());
+  useEffect(() => {
+    const combined = [...rosterStreams, ...customStreams];
+    if (combined.length === 0) return;
+
+    if (notificationsEnabled && getNotificationPermission() === 'granted') {
+      const hits = detectGoLiveTransitions(
+        prevConfirmedStatesRef.current,
+        statuses,
+        combined
+      );
+      for (const { stream, status } of hits) {
+        sendGoLiveNotification(stream, status, targetStream => {
+          onNotificationSelectRef.current?.();
+          hasUserInteractedRef.current = true;
+          const channelLower = targetStream.channel.toLowerCase();
+          const current = streamsRef.current;
+          const existing = current.find(
+            s => s.channel.toLowerCase() === channelLower && s.platform === targetStream.platform
+          );
+          const targetId = existing?.id ?? targetStream.id;
+          if (!existing) {
+            const nextStreams = [...current, targetStream];
+            streamsRef.current = nextStreams;
+            setStreams(nextStreams);
+            setActiveVillage('custom');
+            if (nextStreams.length > 4) {
+              setLayoutModeState(curr => (curr === '2x2' ? 'auto' : curr));
+            }
+          }
+          setFocusedStreamId(targetId);
+          setLayoutModeState('theatre');
+        });
+      }
+    }
+
+    for (const stream of combined) {
+      const nextStatus = statuses[stream.id] ?? statuses[stream.channel.toLowerCase()];
+      if (!nextStatus) continue;
+      const nextState: StreamLiveState =
+        nextStatus.state ?? (nextStatus.isLive ? 'live' : 'unknown');
+      prevConfirmedStatesRef.current.set(streamNotificationKey(stream), nextState);
+    }
+  }, [statuses, rosterStreams, customStreams, notificationsEnabled]);
 
   return {
     streams,
@@ -480,6 +774,10 @@ export function useMultiwatch(rosterStreams: StreamItem[] = ALL_CONFIG_STREAMS) 
     existingStreamChannels,
     chatWidth,
     chatHeight,
+    notificationsEnabled,
+    notificationPermission,
+    favoriteKeys,
+    customPresets,
     setChatWidth,
     setChatHeight,
     setLayoutMode,
@@ -496,5 +794,11 @@ export function useMultiwatch(rosterStreams: StreamItem[] = ALL_CONFIG_STREAMS) 
     removeStream,
     clearAllStreams,
     shareLink,
+    toggleFavorite,
+    watchFavorites,
+    saveCustomPreset,
+    loadCustomPreset,
+    deleteCustomPreset,
+    toggleNotifications,
   };
 }

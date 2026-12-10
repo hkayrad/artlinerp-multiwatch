@@ -12,6 +12,7 @@ import {
   Expand,
   MonitorPlay,
   Sparkles,
+  Star,
 } from 'lucide-react';
 import { Platform, StreamItem, siteConfig } from '../config/siteConfig';
 import { LiveStatusInfo } from '../services/streamStatus';
@@ -40,6 +41,9 @@ interface RosterDrawerProps {
   onClearAll: () => void;
   onFocusStream: (id: string, switchToTheatre?: boolean) => void;
   onOpenSuggestChannel: () => void;
+  favoriteKeys?: Set<string>;
+  onToggleFavorite?: (platform: Platform, channel: string) => void;
+  onWatchFavorites?: () => void;
 }
 
 export const RosterDrawer: React.FC<RosterDrawerProps> = ({
@@ -58,6 +62,9 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
   onClearAll,
   onFocusStream,
   onOpenSuggestChannel,
+  favoriteKeys,
+  onToggleFavorite,
+  onWatchFavorites,
 }) => {
   const [activeTab, setActiveTab] = useState<'all' | 'konoha' | 'suna'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'live' | 'active'>('all');
@@ -66,29 +73,41 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
   const [customInput, setCustomInput] = useState('');
   const [customPlatform, setCustomPlatform] = useState<Platform>('kick');
   const { copied: copiedDiscord, copy: handleCopyDiscord } = useDiscordCopy();
+  const panelFocusRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const customInputRef = useRef<HTMLInputElement>(null);
 
-  // Whether the drawer was closed before the last effect run — the search
-  // auto-focus below must fire only on a real open, not when the drawer is
-  // already open at mount (the persisted/default-open state, true at md+).
-  // Stealing focus on load parks the cursor in the search box, and the App's
-  // shortcut handler is input-guarded: every keyboard shortcut (M, Shift+N,
-  // R, C, 1-9) would be silently swallowed until the user clicks outside
-  // (2026-12-09 bug report: "unmute does nothing" — the M key never reached
-  // the handler on a default load).
+  // Pull focus off cross-origin embeds onto the drawer panel container (not
+  // the search input) so R/C/1-9 shortcuts stay active while the drawer is
+  // open (#28). Pressing '/' focuses the search input on demand.
   const wasClosedRef = useRef(!isOpen);
   useEffect(() => {
     const wasClosed = wasClosedRef.current;
     wasClosedRef.current = !isOpen;
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        const target = e.target as HTMLElement | null;
+        if (
+          target &&
+          (target.tagName === 'INPUT' ||
+            target.tagName === 'TEXTAREA' ||
+            target.tagName === 'SELECT' ||
+            target.isContentEditable)
+        ) {
+          return;
+        }
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
-    // Focus search input cleanly on desktop open — user opens only.
     if (window.innerWidth >= 768 && wasClosed) {
-      window.setTimeout(() => searchInputRef.current?.focus(), 60);
+      window.setTimeout(() => panelFocusRef.current?.focus({ preventScroll: true }), 60);
     }
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
@@ -122,7 +141,7 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
     setIsCustomFormOpen(false);
   };
 
-  const filteredStreams = sortStreamsLiveFirst(
+  const baseFilteredStreams = sortStreamsLiveFirst(
     allRosterStreams.filter(stream => {
       if (activeTab === 'konoha' && stream.village !== 'konoha') return false;
       if (activeTab === 'suna' && stream.village !== 'suna') return false;
@@ -147,6 +166,19 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
     statuses
   );
 
+  const filteredStreams =
+    favoriteKeys && favoriteKeys.size > 0
+      ? [...baseFilteredStreams].sort((a, b) => {
+          const aLive = Boolean(statuses[a.id]?.isLive);
+          const bLive = Boolean(statuses[b.id]?.isLive);
+          if (aLive !== bLive) return aLive ? -1 : 1;
+          const aFav = favoriteKeys.has(`${a.platform}:${a.channel.toLowerCase()}`);
+          const bFav = favoriteKeys.has(`${b.platform}:${b.channel.toLowerCase()}`);
+          if (aFav !== bFav) return aFav ? -1 : 1;
+          return 0;
+        })
+      : baseFilteredStreams;
+
   const liveTotalCount = allRosterStreams.filter(s => statuses[s.id]?.isLive).length;
   const konohaCount = rosterStreams.filter(s => s.village === 'konoha').length;
   const sunaCount = rosterStreams.filter(s => s.village === 'suna').length;
@@ -158,6 +190,7 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
       ariaLabel="Yayıncı Kadrosu"
       className="md:w-[360px] lg:w-[400px]"
     >
+      <div ref={panelFocusRef} tabIndex={-1} className="flex flex-col flex-1 min-h-0 outline-none">
       {/* Header */}
       <div className="flex items-center justify-between px-3 py-2 border-b border-line/80 bg-page/60 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
@@ -391,6 +424,17 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
           </div>
 
           <div className="flex items-center gap-1.5">
+            {favoriteKeys && favoriteKeys.size > 0 && onWatchFavorites && (
+              <button
+                type="button"
+                onClick={onWatchFavorites}
+                title="Favori yayıncıları aç"
+                className="inline-flex items-center gap-1 px-2 py-1.5 rounded-md bg-orange-500/15 hover:bg-orange-500/25 text-orange-300 border border-orange-500/40 font-semibold transition-colors"
+              >
+                <Star className="w-3 h-3 fill-orange-400 text-orange-400" />
+                <span>Favoriler</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onSelectVillage(activeTab, 'live')}
@@ -528,7 +572,32 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
                   </div>
 
                   {/* Right Action Pill */}
-                  <div className="shrink-0">
+                  <div className="shrink-0 flex items-center gap-1">
+                    {onToggleFavorite && (
+                      <button
+                        type="button"
+                        onClick={() => onToggleFavorite(stream.platform, stream.channel)}
+                        aria-label={
+                          favoriteKeys?.has(streamKey)
+                            ? `${stream.name} favorilerden çıkar`
+                            : `${stream.name} favorilere ekle`
+                        }
+                        title={
+                          favoriteKeys?.has(streamKey)
+                            ? 'Favorilerden çıkar'
+                            : 'Favorilere ekle'
+                        }
+                        className="p-1.5 rounded-md text-slate-500 hover:text-orange-400 hover:bg-raised transition-colors"
+                      >
+                        <Star
+                          className={`w-3.5 h-3.5 ${
+                            favoriteKeys?.has(streamKey)
+                              ? 'text-orange-400 fill-orange-400'
+                              : ''
+                          }`}
+                        />
+                      </button>
+                    )}
                     {isAdded && activeId ? (
                       <button
                         type="button"
@@ -644,6 +713,7 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
             )}
           </button>
         </div>
+      </div>
       </div>
     </DrawerShell>
   );

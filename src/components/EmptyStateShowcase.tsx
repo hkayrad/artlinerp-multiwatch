@@ -1,12 +1,26 @@
-import React from 'react';
-import { Play, Radio, Sparkles, Users, Plus } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Play, Radio, Sparkles, Users, Plus, Star } from 'lucide-react';
 import { Platform, StreamItem, siteConfig } from '../config/siteConfig';
 import { LiveStatusInfo } from '../services/streamStatus';
 import { VillagePresetMode } from '../hooks/useMultiwatch';
+import { AppRoute } from '../hooks/useAppRoute';
+import { fetchGallery } from '../services/fanartService';
+import { fetchScreenshotGallery } from '../services/screenshotService';
+import { getVideoThumbnailUrl, listVideos } from '../services/videoService';
+import { listClips } from '../services/clipService';
 import { sortStreamsLiveFirst } from '../utils/streamUtils';
 import { VILLAGE_META } from '../utils/villageMeta';
 import { OptimizedImage } from './OptimizedImage';
 import { KonohaEmblem, SunaEmblem, VillageEmblem } from './VillageEmblems';
+
+interface FeaturedHighlight {
+  id: string;
+  route: AppRoute;
+  routeLabel: string;
+  title: string;
+  creator: string;
+  thumbnailUrl?: string | null;
+}
 
 interface EmptyStateShowcaseProps {
   rosterStreams: StreamItem[];
@@ -22,6 +36,8 @@ interface EmptyStateShowcaseProps {
   onLoadVillage: (villageId: 'konoha' | 'suna' | 'all', mode?: VillagePresetMode) => void;
   onOpenSuggestChannel: () => void;
   onOpenRoster: () => void;
+  favoriteKeys?: Set<string>;
+  onOpenFeaturedMedia?: (route: AppRoute, id: string) => void;
 }
 
 /**
@@ -47,13 +63,91 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
   onLoadVillage,
   onOpenSuggestChannel,
   onOpenRoster,
+  favoriteKeys,
+  onOpenFeaturedMedia,
 }) => {
+  const [featuredMedia, setFeaturedMedia] = useState<FeaturedHighlight[]>([]);
+
+  useEffect(() => {
+    if (!onOpenFeaturedMedia) return;
+    let active = true;
+    Promise.allSettled([
+      fetchGallery('all'),
+      fetchScreenshotGallery('all'),
+      listVideos('all'),
+      listClips('all'),
+    ]).then(([fanartRes, ssRes, videosRes, clipsRes]) => {
+      if (!active) return;
+      const highlights: FeaturedHighlight[] = [];
+      if (fanartRes.status === 'fulfilled') {
+        for (const item of fanartRes.value.filter(i => i.featured)) {
+          highlights.push({
+            id: item.id,
+            route: 'eserler',
+            routeLabel: 'Eserler',
+            title: item.title,
+            creator: item.artist,
+            thumbnailUrl: item.thumbUrl || item.url,
+          });
+        }
+      }
+      if (ssRes.status === 'fulfilled') {
+        for (const item of ssRes.value.filter(i => i.featured)) {
+          highlights.push({
+            id: item.id,
+            route: 'ekran-goruntuleri',
+            routeLabel: 'Ekran Görüntüsü',
+            title: item.title,
+            creator: item.artist,
+            thumbnailUrl: item.thumbUrl || item.url,
+          });
+        }
+      }
+      if (videosRes.status === 'fulfilled') {
+        for (const item of videosRes.value.filter(i => i.featured)) {
+          highlights.push({
+            id: item.id,
+            route: 'videolar',
+            routeLabel: 'Video',
+            title: item.title,
+            creator: item.uploader,
+            thumbnailUrl: getVideoThumbnailUrl(item),
+          });
+        }
+      }
+      if (clipsRes.status === 'fulfilled') {
+        for (const item of clipsRes.value.filter(i => i.featured)) {
+          highlights.push({
+            id: item.id,
+            route: 'klipler',
+            routeLabel: 'Kick Klibi',
+            title: item.title,
+            creator: item.channelSlug ? `@${item.channelSlug}` : item.uploader,
+            thumbnailUrl: item.thumbnailUrl ?? null,
+          });
+        }
+      }
+      setFeaturedMedia(highlights.slice(0, 4));
+    });
+    return () => {
+      active = false;
+    };
+  }, [onOpenFeaturedMedia]);
   const konohaStreams = rosterStreams.filter(s => s.village === 'konoha');
   const sunaStreams = rosterStreams.filter(s => s.village === 'suna');
-  const onlineStreams = sortStreamsLiveFirst(
+  const baseOnlineStreams = sortStreamsLiveFirst(
     rosterStreams.filter(s => statuses[s.id]?.isLive),
     statuses
   );
+  const onlineStreams =
+    favoriteKeys && favoriteKeys.size > 0
+      ? [...baseOnlineStreams].sort((a, b) => {
+          const aFav = favoriteKeys.has(`${a.platform}:${a.channel.toLowerCase()}`);
+          const bFav = favoriteKeys.has(`${b.platform}:${b.channel.toLowerCase()}`);
+          if (aFav !== bFav) return aFav ? -1 : 1;
+          return 0;
+        })
+      : baseOnlineStreams;
   const konohaLiveCount = konohaStreams.filter(s => statuses[s.id]?.isLive).length;
   const sunaLiveCount = sunaStreams.filter(s => statuses[s.id]?.isLive).length;
 
@@ -99,6 +193,9 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
               {onlineStreams.map((stream, index) => {
                 const status = statuses[stream.id];
                 const isKonoha = stream.village === 'konoha';
+                const isFavorite = favoriteKeys?.has(
+                  `${stream.platform}:${stream.channel.toLowerCase()}`
+                );
 
                 return (
                   <button
@@ -157,7 +254,16 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
                         )}
                       </div>
 
-                      <div className="absolute top-2 right-2">
+                      <div className="absolute top-2 right-2 flex items-center gap-1">
+                        {isFavorite && (
+                          <span
+                            title="Favori yayıncı"
+                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/80 text-orange-400 border border-orange-500/40 text-[10px] font-semibold"
+                          >
+                            <Star className="w-2.5 h-2.5 fill-orange-400" />
+                            <span>Favori</span>
+                          </span>
+                        )}
                         <span
                           className={`px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase ${
                             stream.platform === 'kick'
@@ -334,6 +440,48 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
             </div>
           </div>
         </div>
+
+        {/* Featured Community Media Strip (below live POVs) */}
+        {featuredMedia.length > 0 && onOpenFeaturedMedia && (
+          <section className="pt-4 border-t border-line/70 space-y-3">
+            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-orange-400">
+              <Star className="w-3.5 h-3.5 fill-orange-400" />
+              <span>Öne Çıkan Topluluk Medyası</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {featuredMedia.map(item => (
+                <button
+                  key={`${item.route}-${item.id}`}
+                  type="button"
+                  onClick={() => onOpenFeaturedMedia(item.route, item.id)}
+                  className="group flex items-center gap-3 p-2.5 rounded-xl bg-surface border border-line/80 hover:border-orange-500/70 text-left transition-colors"
+                >
+                  <div className="w-16 h-12 rounded-lg bg-page overflow-hidden shrink-0 flex items-center justify-center border border-line/70">
+                    {item.thumbnailUrl ? (
+                      <OptimizedImage
+                        src={item.thumbnailUrl}
+                        alt={item.title}
+                        className="w-full h-full object-cover"
+                        fallbackNode={<Star className="w-4 h-4 text-orange-400" />}
+                      />
+                    ) : (
+                      <Play className="w-4 h-4 text-orange-400" />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[10px] font-semibold text-orange-400 uppercase tracking-wide">
+                      {item.routeLabel}
+                    </div>
+                    <div className="text-xs font-bold text-slate-100 group-hover:text-orange-300 truncate transition-colors">
+                      {item.title}
+                    </div>
+                    <div className="text-[11px] text-slate-400 truncate">{item.creator}</div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
     </div>
   );

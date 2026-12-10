@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { App } from './App';
+import { App, shouldShowLegalFooter } from './App';
 
 /**
  * Characterization of the page-area transition (2026-12-09, spec motion
@@ -47,5 +47,15 @@ describe('App page transition (logic-only surface)', () => {
     expect(html).toContain('href="https://www.youtube.com/t/terms"');
     expect(html).toContain('href="https://www.youtube.com"');
     expect(html).toContain('#FF0000');
+  });
+
+  it('hides the legal footer only on multiwatch when streams are open', () => {
+    expect(shouldShowLegalFooter('multiwatch', 0)).toBe(true);
+    expect(shouldShowLegalFooter('multiwatch', 1)).toBe(false);
+    expect(shouldShowLegalFooter('multiwatch', 4)).toBe(false);
+    expect(shouldShowLegalFooter('eserler', 2)).toBe(true);
+    expect(shouldShowLegalFooter('videolar', 2)).toBe(true);
+    expect(shouldShowLegalFooter('klipler', 2)).toBe(true);
+    expect(shouldShowLegalFooter('admin', 2)).toBe(true);
   });
 });

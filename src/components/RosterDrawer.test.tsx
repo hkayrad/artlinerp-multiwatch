@@ -340,4 +340,21 @@ describe('RosterDrawer restyle discipline', () => {
     );
     expect(html).toContain('border-t border-line/60 flex items-center gap-2');
   });
+
+  it('supports favorite streamer sorting, star toggle, and non-input focus container (#28)', () => {
+    const html = renderRoster({
+      favoriteKeys: new Set(['twitch:gaara']),
+      onToggleFavorite: noop,
+      onWatchFavorites: noop,
+      statuses: {
+        k1: { channel: 'hokage', isLive: false },
+        s1: { channel: 'gaara', isLive: false },
+      },
+    });
+    expect(html).toContain('tabindex="-1"');
+    expect(html).toContain('Favoriler');
+    expect(html).toContain('Gaara POV favorilerden çıkar');
+    // Favorite offline stream floats ahead of non-favorite offline stream.
+    expect(html.indexOf('Gaara POV')).toBeLessThan(html.indexOf('Hokage POV'));
+  });
 });

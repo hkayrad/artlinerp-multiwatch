@@ -7,10 +7,12 @@ import {
   Users,
   ChevronDown,
   Trash2,
+  Bookmark,
+  Plus,
 } from 'lucide-react';
 import { StreamItem } from '../config/siteConfig';
 import { LiveStatusInfo } from '../services/streamStatus';
-import { VillagePresetMode } from '../hooks/useMultiwatch';
+import { CustomPreset, VillagePresetMode } from '../hooks/useMultiwatch';
 import { LayoutMode } from './StreamGrid';
 import { VILLAGE_META } from '../utils/villageMeta';
 import { KonohaEmblem, SunaEmblem, AllVillagesEmblem } from './VillageEmblems';
@@ -57,6 +59,10 @@ interface ToolbarProps {
   onToggleRoster: () => void;
   onShareLink: () => void;
   onClearAll: () => void;
+  customPresets?: CustomPreset[];
+  onSaveCustomPreset?: (name: string) => boolean;
+  onLoadCustomPreset?: (id: string) => void;
+  onDeleteCustomPreset?: (id: string) => void;
   /** Rail stagger state (2026-12-09): App keeps the cluster mounted through
    *  its fly-out window when the route leaves multiwatch; `exiting` switches
    *  the root's stagger class from enter to exit (LIFO fly-out, index.css)
@@ -107,9 +113,14 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   onToggleRoster,
   onShareLink,
   onClearAll,
+  customPresets = [],
+  onSaveCustomPreset,
+  onLoadCustomPreset,
+  onDeleteCustomPreset,
   exiting = false,
 }) => {
   const [isPresetMenuOpen, setIsPresetMenuOpen] = useState(false);
+  const [newPresetName, setNewPresetName] = useState('');
 
   // React 18's DOM types predate the inert attribute (React 19 adds it as a
   // first-class prop); the empty-string form is the canonical pre-19 markup.
@@ -297,6 +308,85 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                 {allConfigStreams.length}
               </span>
             </button>
+
+            {(onSaveCustomPreset || customPresets.length > 0) && (
+              <div className="mt-1.5 pt-1.5 border-t border-line/60 space-y-1.5">
+                <div className="px-2.5 py-0.5 text-[11px] font-semibold text-slate-400 flex items-center gap-1.5">
+                  <Bookmark className="w-3 h-3 text-orange-400" />
+                  <span>İzleme Grupları</span>
+                </div>
+
+                {onSaveCustomPreset && streamCount > 0 && (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (onSaveCustomPreset(newPresetName)) {
+                        setNewPresetName('');
+                      }
+                    }}
+                    className="flex items-center gap-1 px-1"
+                  >
+                    <input
+                      type="text"
+                      value={newPresetName}
+                      onChange={(e) => setNewPresetName(e.target.value)}
+                      placeholder="Grup adı..."
+                      maxLength={40}
+                      className="flex-1 min-w-0 h-7 px-2 rounded-md bg-page border border-line/80 focus:border-orange-500 text-xs text-slate-100 placeholder-slate-500 outline-none"
+                    />
+                    <button
+                      type="submit"
+                      title="Mevcut düzeni kaydet"
+                      aria-label="İzleme grubunu kaydet"
+                      className="h-7 px-2 rounded-md bg-orange-600 hover:bg-orange-500 text-white text-xs font-semibold inline-flex items-center gap-1 shrink-0 transition-colors"
+                    >
+                      <Plus className="w-3 h-3" />
+                      <span>Kaydet</span>
+                    </button>
+                  </form>
+                )}
+
+                {customPresets.length === 0 ? (
+                  <p className="px-2.5 py-1 text-[11px] text-slate-500">
+                    Kayıtlı izleme grubu yok.
+                  </p>
+                ) : (
+                  <div className="max-h-40 overflow-y-auto space-y-0.5">
+                    {customPresets.map((preset) => (
+                      <div
+                        key={preset.id}
+                        className="flex items-center justify-between gap-1 rounded-lg hover:bg-raised pr-1 transition-colors"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onLoadCustomPreset?.(preset.id);
+                            setIsPresetMenuOpen(false);
+                          }}
+                          className="flex-1 min-w-0 flex items-center justify-between px-2.5 py-1.5 text-xs text-slate-200 text-left"
+                        >
+                          <span className="truncate">{preset.name}</span>
+                          <span className="font-mono text-[10px] text-slate-400 shrink-0 ml-2">
+                            {preset.channels.length} POV
+                          </span>
+                        </button>
+                        {onDeleteCustomPreset && (
+                          <button
+                            type="button"
+                            onClick={() => onDeleteCustomPreset(preset.id)}
+                            aria-label={`${preset.name} grubunu sil`}
+                            title="Grubu sil"
+                            className="p-1 rounded text-slate-500 hover:text-rose-400 transition-colors shrink-0"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>

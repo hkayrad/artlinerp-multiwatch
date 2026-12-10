@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Platform, StreamItem } from '../config/siteConfig';
 import { LiveStatusInfo } from '../services/streamStatus';
 import { VillagePresetMode } from '../hooks/useMultiwatch';
+import { AppRoute } from '../hooks/useAppRoute';
 import { getTheatreLayoutConfig, parseChannelInput } from '../utils/streamUtils';
 import { StreamPlayer } from './StreamPlayer';
 import { EmptyStateShowcase } from './EmptyStateShowcase';
@@ -24,6 +25,8 @@ interface StreamGridProps {
   onAddStream: (stream: Omit<StreamItem, 'id'>) => void;
   onAddMultipleStreams: (streams: StreamItem[]) => void;
   onOpenSuggestChannel: () => void;
+  favoriteKeys?: Set<string>;
+  onOpenFeaturedMedia?: (route: AppRoute, id: string) => void;
 }
 
 export const StreamGrid: React.FC<StreamGridProps> = ({
@@ -42,6 +45,8 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
   onAddStream,
   onAddMultipleStreams,
   onOpenSuggestChannel,
+  favoriteKeys,
+  onOpenFeaturedMedia,
 }) => {
   const [draggingStreamId, setDraggingStreamId] = useState<string | null>(null);
   const [dragOverStreamId, setDragOverStreamId] = useState<string | null>(null);
@@ -119,6 +124,8 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
         quickPlatform={quickPlatform}
         onToggleQuickPlatform={() => setQuickPlatform(prev => (prev === 'kick' ? 'twitch' : 'kick'))}
         onQuickAdd={handleQuickAdd}
+        favoriteKeys={favoriteKeys}
+        onOpenFeaturedMedia={onOpenFeaturedMedia}
       />
     );
   }

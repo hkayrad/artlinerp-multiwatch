@@ -9,10 +9,16 @@ import {
   Lock,
   ShieldCheck,
   FileText,
+  Bell,
+  BellOff,
 } from 'lucide-react';
 import { siteConfig } from '../config/siteConfig';
 import { AppRoute } from '../hooks/useAppRoute';
 import { useDiscordCopy } from '../hooks/useDiscordCopy';
+import {
+  isNotificationSupported,
+  NotificationPermissionState,
+} from '../services/notifications';
 import { Tooltip } from './ui/Tooltip';
 
 interface RailOverflowMenuProps {
@@ -26,6 +32,10 @@ interface RailOverflowMenuProps {
   activeRoute: AppRoute;
   onNavigateRoute: (route: AppRoute) => void;
   onOpenSuggestChannel: () => void;
+  notificationsEnabled?: boolean;
+  notificationPermission?: NotificationPermissionState;
+  notificationSupported?: boolean;
+  onToggleNotifications?: () => void;
 }
 
 /**
@@ -48,7 +58,15 @@ export const RailOverflowMenu: React.FC<RailOverflowMenuProps> = ({
   activeRoute,
   onNavigateRoute,
   onOpenSuggestChannel,
+  notificationsEnabled = false,
+  notificationPermission = 'default',
+  notificationSupported,
+  onToggleNotifications,
 }) => {
+  const showNotificationToggle =
+    (notificationSupported ?? isNotificationSupported()) &&
+    notificationPermission !== 'unsupported' &&
+    Boolean(onToggleNotifications);
   const menuRef = useRef<HTMLDivElement>(null);
   const { copied: copiedDiscord, copy: handleCopyDiscord } = useDiscordCopy();
 
@@ -155,6 +173,46 @@ export const RailOverflowMenu: React.FC<RailOverflowMenuProps> = ({
               <span>Şartlar</span>
             </a>
           </div>
+
+          {/* Go-live notifications (#31) */}
+          {showNotificationToggle && (
+            <div className="p-2 rounded-lg bg-page border border-line/70 space-y-1">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={notificationsEnabled && notificationPermission !== 'denied'}
+                onClick={onToggleNotifications}
+                className="w-full flex items-center justify-between gap-2 text-xs font-semibold text-slate-200 hover:text-white transition-colors"
+              >
+                <span className="flex items-center gap-2">
+                  {notificationPermission === 'denied' ? (
+                    <BellOff className="w-4 h-4 text-slate-500" />
+                  ) : (
+                    <Bell
+                      className={`w-4 h-4 ${
+                        notificationsEnabled ? 'text-orange-400' : 'text-slate-400'
+                      }`}
+                    />
+                  )}
+                  <span>Yayın bildirimi</span>
+                </span>
+                <span
+                  className={`inline-flex items-center w-8 h-4 rounded-full p-0.5 transition-colors ${
+                    notificationsEnabled && notificationPermission !== 'denied'
+                      ? 'bg-orange-600 justify-end'
+                      : 'bg-raised border border-line justify-start'
+                  }`}
+                >
+                  <span className="w-3 h-3 rounded-full bg-white" />
+                </span>
+              </button>
+              {notificationPermission === 'denied' && (
+                <p className="text-[10px] leading-snug text-slate-400">
+                  Tarayıcı bildirimleri kapalı — site ayarlarından açabilirsiniz.
+                </p>
+              )}
+            </div>
+          )}
 
           {/* Keyboard Shortcuts (multiwatch only) */}
           {activeRoute === 'multiwatch' && (

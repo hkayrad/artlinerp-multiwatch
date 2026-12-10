@@ -6,12 +6,16 @@ import { RailOverflowMenu } from './RailOverflowMenu';
 import { Tooltip } from './ui/Tooltip';
 import { VILLAGE_META } from '../utils/villageMeta';
 import { SERVER_IDS, ServerStatusMap } from '../services/serverStatus';
+import { NotificationPermissionState } from '../services/notifications';
 
 interface NavRailProps {
   activeRoute: AppRoute;
   onNavigateRoute: (route: AppRoute) => void;
   onToggleRoster: () => void;
   onOpenSuggestChannel: () => void;
+  notificationsEnabled?: boolean;
+  notificationPermission?: NotificationPermissionState;
+  onToggleNotifications?: () => void;
   /** Live game-server status per village (ozet API via api/ozet.php). One
    *  chip renders per server present; the whole block hides until data
    *  arrives (null = loading or failed — no placeholder, no polling). */
@@ -67,6 +71,9 @@ export const NavRail: React.FC<NavRailProps> = ({
   onNavigateRoute,
   onToggleRoster,
   onOpenSuggestChannel,
+  notificationsEnabled,
+  notificationPermission,
+  onToggleNotifications,
   serverStatuses,
   children,
 }) => {
@@ -213,6 +220,9 @@ export const NavRail: React.FC<NavRailProps> = ({
         activeRoute={activeRoute}
         onNavigateRoute={onNavigateRoute}
         onOpenSuggestChannel={onOpenSuggestChannel}
+        notificationsEnabled={notificationsEnabled}
+        notificationPermission={notificationPermission}
+        onToggleNotifications={onToggleNotifications}
       />
     </nav>
   );
