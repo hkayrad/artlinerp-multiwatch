@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Check, Pencil, Plus, Search, Trash2, Users, X } from 'lucide-react';
+import { Activity, AlertTriangle, Check, Pencil, Plus, Search, ShieldCheck, Trash2, Users, X } from 'lucide-react';
 import { Platform, StreamItem } from '../config/siteConfig';
 import {
   createStreamer,
@@ -8,6 +8,7 @@ import {
   StreamerVillage,
   updateStreamer,
 } from '../services/streamerService';
+import { ChannelHealthResult, checkRosterHealth } from '../services/rosterHealth';
 import { ToastMessage } from './Toast';
 import { VILLAGE_META } from '../utils/villageMeta';
 import { VillageEmblem } from './VillageEmblems';
@@ -178,6 +179,28 @@ export const StreamerAdminPanel: React.FC<StreamerAdminPanelProps> = ({
 
   const [villageFilter, setVillageFilter] = useState<'all' | StreamerVillage>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [isCheckingHealth, setIsCheckingHealth] = useState(false);
+  const [healthMap, setHealthMap] = useState<Record<string, ChannelHealthResult>>({});
+
+  const handleCheckHealth = async () => {
+    if (isCheckingHealth || rosterStreams.length === 0) return;
+    setIsCheckingHealth(true);
+    try {
+      const results = await checkRosterHealth(rosterStreams);
+      setHealthMap(results);
+      const values = Object.values(results);
+      const issues = values.filter(v => v.state !== 'ok').length;
+      if (issues === 0) {
+        notify('success', `Tüm kanallar (${values.length}) erişilebilir görünüyor.`);
+      } else {
+        notify('info', `${values.length} kanal kontrol edildi: ${issues} kanal sorunlu görünüyor.`);
+      }
+    } catch {
+      notify('error', 'Kanal sağlık kontrolü tamamlanamadı.');
+    } finally {
+      setIsCheckingHealth(false);
+    }
+  };
 
   const notify = (type: ToastMessage['type'], message: string) => {
     onNotify({ id: `streamer-admin-${Date.now()}`, type, message });
@@ -404,15 +427,28 @@ export const StreamerAdminPanel: React.FC<StreamerAdminPanelProps> = ({
           })}
         </div>
 
-        <div className="relative w-full sm:w-60">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="İsim, kanal veya rol ara..."
-            className="w-full h-8 pl-8 pr-3 rounded-lg bg-page border border-line text-xs text-slate-100 placeholder:text-slate-500"
-          />
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <button
+            type="button"
+            disabled={isCheckingHealth || rosterStreams.length === 0}
+            onClick={handleCheckHealth}
+            title="Kick ve Twitch kanallarının erişilebilirliğini kontrol et"
+            className="h-8 px-2.5 rounded-lg bg-page hover:bg-raised border border-line text-xs font-semibold text-slate-200 inline-flex items-center gap-1.5 shrink-0 transition-colors disabled:opacity-50"
+          >
+            <Activity className={`w-3.5 h-3.5 text-orange-400 ${isCheckingHealth ? 'animate-pulse' : ''}`} />
+            <span>{isCheckingHealth ? 'Kontrol ediliyor...' : 'Kanal Doğrula'}</span>
+          </button>
+
+          <div className="relative flex-1 sm:w-60">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="İsim, kanal veya rol ara..."
+              className="w-full h-8 pl-8 pr-3 rounded-lg bg-page border border-line text-xs text-slate-100 placeholder:text-slate-500"
+            />
+          </div>
         </div>
       </div>
 
@@ -466,6 +502,30 @@ export const StreamerAdminPanel: React.FC<StreamerAdminPanelProps> = ({
                           Oto
                         </span>
                       )}
+                      {(() => {
+                        const health = healthMap[`${item.platform}:${item.channel.toLowerCase()}`];
+                        if (!health) return null;
+                        if (health.state === 'ok') {
+                          return (
+                            <span
+                              title="Kanal doğrulandı"
+                              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-surface border border-line text-[9px] font-semibold text-slate-300"
+                            >
+                              <ShieldCheck className="w-2.5 h-2.5 text-emerald-400" />
+                              <span>Doğrulandı</span>
+                            </span>
+                          );
+                        }
+                        return (
+                          <span
+                            title={health.detail || 'Kanala ulaşılamadı'}
+                            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-rose-500/15 border border-rose-500/40 text-[9px] font-semibold text-rose-300"
+                          >
+                            <AlertTriangle className="w-2.5 h-2.5" />
+                            <span>{health.state === 'missing' ? 'Bulunamadı' : 'Erişilemiyor'}</span>
+                          </span>
+                        );
+                      })()}
                     </div>
                     <div className="flex items-center gap-1.5 text-[11px] text-slate-400 truncate">
                       <span className="font-mono">@{item.channel}</span>

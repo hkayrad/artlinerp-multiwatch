@@ -51,6 +51,8 @@ describe('streamStatus', () => {
     expect(first).toEqual({
       channel: 'TestKick',
       isLive: true,
+      state: 'live',
+      fetchedAt: expect.any(Number),
       title: 'Konoha Patrol',
       viewers: 84,
       thumbnail: 'https://example.com/thumb.jpg',
@@ -81,14 +83,24 @@ describe('streamStatus', () => {
     expect(url).not.toContain('kick.com');
   });
 
-  it('returns offline safely when Kick fetch fails or returns non-ok', async () => {
+  it('returns unknown state safely when Kick fetch fails or returns non-ok', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }));
     const res = await fetchChannelStatus(kickStream);
-    expect(res).toEqual({ channel: 'TestKick', isLive: false });
+    expect(res).toEqual({
+      channel: 'TestKick',
+      isLive: false,
+      state: 'unknown',
+      fetchedAt: expect.any(Number),
+    });
 
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network down')));
     const errRes = await fetchChannelStatus(kickStream, { force: true });
-    expect(errRes).toEqual({ channel: 'TestKick', isLive: false });
+    expect(errRes).toEqual({
+      channel: 'TestKick',
+      isLive: false,
+      state: 'unknown',
+      fetchedAt: expect.any(Number),
+    });
   });
 
   it('detects live vs offline Twitch channels via DecAPI uptime text', async () => {
@@ -113,7 +125,12 @@ describe('streamStatus', () => {
     );
 
     const offlineRes = await fetchChannelStatus(twitchStream, { force: true });
-    expect(offlineRes).toEqual({ channel: 'TestTwitch', isLive: false });
+    expect(offlineRes).toEqual({
+      channel: 'TestTwitch',
+      isLive: false,
+      state: 'offline',
+      fetchedAt: expect.any(Number),
+    });
   });
 
   it('aggregates multiple stream statuses keyed by id and lowercase channel', async () => {
@@ -126,8 +143,16 @@ describe('streamStatus', () => {
     );
 
     const map = await fetchMultipleStreamStatuses([kickStream]);
-    expect(map['kick-test']).toEqual({ channel: 'TestKick', isLive: false });
-    expect(map['testkick']).toEqual({ channel: 'TestKick', isLive: false });
+    expect(map['kick-test']).toMatchObject({
+      channel: 'TestKick',
+      isLive: false,
+      state: 'offline',
+    });
+    expect(map['testkick']).toMatchObject({
+      channel: 'TestKick',
+      isLive: false,
+      state: 'offline',
+    });
   });
 
   it('bounds concurrent fetches so polling bursts do not trip Kick rate limiting', async () => {
@@ -222,5 +247,61 @@ describe('streamStatus', () => {
       fetchBatchStreamStatuses([kickStream, kickB]),
     ]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses batched /api/twitch.php Helix relay when configured and populates title/viewers', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        configured: true,
+        channels: {
+          testtwitch: {
+            isLive: true,
+            title: 'Konoha Akşam RP',
+            viewers: 312,
+            thumbnail: 'https://static-cdn.jtvnw.net/previews-ttv/live_user_testtwitch-640x360.jpg',
+            category: "Garry's Mod",
+          },
+        },
+      }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const res = await fetchBatchStreamStatuses([twitchStream]);
+    expect(fetchMock).toHaveBeenCalledWith('/api/twitch.php?channels=testtwitch', {
+      headers: { Accept: 'application/json' },
+    });
+    expect(res['twitch-test']).toMatchObject({
+      channel: 'TestTwitch',
+      isLive: true,
+      state: 'live',
+      title: 'Konoha Akşam RP',
+      viewers: 312,
+      category: "Garry's Mod",
+    });
+  });
+
+  it('falls back to DecAPI uptime when /api/twitch.php reports configured: false', async () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url.startsWith('/api/twitch.php')) {
+        return {
+          ok: true,
+          json: async () => ({ configured: false, channels: {} }),
+        };
+      }
+      return {
+        ok: true,
+        text: async () => '25 minutes',
+      };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const first = await fetchBatchStreamStatuses([twitchStream]);
+    expect(first['twitch-test'].isLive).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    // Subsequent poll remembers unconfigured state and skips /api/twitch.php
+    await fetchBatchStreamStatuses([twitchStream], { force: true });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 });

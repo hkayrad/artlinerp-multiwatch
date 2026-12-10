@@ -28,4 +28,8 @@ return [
     // 'mirror_worker_url' => 'https://mirror.example.com/webhook',
     // 'mirror_shared_secret' => '', // 64-char hex secret shared with worker/.env
     // 'site_public_url' => 'https://naruto.hkayrad.tr/videolar',
+
+    // Optional Twitch Helix App credentials for batched title/viewer/category parity
+    // 'twitch_client_id' => '',
+    // 'twitch_client_secret' => '',
 ];

@@ -319,6 +319,7 @@ Optional:
     "clips.php",
     "video-mirror.php",
     "media-move.php",
+    "twitch.php",
   ];
   const missingApiFiles = requiredApiFiles.filter(
     (file) => !fs.existsSync(path.join(distDir, "api", file)),

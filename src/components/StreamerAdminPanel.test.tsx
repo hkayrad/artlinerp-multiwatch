@@ -203,4 +203,9 @@ describe('StreamerEditModal on the shared Modal primitive', () => {
     expect(cancel).toContain('bg-page hover:bg-raised border border-line');
     expect(cancel).toContain('h-9');
   });
+
+  it('renders the on-demand Kanal Doğrula health-check trigger', () => {
+    const html = renderPanel();
+    expect(html).toContain('>Kanal Doğrula<');
+  });
 });

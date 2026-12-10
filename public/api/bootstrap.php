@@ -307,6 +307,8 @@ function load_fanart_config(): ?array
         'mirror_worker_url' => trim((string)($cfg['mirror_worker_url'] ?? '')),
         'mirror_shared_secret' => trim((string)($cfg['mirror_shared_secret'] ?? '')),
         'site_public_url' => trim((string)($cfg['site_public_url'] ?? '')),
+        'twitch_client_id' => trim((string)($cfg['twitch_client_id'] ?? '')),
+        'twitch_client_secret' => trim((string)($cfg['twitch_client_secret'] ?? '')),
     ];
 }
 
