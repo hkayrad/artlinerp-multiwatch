@@ -1,6 +1,8 @@
 import React from 'react';
 import { VideoItem } from '../types/media';
 
+export const YOUTUBE_CHANNEL_URL = 'https://www.youtube.com/channel/UCFzYuOy9GdjC1naH3U6kKdg';
+
 const YOUTUBE_HOSTS = new Set([
   'youtube.com',
   'www.youtube.com',
@@ -36,7 +38,7 @@ export function getYouTubeWatchUrl(item: VideoItem): string {
   } catch {
     // fallback below
   }
-  return 'https://www.youtube.com';
+  return YOUTUBE_CHANNEL_URL;
 }
 
 /**
@@ -76,7 +78,7 @@ interface YouTubeBadgeProps {
  * to YouTube.
  */
 export const YouTubeBadge: React.FC<YouTubeBadgeProps> = ({
-  href = 'https://www.youtube.com',
+  href = YOUTUBE_CHANNEL_URL,
   label = 'YouTube',
   title = 'YouTube üzerinde aç',
   compact = false,

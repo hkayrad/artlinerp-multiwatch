@@ -45,7 +45,7 @@ describe('App page transition (logic-only surface)', () => {
     expect(html).toContain('href="/terms"');
     expect(html).toContain('Kullanım Şartları');
     expect(html).toContain('href="https://www.youtube.com/t/terms"');
-    expect(html).toContain('href="https://www.youtube.com"');
+    expect(html).toContain('href="https://www.youtube.com/channel/UCFzYuOy9GdjC1naH3U6kKdg"');
     expect(html).toContain('#FF0000');
   });
 });

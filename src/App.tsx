@@ -13,7 +13,7 @@ import { MedyaPage } from './components/MedyaPage';
 import { AdminPage } from './components/AdminPage';
 import { ChannelSuggestModal } from './components/ChannelSuggestModal';
 import { Toast } from './components/Toast';
-import { YouTubeBadge } from './components/YouTubeBadge';
+import { YOUTUBE_CHANNEL_URL, YouTubeBadge } from './components/YouTubeBadge';
 
 /** Rail-control fly-out window (2026-12-09): the stagger choreography runs
  *  240ms of steps + a 50ms duration = 290ms; the 10ms buffer keeps the
@@ -310,9 +310,9 @@ export const App: React.FC = () => {
             </a>
           </div>
           <YouTubeBadge
-            href="https://www.youtube.com"
+            href={YOUTUBE_CHANNEL_URL}
             label="YouTube"
-            title="YouTube API Services"
+            title="Artline YouTube Kanalı"
             compact
           />
         </footer>

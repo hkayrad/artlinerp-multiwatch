@@ -3,7 +3,7 @@
 Python WSGI + Cron worker designed for a separate cPanel server (`Setup Python App`).
 When an approved Streamable video is received (via webhook from `api/videos.php` or
 via 5-minute cron polling `api/video-mirror.php`), it downloads the MP4, uploads it
-to YouTube as `unlisted`, and reports the permanent YouTube ID back to the website.
+to YouTube as `public`, and reports the permanent YouTube ID back to the website.
 
 ## 1. Google Cloud & YouTube OAuth Setup (One-Time, Local Machine)
 
@@ -11,7 +11,7 @@ to YouTube as `unlisted`, and reports the permanent YouTube ID back to the websi
 2. Create an **OAuth 2.0 Client ID** (Application type: **Desktop app**).
 3. In YouTube Studio → Settings → Channel → Feature eligibility, ensure phone/advanced
    verification is enabled so your channel isn't capped at low daily uploads.
-4. For `unlisted` (or `public`) API uploads on Google Cloud projects created after
+4. For `public` (or `unlisted`) API uploads on Google Cloud projects created after
    July 28, 2020, submit the **YouTube API Services – Audit and Quota Extension**
    form; until audited, YouTube forces API uploads to `private`.
 5. Run locally:

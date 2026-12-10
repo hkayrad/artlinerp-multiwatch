@@ -56,9 +56,9 @@ def load_config(env_path: Path | None = None) -> WorkerConfig:
         load_dotenv(target_env, override=False)
 
     data_dir = Path(os.getenv("WORKER_DATA_DIR", str(DATA_DIR))).resolve()
-    privacy = os.getenv("YOUTUBE_PRIVACY_STATUS", "unlisted").strip().lower()
+    privacy = os.getenv("YOUTUBE_PRIVACY_STATUS", "public").strip().lower()
     if privacy not in {"unlisted", "public", "private"}:
-        privacy = "unlisted"
+        privacy = "public"
 
     return WorkerConfig(
         website_api_url=os.getenv("WEBSITE_API_URL", "").strip(),

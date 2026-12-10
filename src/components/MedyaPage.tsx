@@ -27,7 +27,7 @@ import { FanartLightbox } from './FanartLightbox';
 import { VideoUploadModal } from './VideoUploadModal';
 import { VideoLightbox } from './VideoLightbox';
 import { OptimizedImage } from './OptimizedImage';
-import { getYouTubeWatchUrl, isYouTubeVideo, YouTubeBadge, YouTubeIcon } from './YouTubeBadge';
+import { getYouTubeWatchUrl, isYouTubeVideo, YOUTUBE_CHANNEL_URL, YouTubeBadge, YouTubeIcon } from './YouTubeBadge';
 
 export type MedyaTab = 'eserler' | 'ekran-goruntuleri' | 'videolar';
 
@@ -449,13 +449,6 @@ const ImageGallerySection: React.FC<ImageGallerySectionProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <YouTubeBadge
-            href="https://www.youtube.com"
-            label="YouTube"
-            title="Video arşivi YouTube üzerinden sunulur"
-            className="h-10 px-3"
-          />
-
           <button
             type="button"
             onClick={refreshGallery}
@@ -754,9 +747,9 @@ export const VideoSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify })
 
         <div className="flex flex-wrap items-center gap-2">
           <YouTubeBadge
-            href="https://www.youtube.com"
+            href={YOUTUBE_CHANNEL_URL}
             label="YouTube"
-            title="Video arşivi YouTube üzerinden sunulur"
+            title="Artline YouTube Kanalı"
             className="h-10 px-3"
           />
 

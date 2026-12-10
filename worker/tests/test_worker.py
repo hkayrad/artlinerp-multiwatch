@@ -27,7 +27,7 @@ def make_config(tmp_dir: Path) -> WorkerConfig:
         google_client_id="client-id",
         google_client_secret="client-secret",
         youtube_refresh_token="refresh-token",
-        youtube_privacy_status="unlisted",
+        youtube_privacy_status="public",
         youtube_category_id="20",
         max_download_mb=50,
         webhook_max_skew_seconds=300,
@@ -195,6 +195,7 @@ class TestDownloadAndQueue(unittest.TestCase):
             self.assertTrue(summary["quota_paused"])
             self.assertFalse(tmp_mp4_path.exists())
             self.assertIsNotNone(mirror.is_quota_blocked(cfg, now=time.time()))
+            self.assertEqual(cfg.youtube_privacy_status, "public")
             self.assertEqual(fake_client.report_status.call_args_list[-1].args[1], "requeue")
 
 

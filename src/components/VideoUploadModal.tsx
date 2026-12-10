@@ -8,6 +8,7 @@ import { VILLAGE_META } from '../utils/villageMeta';
 import { VillageEmblem } from './VillageEmblems';
 import { Button } from './ui/Button';
 import { Modal } from './ui/Modal';
+import { YOUTUBE_CHANNEL_URL } from './YouTubeBadge';
 
 /**
  * Playback-mode feedback for the link input (#37): pure presentational seam
@@ -169,7 +170,7 @@ export const VideoUploadModal: React.FC<VideoUploadModalProps> = ({
           <div className="mt-1 text-[11px] text-slate-500 leading-relaxed">
             Onaylanan Streamable klipleri silinmeye karşı{' '}
             <a
-              href="https://www.youtube.com"
+              href={YOUTUBE_CHANNEL_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="text-slate-300 hover:text-orange-400 underline"
