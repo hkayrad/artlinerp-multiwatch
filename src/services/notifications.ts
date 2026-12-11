@@ -1,5 +1,9 @@
 import type { StreamItem } from '../config/siteConfig';
 import type { LiveStatusInfo, StreamLiveState } from './streamStatus';
+import type {
+  AdminNotificationItem,
+  AdminNotificationMediaType,
+} from '../types/adminNotifications';
 
 export type NotificationPermissionState = NotificationPermission | 'unsupported';
 
@@ -88,6 +92,49 @@ export function sendGoLiveNotification(
       // ignore focus restrictions
     }
     onSelectStream(stream);
+    notification.close();
+  };
+
+  return notification;
+}
+
+export const UPLOAD_TYPE_LABELS: Record<AdminNotificationMediaType, string> = {
+  fanart: 'Eser',
+  screenshots: 'Ekran Görüntüsü',
+  cards: 'Kart',
+  videos: 'Video',
+  clips: 'Kick Klibi',
+};
+
+/**
+ * Desktop notification for a new pending upload (admin, tab in background).
+ * Tag `artline-upload:<key>` makes repeats replace rather than stack.
+ */
+export function sendUploadNotification(
+  item: AdminNotificationItem,
+  onFocus: () => void
+): Notification | null {
+  if (!isNotificationSupported() || window.Notification.permission !== 'granted') {
+    return null;
+  }
+
+  const icon = item.thumbUrl || item.url || undefined;
+  const notification = new window.Notification(
+    `Yeni yükleme: ${UPLOAD_TYPE_LABELS[item.type]}`,
+    {
+      body: `"${item.title}" — ${item.creator} (${item.village})`,
+      tag: `artline-upload:${item.key}`,
+      ...(icon ? { icon } : {}),
+    }
+  );
+
+  notification.onclick = () => {
+    try {
+      window.focus();
+    } catch {
+      // ignore focus restrictions
+    }
+    onFocus();
     notification.close();
   };
 
