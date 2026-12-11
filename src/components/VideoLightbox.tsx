@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ExternalLink, Link2, Check, Trash2, Star, Clock } from 'lucide-react';
+import { ExternalLink, Link2, Check, Trash2, Clock } from 'lucide-react';
 import { KickClipItem, VideoItem } from '../types/media';
 import { formatFanartDate } from '../utils/fanartMeta';
 import {
@@ -104,15 +104,9 @@ export const VideoLightbox: React.FC<VideoLightboxProps> = ({
     });
   };
 
-  const hasBadges = Boolean(item.featured || channelSlug || durationText);
+  const hasBadges = Boolean(channelSlug || durationText);
   const statusBadges = hasBadges ? (
     <>
-      {item.featured && (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-orange-500/15 text-orange-300 border border-orange-500/40 text-[11px] font-semibold">
-          <Star className="w-3 h-3 fill-current" />
-          <span>Öne Çıkan</span>
-        </span>
-      )}
       {channelSlug && (
         <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-page border border-line font-mono text-[11px] text-slate-200">
           @{channelSlug}

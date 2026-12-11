@@ -7,7 +7,6 @@ import {
   Play,
   RefreshCw,
   Search,
-  Star,
   Upload,
   Video as VideoIcon,
   X,
@@ -109,57 +108,6 @@ function useDeepLinkedLightbox<T extends { id: string }>(
 
   return [lightboxId, setLightboxId] as const;
 }
-
-interface FeaturedStripCard {
-  id: string;
-  title: string;
-  creator: string;
-  thumbnailUrl?: string | null;
-}
-
-const FeaturedMediaStrip: React.FC<{
-  cards: FeaturedStripCard[];
-  onOpenItem: (id: string) => void;
-}> = ({ cards, onOpenItem }) => {
-  if (cards.length === 0) return null;
-  return (
-    <section className="space-y-2.5">
-      <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-300">
-        <Star className="w-3.5 h-3.5 fill-orange-400 text-orange-400" />
-        <span>Öne Çıkanlar</span>
-      </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        {cards.slice(0, 4).map((card) => (
-          <button
-            key={card.id}
-            type="button"
-            onClick={() => onOpenItem(card.id)}
-            className="group flex items-center gap-3 p-2 rounded-xl bg-surface/80 border border-line/50 hover:border-orange-500/50 text-left transition-colors"
-          >
-            <div className="w-16 h-12 rounded-lg bg-page overflow-hidden shrink-0 flex items-center justify-center">
-              {card.thumbnailUrl ? (
-                <OptimizedImage
-                  src={card.thumbnailUrl}
-                  alt={card.title}
-                  className="w-full h-full object-cover"
-                  fallbackNode={<Star className="w-4 h-4 text-orange-400" />}
-                />
-              ) : (
-                <Play className="w-4 h-4 text-orange-400" />
-              )}
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-xs font-bold text-slate-100 group-hover:text-orange-300 truncate transition-colors">
-                {card.title}
-              </div>
-              <div className="text-[11px] text-orange-400 truncate mt-0.5">{card.creator}</div>
-            </div>
-          </button>
-        ))}
-      </div>
-    </section>
-  );
-};
 
 interface MediaSectionHeaderProps {
   icon: React.ReactNode;
@@ -279,24 +227,8 @@ export const FanartGallery: React.FC<FanartGalleryProps> = ({
   onFilterCreator,
   onOpenItem,
 }) => {
-  const featuredCards = useMemo(
-    () =>
-      items
-        .filter((i) => i.featured)
-        .map((i) => ({
-          id: i.id,
-          title: i.title,
-          creator: i.artist,
-          thumbnailUrl: i.thumbUrl || i.url,
-        })),
-    [items]
-  );
-
   return (
     <>
-      {!loadError && !isLoading && (
-        <FeaturedMediaStrip cards={featuredCards} onOpenItem={onOpenItem} />
-      )}
       {loadError ? (
         <div className="p-8 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-center space-y-3">
           <p className="text-base font-semibold text-rose-300">{loadError}</p>
@@ -413,15 +345,6 @@ export const FanartGallery: React.FC<FanartGalleryProps> = ({
                         {item.title}
                       </button>
                     </h3>
-                    {item.featured && (
-                      <span
-                        title="Öne çıkan içerik"
-                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-300 text-[10px] font-semibold shrink-0"
-                      >
-                        <Star className="w-2.5 h-2.5 fill-orange-400 text-orange-400" />
-                        <span>Öne Çıkan</span>
-                      </span>
-                    )}
                   </div>
                   <div className="flex items-center justify-between gap-2 text-xs">
                     {onFilterCreator ? (
@@ -847,24 +770,8 @@ export const VideoGallery: React.FC<VideoGalleryProps> = ({
   onFilterCreator,
   onOpenItem,
 }) => {
-  const featuredCards = useMemo(
-    () =>
-      items
-        .filter((i) => i.featured)
-        .map((i) => ({
-          id: i.id,
-          title: i.title,
-          creator: i.uploader,
-          thumbnailUrl: getVideoThumbnailUrl(i),
-        })),
-    [items]
-  );
-
   return (
     <>
-      {!loadError && !isLoading && (
-        <FeaturedMediaStrip cards={featuredCards} onOpenItem={onOpenItem} />
-      )}
       {loadError ? (
         <div className="p-8 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-center space-y-3">
           <p className="text-base font-semibold text-rose-300">{loadError}</p>
@@ -983,15 +890,6 @@ export const VideoGallery: React.FC<VideoGalleryProps> = ({
                         {item.title}
                       </button>
                     </h3>
-                    {item.featured && (
-                      <span
-                        title="Öne çıkan video"
-                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-300 text-[10px] font-semibold shrink-0"
-                      >
-                        <Star className="w-2.5 h-2.5 fill-orange-400 text-orange-400" />
-                        <span>Öne Çıkan</span>
-                      </span>
-                    )}
                   </div>
                   <div className="flex items-center justify-between gap-2 text-xs">
                     {onFilterCreator ? (
@@ -1266,24 +1164,8 @@ export const ClipGallery: React.FC<ClipGalleryProps> = ({
   onFilterCreator,
   onOpenItem,
 }) => {
-  const featuredCards = useMemo(
-    () =>
-      items
-        .filter((i) => i.featured)
-        .map((i) => ({
-          id: i.id,
-          title: i.title,
-          creator: i.channelSlug ? `@${i.channelSlug} · ${i.uploader}` : i.uploader,
-          thumbnailUrl: i.thumbnailUrl ?? null,
-        })),
-    [items]
-  );
-
   return (
     <>
-      {!loadError && !isLoading && (
-        <FeaturedMediaStrip cards={featuredCards} onOpenItem={onOpenItem} />
-      )}
       {loadError ? (
         <div className="p-8 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-center space-y-3">
           <p className="text-base font-semibold text-rose-300">{loadError}</p>
@@ -1410,15 +1292,6 @@ export const ClipGallery: React.FC<ClipGalleryProps> = ({
                         {item.title}
                       </button>
                     </h3>
-                    {item.featured && (
-                      <span
-                        title="Öne çıkan klip"
-                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-300 text-[10px] font-semibold shrink-0"
-                      >
-                        <Star className="w-2.5 h-2.5 fill-orange-400 text-orange-400" />
-                        <span>Öne Çıkan</span>
-                      </span>
-                    )}
                   </div>
                   <div className="flex items-center justify-between gap-2 text-xs">
                     {onFilterCreator ? (

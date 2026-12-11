@@ -61,10 +61,10 @@ describe('NavRail', () => {
     const brand = buttonTag(html, siteConfig.serverName);
     // Two equal squares: identical 32px contain boxes.
     expect(brand.split('h-8 w-8 object-contain').length - 1).toBe(2);
-    // The × sits between the marks; column at md+, row below md+.
+    // The × sits between the marks (HKD × Artline); column at md+, row below md+.
     const xIdx = brand.indexOf('>×<');
-    expect(xIdx).toBeGreaterThan(brand.indexOf(siteConfig.serverLogo));
-    expect(xIdx).toBeLessThan(brand.indexOf(siteConfig.creatorLogo));
+    expect(xIdx).toBeGreaterThan(brand.indexOf(siteConfig.creatorLogo));
+    expect(xIdx).toBeLessThan(brand.indexOf(siteConfig.serverLogo));
     expect(brand).toContain('flex-row md:flex-col');
   });
 

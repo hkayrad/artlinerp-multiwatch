@@ -166,9 +166,6 @@ if ($method === 'POST') {
     if ($creatorUrl !== '') {
         $record['creatorUrl'] = $creatorUrl;
     }
-    if ($isAdmin && !empty($_POST['featured'])) {
-        $record['featured'] = true;
-    }
     if (!empty($stored['thumbFilename'])) {
         $record['thumbFilename'] = $stored['thumbFilename'];
         $record['thumbUrl'] = $isAdmin

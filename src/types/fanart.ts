@@ -15,7 +15,6 @@ export interface FanartItem {
   approvedAt?: string;
   uploadedBy: 'admin' | 'visitor';
   creatorUrl?: string;
-  featured?: boolean;
 }
 
 export interface AdminSession {
@@ -45,5 +44,4 @@ export interface FanartMetadataUpdate {
   village?: FanartVillage;
   description?: string;
   creatorUrl?: string;
-  featured?: boolean;
 }

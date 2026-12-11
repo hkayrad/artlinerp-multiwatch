@@ -37,7 +37,7 @@ interface StreamGridProps {
   theatreMainHeight?: number | null;
   onTheatreMainRatioChange?: (ratio: number | null) => void;
   onTheatreMainHeightChange?: (height: number | null) => void;
-  onOpenFeaturedMedia?: (route: AppRoute, id: string) => void;
+  onOpenCommunityMedia?: (route: AppRoute, id: string) => void;
 }
 
 export const StreamGrid: React.FC<StreamGridProps> = ({
@@ -61,7 +61,7 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
   theatreMainHeight = null,
   onTheatreMainRatioChange,
   onTheatreMainHeightChange,
-  onOpenFeaturedMedia,
+  onOpenCommunityMedia,
 }) => {
   const [draggingStreamId, setDraggingStreamId] = useState<string | null>(null);
   const [dragOverStreamId, setDragOverStreamId] = useState<string | null>(null);
@@ -159,7 +159,7 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
         onToggleQuickPlatform={() => setQuickPlatform(prev => (prev === 'kick' ? 'twitch' : 'kick'))}
         onQuickAdd={handleQuickAdd}
         favoriteKeys={favoriteKeys}
-        onOpenFeaturedMedia={onOpenFeaturedMedia}
+        onOpenCommunityMedia={onOpenCommunityMedia}
       />
     );
   }

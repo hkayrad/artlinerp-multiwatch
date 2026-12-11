@@ -454,7 +454,7 @@ describe('PublishedVideoCard mirror badges & retry gating', () => {
     expect(html).not.toContain('>Streamable<');
   });
 
-  it('supports bulk selection on PendingVideoCard and featured toggle on PublishedVideoCard', () => {
+  it('supports bulk selection on PendingVideoCard and edit/delete actions on PublishedVideoCard', () => {
     const pendingHtml = renderToStaticMarkup(
       <PendingVideoCard
         item={baseStreamable}
@@ -470,14 +470,13 @@ describe('PublishedVideoCard mirror badges & retry gating', () => {
 
     const publishedHtml = renderToStaticMarkup(
       <PublishedVideoCard
-        item={{ ...baseStreamable, featured: true }}
+        item={baseStreamable}
         busyId={null}
         onEdit={noop}
         onDelete={noop}
-        onToggleFeatured={noop}
       />
     );
-    expect(publishedHtml).toContain('aria-label="Streamable Klip öne çıkanlardan kaldır"');
+    expect(publishedHtml).not.toContain('öne çıkar');
     expect(publishedHtml).toContain('aria-label="Streamable Klip düzenle"');
     expect(publishedHtml).toContain('aria-label="Streamable Klip sil"');
   });

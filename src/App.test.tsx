@@ -39,7 +39,8 @@ describe('App page transition (logic-only surface)', () => {
       'absolute inset-0 flex overflow-hidden pointer-events-none opacity-0 invisible transition-[opacity,visibility] duration-200'
     );
 
-    // Always-visible footer carries Privacy Policy, Terms of Service, YouTube ToS, and YouTube branding.
+    // Always-visible footer carries community credit, Privacy Policy, Terms of Service, YouTube ToS, and YouTube branding.
+    expect(html).toContain('Community website for Artline RP built by HKD with ❤️');
     expect(html).toContain('href="/privacy"');
     expect(html).toContain('Privacy Policy');
     expect(html).toContain('href="/terms"');

@@ -12,7 +12,6 @@ import {
   Search,
   Shield,
   Sparkles,
-  Star,
   Trash2,
   Upload,
   Users,
@@ -740,15 +739,6 @@ export const FanartEditModal: React.FC<FanartEditModalProps> = ({
           className="w-full h-9 px-3 rounded-lg bg-page border border-line text-xs text-slate-100"
         />
       </div>
-      <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
-        <input
-          type="checkbox"
-          checked={Boolean(item.featured)}
-          onChange={(e) => onItemChange({ ...item, featured: e.target.checked })}
-          className="rounded border-line-soft bg-surface text-orange-500 focus:ring-orange-500"
-        />
-        <span>Öne Çıkanlar listesinde göster</span>
-      </label>
       <div className="flex justify-end gap-2 pt-1">
         <Button variant="secondary" className="h-9" onClick={onClose}>
           İptal
@@ -1061,15 +1051,6 @@ export const VideoEditModal: React.FC<VideoEditModalProps> = ({
           </div>
         )}
       </div>
-      <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
-        <input
-          type="checkbox"
-          checked={Boolean(item.featured)}
-          onChange={(e) => onItemChange({ ...item, featured: e.target.checked })}
-          className="rounded border-line-soft bg-surface text-orange-500 focus:ring-orange-500"
-        />
-        <span>Öne Çıkanlar listesinde göster</span>
-      </label>
       <div className="flex justify-end gap-2 pt-1">
         <Button variant="secondary" className="h-9" onClick={onClose}>
           İptal
@@ -1088,7 +1069,6 @@ interface PublishedVideoCardProps {
   busyId: string | null;
   onEdit: (item: VideoItem | KickClipItem) => void;
   onDelete: (item: VideoItem | KickClipItem) => void;
-  onToggleFeatured?: (item: VideoItem | KickClipItem) => void;
   onRetryMirror?: (item: VideoItem) => void;
 }
 
@@ -1176,7 +1156,6 @@ export const PublishedVideoCard: React.FC<PublishedVideoCardProps> = ({
   busyId,
   onEdit,
   onDelete,
-  onToggleFeatured,
   onRetryMirror,
 }) => {
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
@@ -1239,22 +1218,6 @@ export const PublishedVideoCard: React.FC<PublishedVideoCardProps> = ({
           </span>
         )}
         <div className="absolute top-2 right-2 flex items-center gap-1">
-          {onToggleFeatured && (
-            <button
-              type="button"
-              disabled={busyId === item.id}
-              onClick={() => onToggleFeatured(item)}
-              title={item.featured ? 'Öne çıkanlardan kaldır' : 'Öne çıkar'}
-              aria-label={item.featured ? `${item.title} öne çıkanlardan kaldır` : `${item.title} öne çıkar`}
-              className={`h-7 w-7 rounded-lg border inline-flex items-center justify-center transition-colors disabled:opacity-40 ${
-                item.featured
-                  ? 'bg-orange-600 border-orange-500 text-white'
-                  : 'bg-page/90 hover:bg-raised border-line text-slate-300'
-              }`}
-            >
-              <Star className={`w-3.5 h-3.5 ${item.featured ? 'fill-current' : ''}`} />
-            </button>
-          )}
           {canTriggerMirror && onRetryMirror && !('clipId' in item) && (
             <button
               type="button"
@@ -1617,7 +1580,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         village: item.village,
         description: item.description ?? '',
         creatorUrl: item.creatorUrl ?? '',
-        featured: Boolean(item.featured),
       });
       if (type === 'screenshots') {
         setGalleryScreenshots((prev) =>
@@ -1630,44 +1592,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       notify('success', `"${updated.title}" güncellendi.`);
     } catch (err) {
       notify('error', err instanceof Error ? err.message : 'Güncelleme başarısız.');
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const handleToggleFeaturedMedia = async (
-    type: AdminMediaType,
-    item: FanartItem | VideoItem | KickClipItem
-  ) => {
-    setBusyId(item.id);
-    try {
-      const nextFeatured = !item.featured;
-      if (type === 'fanart' || type === 'screenshots') {
-        const updated = await MEDYA_QUEUE_SERVICES[type].update(item.id, {
-          featured: nextFeatured,
-        });
-        if (type === 'screenshots') {
-          setGalleryScreenshots((prev) => prev.map((g) => (g.id === updated.id ? updated : g)));
-        } else {
-          setGalleryFanart((prev) => prev.map((g) => (g.id === updated.id ? updated : g)));
-        }
-      } else {
-        const updated = await MEDYA_QUEUE_SERVICES[type].update(item.id, {
-          featured: nextFeatured,
-        });
-        if (type === 'clips') {
-          setGalleryClips((prev) =>
-            prev.map((c) => (c.id === updated.id ? (updated as KickClipItem) : c))
-          );
-        } else {
-          setGalleryVideos((prev) =>
-            prev.map((v) => (v.id === updated.id ? (updated as VideoItem) : v))
-          );
-        }
-      }
-      notify('success', nextFeatured ? `"${item.title}" öne çıkarıldı.` : `"${item.title}" öne çıkanlardan kaldırıldı.`);
-    } catch (err) {
-      notify('error', err instanceof Error ? err.message : 'Öne çıkarma güncellenemedi.');
     } finally {
       setBusyId(null);
     }
@@ -1748,7 +1672,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         village: item.village,
         description: item.description ?? '',
         creatorUrl: item.creatorUrl ?? '',
-        featured: Boolean(item.featured),
         ...(type === 'videos' ? { submittedBy: (item as VideoItem).submittedBy ?? '' } : {}),
       });
       if (type === 'clips') {
@@ -2202,7 +2125,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                           })
                         }
                         onDelete={(target) => handleDeleteMedia(medyaType, target, 'approved')}
-                        onToggleFeatured={(target) => handleToggleFeaturedMedia(medyaType, target)}
                         onRetryMirror={isVideoType ? handleRetryVideoMirror : undefined}
                       />
                     ))}
@@ -2244,24 +2166,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                               {villageMeta.label}
                             </Badge>
                             <div className="absolute top-2 right-2 flex items-center gap-1">
-                              <button
-                                type="button"
-                                disabled={busyId === item.id}
-                                onClick={() => handleToggleFeaturedMedia(medyaType, item)}
-                                title={item.featured ? 'Öne çıkanlardan kaldır' : 'Öne çıkar'}
-                                aria-label={
-                                  item.featured
-                                    ? `${item.title} öne çıkanlardan kaldır`
-                                    : `${item.title} öne çıkar`
-                                }
-                                className={`h-7 w-7 rounded-lg border inline-flex items-center justify-center transition-colors disabled:opacity-40 ${
-                                  item.featured
-                                    ? 'bg-orange-600 border-orange-500 text-white'
-                                    : 'bg-page/90 hover:bg-raised border-line text-slate-300'
-                                }`}
-                              >
-                                <Star className={`w-3.5 h-3.5 ${item.featured ? 'fill-current' : ''}`} />
-                              </button>
                               <button
                                 type="button"
                                 onClick={() =>

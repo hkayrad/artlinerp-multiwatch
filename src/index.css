@@ -281,3 +281,33 @@ body.chat-resize-drag iframe {
   content-visibility: auto;
   contain-intrinsic-size: auto 280px;
 }
+
+@keyframes community-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.community-marquee-viewport:hover .community-marquee-track,
+.community-marquee-viewport:focus-within .community-marquee-track,
+.community-marquee-track[data-paused="true"] {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .community-marquee-track[data-scrolling="true"] {
+    animation: community-marquee var(--marquee-duration, 40s) linear infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .community-marquee-viewport {
+    overflow-x: auto;
+  }
+  .community-marquee-duplicate {
+    display: none;
+  }
+}

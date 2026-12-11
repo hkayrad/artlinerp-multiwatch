@@ -327,7 +327,7 @@ export const App: React.FC = () => {
               theatreMainHeight={theatreMainHeight}
               onTheatreMainRatioChange={setTheatreMainRatio}
               onTheatreMainHeightChange={setTheatreMainHeight}
-              onOpenFeaturedMedia={(targetRoute, itemId) =>
+              onOpenCommunityMedia={(targetRoute, itemId) =>
                 navigate(targetRoute, `?id=${encodeURIComponent(itemId)}`)
               }
             />
@@ -407,7 +407,9 @@ export const App: React.FC = () => {
             className="shrink-0 border-t border-line/40 bg-page/95 px-4 py-1.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[11px] text-slate-400"
           >
             <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
-              <span className="font-medium text-slate-400">Artline Naruto RP</span>
+              <span className="font-medium text-slate-400">
+                Community website for Artline RP built by HKD with ❤️
+              </span>
               <a
                 href="/privacy"
                 target="_blank"

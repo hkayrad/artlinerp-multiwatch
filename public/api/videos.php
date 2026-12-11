@@ -107,9 +107,6 @@ if ($method === 'POST') {
     if ($submittedBy !== '') {
         $record['submittedBy'] = $submittedBy;
     }
-    if ($isAdmin && !empty($_POST['featured'])) {
-        $record['featured'] = true;
-    }
     if ($link['sourceType'] === 'embed') {
         $record['embedUrl'] = $link['embedUrl'];
     }

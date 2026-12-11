@@ -132,9 +132,6 @@ if ($method === 'POST') {
     if ($creatorUrl !== '') {
         $record['creatorUrl'] = $creatorUrl;
     }
-    if ($isAdmin && !empty($_POST['featured'])) {
-        $record['featured'] = true;
-    }
     if ($channelSlug !== null) {
         $record['channelSlug'] = $channelSlug;
     }

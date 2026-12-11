@@ -26,7 +26,6 @@ export interface VideoItem {
   uploadedBy: 'admin' | 'visitor';
   creatorUrl?: string;
   submittedBy?: string;
-  featured?: boolean;
   /** Streamable -> YouTube mirror lifecycle fields (optional for non-Streamable records). */
   originalLinkUrl?: string;
   mirrorStatus?: VideoMirrorStatus;
@@ -65,7 +64,6 @@ export interface VideoMetadataUpdate {
   description?: string;
   creatorUrl?: string;
   submittedBy?: string;
-  featured?: boolean;
 }
 
 export interface KickClipItem {
@@ -85,7 +83,6 @@ export interface KickClipItem {
   approvedAt?: string;
   uploadedBy: 'admin' | 'visitor';
   creatorUrl?: string;
-  featured?: boolean;
 }
 
 export interface KickClipLookup {

@@ -178,7 +178,7 @@ describe('VideoLightbox playback contract (#37, D6)', () => {
     expect(admin).toContain('title="İçeriği sil"');
   });
 
-  it('renders clip duration, featured badge, gallery counter, creator filter, and filmstrip when provided', () => {
+  it('renders clip duration, gallery counter, creator filter, and filmstrip when provided', () => {
     const clip: KickClipItem = {
       id: 'kc-2',
       title: 'Köprü Baskını',
@@ -191,7 +191,6 @@ describe('VideoLightbox playback contract (#37, D6)', () => {
       thumbnailUrl: 'https://clips.kick.com/clips/thumb2.webp',
       streamUrl: 'https://clips.kick.com/clips/playlist2.m3u8',
       duration: 95,
-      featured: true,
       createdAt: '2026-12-10T10:00:00.000Z',
       uploadedBy: 'visitor',
     };
@@ -209,7 +208,7 @@ describe('VideoLightbox playback contract (#37, D6)', () => {
       ],
     });
     expect(html).toContain('1:35');
-    expect(html).toContain('Öne Çıkan');
+    expect(html).not.toContain('Öne Çıkan');
     expect(html).toContain('2 / 2');
     expect(html).toContain('title="Topluluk içeriklerini filtrele"');
     expect(html).toContain('aria-label="Bilgi panelini gizle"');

@@ -1948,13 +1948,6 @@ function apply_image_metadata_updates(array &$item, array $body): void
             unset($item['creatorUrl']);
         }
     }
-    if (array_key_exists('featured', $body)) {
-        if ($body['featured']) {
-            $item['featured'] = true;
-        } else {
-            unset($item['featured']);
-        }
-    }
 }
 
 function apply_video_metadata_updates(array &$item, array $body, bool $allowSubmittedBy = false): void
@@ -1994,13 +1987,6 @@ function apply_video_metadata_updates(array &$item, array $body, bool $allowSubm
             $item['submittedBy'] = $sub;
         } else {
             unset($item['submittedBy']);
-        }
-    }
-    if (array_key_exists('featured', $body)) {
-        if ($body['featured']) {
-            $item['featured'] = true;
-        } else {
-            unset($item['featured']);
         }
     }
 }

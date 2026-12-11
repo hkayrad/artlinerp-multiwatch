@@ -41,7 +41,7 @@ interface MediaLightboxShellProps {
   totalCount?: number;
   filmstripItems?: LightboxFilmstripItem[];
   onSelectId?: (id: string) => void;
-  /** Badges rendered below the title in the inspector (e.g. Öne Çıkan, @channel, duration) */
+  /** Badges rendered below the title in the inspector (e.g. @channel, duration) */
   statusBadges?: React.ReactNode;
   creatorLabel: string;
   creatorName: string;

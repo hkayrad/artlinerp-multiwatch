@@ -6,24 +6,21 @@ import { VillagePresetMode } from '../hooks/useMultiwatch';
 import { AppRoute } from '../hooks/useAppRoute';
 import { fetchGallery } from '../services/fanartService';
 import { fetchScreenshotGallery } from '../services/screenshotService';
-import { getVideoThumbnailUrl, listVideos } from '../services/videoService';
+import { listVideos } from '../services/videoService';
 import { listClips } from '../services/clipService';
 import { sortStreamsLiveFirst } from '../utils/streamUtils';
 import { VILLAGE_META } from '../utils/villageMeta';
+import {
+  CommunityUploadItem,
+  CommunityUploadSources,
+  CommunityUploadsCarousel,
+  buildCommunityUploadPool,
+} from './CommunityUploadsCarousel';
 import { OptimizedImage } from './OptimizedImage';
 import { KonohaEmblem, SunaEmblem, VillageEmblem } from './VillageEmblems';
 
-interface FeaturedHighlight {
-  id: string;
-  route: AppRoute;
-  routeLabel: string;
-  title: string;
-  creator: string;
-  thumbnailUrl?: string | null;
-}
-
-const FEATURED_MEDIA_CACHE_TTL_MS = 120_000;
-let featuredMediaCache: { items: FeaturedHighlight[]; fetchedAt: number } | null = null;
+const COMMUNITY_MEDIA_CACHE_TTL_MS = 120_000;
+let communityMediaCache: { sources: CommunityUploadSources; fetchedAt: number } | null = null;
 
 interface EmptyStateShowcaseProps {
   rosterStreams: StreamItem[];
@@ -40,7 +37,8 @@ interface EmptyStateShowcaseProps {
   onOpenSuggestChannel: () => void;
   onOpenRoster: () => void;
   favoriteKeys?: Set<string>;
-  onOpenFeaturedMedia?: (route: AppRoute, id: string) => void;
+  onOpenCommunityMedia?: (route: AppRoute, id: string) => void;
+  initialCommunityUploads?: CommunityUploadItem[];
 }
 
 /**
@@ -67,21 +65,24 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
   onOpenSuggestChannel,
   onOpenRoster,
   favoriteKeys,
-  onOpenFeaturedMedia,
+  onOpenCommunityMedia,
+  initialCommunityUploads,
 }) => {
-  const [featuredMedia, setFeaturedMedia] = useState<FeaturedHighlight[]>(() =>
-    featuredMediaCache && Date.now() - featuredMediaCache.fetchedAt < FEATURED_MEDIA_CACHE_TTL_MS
-      ? featuredMediaCache.items
-      : []
+  const [communityUploads, setCommunityUploads] = useState<CommunityUploadItem[]>(
+    () => initialCommunityUploads ?? []
   );
 
   useEffect(() => {
-    if (!onOpenFeaturedMedia) return;
+    if (initialCommunityUploads) {
+      setCommunityUploads(initialCommunityUploads);
+      return;
+    }
+    if (!onOpenCommunityMedia) return;
     if (
-      featuredMediaCache &&
-      Date.now() - featuredMediaCache.fetchedAt < FEATURED_MEDIA_CACHE_TTL_MS
+      communityMediaCache &&
+      Date.now() - communityMediaCache.fetchedAt < COMMUNITY_MEDIA_CACHE_TTL_MS
     ) {
-      setFeaturedMedia(featuredMediaCache.items);
+      setCommunityUploads(buildCommunityUploadPool(communityMediaCache.sources));
       return;
     }
     let active = true;
@@ -92,63 +93,19 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
       listClips('all'),
     ]).then(([fanartRes, ssRes, videosRes, clipsRes]) => {
       if (!active) return;
-      const highlights: FeaturedHighlight[] = [];
-      if (fanartRes.status === 'fulfilled') {
-        for (const item of fanartRes.value.filter(i => i.featured)) {
-          highlights.push({
-            id: item.id,
-            route: 'eserler',
-            routeLabel: 'Eserler',
-            title: item.title,
-            creator: item.artist,
-            thumbnailUrl: item.thumbUrl || item.url,
-          });
-        }
-      }
-      if (ssRes.status === 'fulfilled') {
-        for (const item of ssRes.value.filter(i => i.featured)) {
-          highlights.push({
-            id: item.id,
-            route: 'ekran-goruntuleri',
-            routeLabel: 'Ekran Görüntüsü',
-            title: item.title,
-            creator: item.artist,
-            thumbnailUrl: item.thumbUrl || item.url,
-          });
-        }
-      }
-      if (videosRes.status === 'fulfilled') {
-        for (const item of videosRes.value.filter(i => i.featured)) {
-          highlights.push({
-            id: item.id,
-            route: 'videolar',
-            routeLabel: 'Video',
-            title: item.title,
-            creator: item.uploader,
-            thumbnailUrl: getVideoThumbnailUrl(item),
-          });
-        }
-      }
-      if (clipsRes.status === 'fulfilled') {
-        for (const item of clipsRes.value.filter(i => i.featured)) {
-          highlights.push({
-            id: item.id,
-            route: 'klipler',
-            routeLabel: 'Kick Klibi',
-            title: item.title,
-            creator: item.channelSlug ? `@${item.channelSlug}` : item.uploader,
-            thumbnailUrl: item.thumbnailUrl ?? null,
-          });
-        }
-      }
-      const next = highlights.slice(0, 4);
-      featuredMediaCache = { items: next, fetchedAt: Date.now() };
-      setFeaturedMedia(next);
+      const sources: CommunityUploadSources = {
+        fanarts: fanartRes.status === 'fulfilled' ? fanartRes.value : [],
+        screenshots: ssRes.status === 'fulfilled' ? ssRes.value : [],
+        videos: videosRes.status === 'fulfilled' ? videosRes.value : [],
+        clips: clipsRes.status === 'fulfilled' ? clipsRes.value : [],
+      };
+      communityMediaCache = { sources, fetchedAt: Date.now() };
+      setCommunityUploads(buildCommunityUploadPool(sources));
     });
     return () => {
       active = false;
     };
-  }, [onOpenFeaturedMedia]);
+  }, [initialCommunityUploads, onOpenCommunityMedia]);
   const konohaStreams = rosterStreams.filter(s => s.village === 'konoha');
   const sunaStreams = rosterStreams.filter(s => s.village === 'suna');
   const baseOnlineStreams = sortStreamsLiveFirst(
@@ -325,43 +282,54 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
             </div>
           </section>
         ) : (
-          <section className="py-10 sm:py-12 px-4 flex flex-col items-center text-center">
-            <div className="flex items-center gap-3 mb-5">
-              <img
-                src={siteConfig.serverLogo}
-                alt={siteConfig.serverName}
-                width={44}
-                height={44}
-                decoding="async"
-                className="w-11 h-11 rounded-xl object-contain"
-                onError={(e) => {
-                  (e.target as HTMLElement).style.display = 'none';
-                }}
+          <>
+            <section className="py-5 sm:py-6 px-4 flex flex-col items-center text-center">
+              <div className="flex items-center gap-3 mb-3.5">
+                <img
+                  src={siteConfig.creatorLogo}
+                  alt={siteConfig.creatorName}
+                  width={44}
+                  height={44}
+                  decoding="async"
+                  className="w-11 h-11 rounded-xl object-contain"
+                  onError={(e) => {
+                    (e.target as HTMLElement).style.display = 'none';
+                  }}
+                />
+                <span className="text-sm font-medium text-slate-600" aria-hidden="true">
+                  ×
+                </span>
+                <img
+                  src={siteConfig.serverLogo}
+                  alt={siteConfig.serverName}
+                  width={44}
+                  height={44}
+                  decoding="async"
+                  className="w-11 h-11 rounded-xl object-contain"
+                  onError={(e) => {
+                    (e.target as HTMLElement).style.display = 'none';
+                  }}
+                />
+              </div>
+              <h1 className="text-xl sm:text-2xl font-bold text-slate-100 naruto-title mb-2">
+                {isStatusLoading
+                  ? 'Yayıncı Durumları Kontrol Ediliyor...'
+                  : 'Şu Anda Aktif Canlı Yayın Bulunmuyor'}
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-400 max-w-md leading-relaxed">
+                Aşağıdan özel bir kanal linki ekleyebilir, köy listelerini yükleyebilir veya sol kadrodan yayıncı seçebilirsiniz.
+              </p>
+            </section>
+
+            {/* Big scrolling carousel of random community uploads when no one is streaming */}
+            {!isStatusLoading && communityUploads.length > 0 && onOpenCommunityMedia && (
+              <CommunityUploadsCarousel
+                items={communityUploads}
+                variant="large"
+                onSelectItem={onOpenCommunityMedia}
               />
-              <span className="text-sm font-medium text-slate-600" aria-hidden="true">
-                ×
-              </span>
-              <img
-                src={siteConfig.creatorLogo}
-                alt={siteConfig.creatorName}
-                width={44}
-                height={44}
-                decoding="async"
-                className="w-11 h-11 rounded-xl object-contain"
-                onError={(e) => {
-                  (e.target as HTMLElement).style.display = 'none';
-                }}
-              />
-            </div>
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-100 naruto-title mb-2">
-              {isStatusLoading
-                ? 'Yayıncı Durumları Kontrol Ediliyor...'
-                : 'Şu Anda Aktif Canlı Yayın Bulunmuyor'}
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-400 max-w-md leading-relaxed">
-              Aşağıdan özel bir kanal linki ekleyebilir, köy listelerini yükleyebilir veya sol kadrodan yayıncı seçebilirsiniz.
-            </p>
-          </section>
+            )}
+          </>
         )}
 
         {/* Quick Custom Channel Bar + Village Actions */}
@@ -450,46 +418,13 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
           </div>
         </div>
 
-        {/* Featured Community Media Strip (below live POVs) */}
-        {featuredMedia.length > 0 && onOpenFeaturedMedia && (
-          <section className="pt-5 border-t border-line/40 space-y-3">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-300">
-              <Star className="w-3.5 h-3.5 fill-orange-400 text-orange-400" />
-              <span>Öne Çıkan Topluluk Medyası</span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {featuredMedia.map(item => (
-                <button
-                  key={`${item.route}-${item.id}`}
-                  type="button"
-                  onClick={() => onOpenFeaturedMedia(item.route, item.id)}
-                  className="group flex items-center gap-3 p-2.5 rounded-xl bg-surface/80 border border-line/50 hover:border-orange-500/50 text-left transition-colors"
-                >
-                  <div className="w-16 h-12 rounded-lg bg-page overflow-hidden shrink-0 flex items-center justify-center">
-                    {item.thumbnailUrl ? (
-                      <OptimizedImage
-                        src={item.thumbnailUrl}
-                        alt={item.title}
-                        className="w-full h-full object-cover"
-                        fallbackNode={<Star className="w-4 h-4 text-orange-400" />}
-                      />
-                    ) : (
-                      <Play className="w-4 h-4 text-orange-400" />
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[11px] font-medium text-orange-400">
-                      {item.routeLabel}
-                    </div>
-                    <div className="text-xs font-semibold text-slate-100 group-hover:text-orange-300 truncate transition-colors">
-                      {item.title}
-                    </div>
-                    <div className="text-[11px] text-slate-400 truncate">{item.creator}</div>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </section>
+        {/* Small scrolling carousel of random community uploads at the bottom when streams are live */}
+        {onlineStreams.length > 0 && communityUploads.length > 0 && onOpenCommunityMedia && (
+          <CommunityUploadsCarousel
+            items={communityUploads}
+            variant="small"
+            onSelectItem={onOpenCommunityMedia}
+          />
         )}
       </div>
     </div>

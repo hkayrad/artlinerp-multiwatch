@@ -508,11 +508,11 @@ describe('ClipGallery & Standalone media pages (#Kick clips standalone pages)', 
     expect(html).toContain('Konoha Savunması');
   });
 
-  it('renders Öne Çıkanlar strip and sort control', () => {
-    const featured = makeItem({ id: 'f-star', title: 'Yıldızlı Eser', featured: true });
-    const galleryHtml = renderGallery({ items: [featured], filteredItems: [featured] });
-    expect(galleryHtml).toContain('Öne Çıkanlar');
-    expect(galleryHtml).toContain('Öne Çıkan');
+  it('renders sort control and omits any Öne Çıkanlar strip or badges', () => {
+    const sample = makeItem({ id: 'f-star', title: 'Yıldızlı Eser' });
+    const galleryHtml = renderGallery({ items: [sample], filteredItems: [sample] });
+    expect(galleryHtml).not.toContain('Öne Çıkanlar');
+    expect(galleryHtml).not.toContain('Öne Çıkan');
 
     const pageHtml = renderPage();
     expect(pageHtml).toContain('aria-label="Sıralama"');

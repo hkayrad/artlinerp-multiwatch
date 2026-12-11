@@ -11,7 +11,6 @@ import {
   RotateCcw,
   Download,
   Image as ImageIcon,
-  Star,
 } from 'lucide-react';
 import { FanartItem } from '../types/fanart';
 import { formatFanartDate } from '../utils/fanartMeta';
@@ -278,13 +277,6 @@ export const FanartLightbox: React.FC<FanartLightboxProps> = ({
     });
   };
 
-  const statusBadges = item.featured ? (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-orange-500/15 text-orange-300 border border-orange-500/40 text-[11px] font-semibold">
-      <Star className="w-3 h-3 fill-current" />
-      <span>Öne Çıkan</span>
-    </span>
-  ) : null;
-
   const actions = (
     <>
       <button
@@ -432,7 +424,6 @@ export const FanartLightbox: React.FC<FanartLightboxProps> = ({
       totalCount={totalCount}
       filmstripItems={filmstripItems}
       onSelectId={onSelectId}
-      statusBadges={statusBadges}
       creatorLabel={creatorLabel}
       creatorName={item.artist}
       creatorUrl={safeCreatorUrl}

@@ -104,8 +104,8 @@ export const NavRail: React.FC<NavRailProps> = ({
         >
           <span className="flex flex-row md:flex-col items-center gap-0.5">
             <img
-              src={siteConfig.serverLogo}
-              alt={siteConfig.serverName}
+              src={siteConfig.creatorLogo}
+              alt={siteConfig.creatorName}
               width={32}
               height={32}
               decoding="async"
@@ -118,8 +118,8 @@ export const NavRail: React.FC<NavRailProps> = ({
               ×
             </span>
             <img
-              src={siteConfig.creatorLogo}
-              alt={siteConfig.creatorName}
+              src={siteConfig.serverLogo}
+              alt={siteConfig.serverName}
               width={32}
               height={32}
               decoding="async"
