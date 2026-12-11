@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { ALL_CONFIG_STREAMS, StreamItem } from './config/siteConfig';
 import { fetchStreamers } from './services/streamerService';
 import { useMultiwatch } from './hooks/useMultiwatch';
@@ -11,6 +11,12 @@ import { StreamGrid } from './components/StreamGrid';
 import { ChatDrawer } from './components/ChatDrawer';
 import { ChannelSuggestModal } from './components/ChannelSuggestModal';
 import { ShortcutsModal } from './components/ShortcutsModal';
+import {
+  EbediGeninModal,
+  dismissEbediGeninPopup,
+  readEbediGeninPrefs,
+  shouldAutoOpenEbediGenin,
+} from './components/EbediGeninModal';
 import { Toast } from './components/Toast';
 import { YouTubeBadge } from './components/YouTubeBadge';
 import { isEditableEventTarget } from './utils/dialogFocus';
@@ -86,6 +92,25 @@ export const App: React.FC = () => {
   const [rosterStreams, setRosterStreams] = useState<StreamItem[]>(ALL_CONFIG_STREAMS);
   const [isSuggestModalOpen, setIsSuggestModalOpen] = useState(false);
   const [isShortcutsModalOpen, setIsShortcutsModalOpen] = useState(false);
+  const [isEbediGeninOpen, setIsEbediGeninOpen] = useState(false);
+  const [ebediGeninNeverShowAgain, setEbediGeninNeverShowAgain] = useState(false);
+  const hasCheckedEntryPopupRef = useRef(false);
+
+  useEffect(() => {
+    if (hasCheckedEntryPopupRef.current) return;
+    hasCheckedEntryPopupRef.current = true;
+    const prefs = readEbediGeninPrefs();
+    setEbediGeninNeverShowAgain(Boolean(prefs.neverShowAgain));
+    if (shouldAutoOpenEbediGenin(route, prefs)) {
+      setIsEbediGeninOpen(true);
+    }
+  }, [route]);
+
+  const handleCloseEbediGenin = useCallback((neverShowAgain: boolean) => {
+    setEbediGeninNeverShowAgain(neverShowAgain);
+    dismissEbediGeninPopup(neverShowAgain);
+    setIsEbediGeninOpen(false);
+  }, []);
 
   // Rail-control lifecycle (2026-12-09): leaving multiwatch keeps the
   // workspace controls mounted through their LIFO fly-out, then drops them —
@@ -232,6 +257,7 @@ export const App: React.FC = () => {
         notificationPermission={notificationPermission}
         onToggleNotifications={toggleNotifications}
         onOpenShortcuts={() => setIsShortcutsModalOpen(true)}
+        onOpenEbediGenin={() => setIsEbediGeninOpen(true)}
         serverStatuses={serverStatuses}
       >
         {/* Multiwatch workspace controls ride in the rail (2026-12-08:
@@ -408,7 +434,9 @@ export const App: React.FC = () => {
           >
             <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
               <span className="font-medium text-slate-400">
-                Community website for Artline RP built by HKD with ❤️
+                Community website for Artline RP built by <a href="https://www.youtube.com/watch?v=GzLllwXpNgY" target="_blank" rel="noopener noreferrer" className="hover:text-slate-200 hover:underline underline-offset-2 transition-colors">
+                    FalconHK
+                  </a> with ❤️
               </span>
               <a
                 href="/privacy"
@@ -463,6 +491,13 @@ export const App: React.FC = () => {
       <ShortcutsModal
         isOpen={isShortcutsModalOpen}
         onClose={() => setIsShortcutsModalOpen(false)}
+      />
+
+      {/* Entry tribute popup */}
+      <EbediGeninModal
+        isOpen={isEbediGeninOpen}
+        initialNeverShowAgain={ebediGeninNeverShowAgain}
+        onClose={handleCloseEbediGenin}
       />
 
       {/* Notifications */}

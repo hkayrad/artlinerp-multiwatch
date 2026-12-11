@@ -229,4 +229,20 @@ describe('NavRail', () => {
     expect(buttonTag(html, 'aria-label="Eserler"')).toContain('aria-current="page"');
     expect(buttonTag(html, 'aria-label="Yayınlar"')).not.toContain('aria-current');
   });
+
+  it('renders the Ebedi Genin rail button directly above the overflow trigger when provided', () => {
+    const withoutProp = renderRail();
+    expect(withoutProp).not.toContain('aria-label="Ebedi Genin"');
+
+    const withProp = renderRail({
+      children: <span>RAIL-SLOT</span>,
+      onOpenEbediGenin: noop,
+    });
+    expect(withProp).toContain('aria-label="Ebedi Genin"');
+    const slotIdx = withProp.indexOf('RAIL-SLOT');
+    const ebediIdx = withProp.indexOf('aria-label="Ebedi Genin"');
+    const overflowIdx = withProp.indexOf('Diğer seçenekler ve kısayollar');
+    expect(ebediIdx).toBeGreaterThan(slotIdx);
+    expect(ebediIdx).toBeLessThan(overflowIdx);
+  });
 });

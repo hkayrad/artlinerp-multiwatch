@@ -4,6 +4,7 @@ import { siteConfig } from '../config/siteConfig';
 import { AppRoute } from '../hooks/useAppRoute';
 import { RailOverflowMenu } from './RailOverflowMenu';
 import { Tooltip } from './ui/Tooltip';
+import { KonohaEmblem } from './VillageEmblems';
 import { VILLAGE_META } from '../utils/villageMeta';
 import { SERVER_IDS, ServerStatusMap } from '../services/serverStatus';
 import { NotificationPermissionState } from '../services/notifications';
@@ -17,6 +18,7 @@ interface NavRailProps {
   notificationPermission?: NotificationPermissionState;
   onToggleNotifications?: () => void;
   onOpenShortcuts?: () => void;
+  onOpenEbediGenin?: () => void;
   /** Live game-server status per village (ozet API via api/ozet.php). One
    *  chip renders per server present; the whole block hides until data
    *  arrives (null = loading or failed — no placeholder, no polling). */
@@ -76,6 +78,7 @@ export const NavRail: React.FC<NavRailProps> = ({
   notificationPermission,
   onToggleNotifications,
   onOpenShortcuts,
+  onOpenEbediGenin,
   serverStatuses,
   children,
 }) => {
@@ -217,6 +220,19 @@ export const NavRail: React.FC<NavRailProps> = ({
       {/* Spacer — pushes the overflow trigger to the bottom of the desktop
           rail and the far right of the mobile top bar. */}
       <div className="flex-1" />
+
+      {onOpenEbediGenin && (
+        <Tooltip label="Ebedi Genin">
+          <button
+            type="button"
+            onClick={onOpenEbediGenin}
+            aria-label="Ebedi Genin"
+            className="nav-rail-route h-9 w-9 shrink-0 flex items-center justify-center rounded-lg text-konoha-light hover:bg-konoha/15 transition-colors duration-150"
+          >
+            <KonohaEmblem className="w-[18px] h-[18px]" />
+          </button>
+        </Tooltip>
+      )}
 
       <RailOverflowMenu
         isOpen={isOverflowOpen}
