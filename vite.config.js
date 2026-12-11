@@ -45,6 +45,7 @@ export default defineConfig(function (_a) {
                 '/api': phpTarget,
                 '/fanart-media': phpTarget,
                 '/screenshots-media': phpTarget,
+                '/cards-media': phpTarget,
             },
         },
     };

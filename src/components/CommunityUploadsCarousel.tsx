@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Film, Images, Pause, Play, Shuffle, Sparkles } from 'lucide-react';
 import { AppRoute } from '../hooks/useAppRoute';
+import { CardItem } from '../types/card';
 import { FanartItem } from '../types/fanart';
 import { KickClipItem, VideoItem } from '../types/media';
 import { getVideoThumbnailUrl } from '../services/videoService';
@@ -21,6 +22,7 @@ export interface CommunityUploadSources {
   screenshots?: FanartItem[];
   videos?: VideoItem[];
   clips?: KickClipItem[];
+  cards?: CardItem[];
 }
 
 export const MAX_CAROUSEL_UPLOADS = 24;
@@ -94,6 +96,18 @@ export function buildCommunityUploadPool(
       creator: item.channelSlug ? `@${item.channelSlug}` : item.uploader,
       thumbnailUrl: item.thumbnailUrl ?? null,
       kind: 'video',
+    });
+  }
+
+  for (const item of sources.cards ?? []) {
+    pool.push({
+      id: item.id,
+      route: 'kartlar',
+      routeLabel: 'Kartlar',
+      title: item.title,
+      creator: item.artist,
+      thumbnailUrl: item.thumbUrl || item.url,
+      kind: 'image',
     });
   }
 

@@ -75,6 +75,7 @@ describe('EbediGeninModal persistence & route gating', () => {
       'ekran-goruntuleri',
       'videolar',
       'klipler',
+      'kartlar',
     ] as const;
 
     for (const route of publicRoutes) {

@@ -30,6 +30,9 @@ const StandaloneVideoPage = lazy(() =>
 const StandaloneClipPage = lazy(() =>
   import('./components/MedyaPage').then((m) => ({ default: m.StandaloneClipPage }))
 );
+const StandaloneCardPage = lazy(() =>
+  import('./components/CardPage').then((m) => ({ default: m.StandaloneCardPage }))
+);
 const AdminPage = lazy(() =>
   import('./components/AdminPage').then((m) => ({ default: m.AdminPage }))
 );
@@ -407,6 +410,16 @@ export const App: React.FC = () => {
             <RouteErrorBoundary routeKey={route}>
               <Suspense fallback={<RouteFallback />}>
                 <StandaloneClipPage onNotify={setToast} onNavigateRoute={navigate} />
+              </Suspense>
+            </RouteErrorBoundary>
+          </div>
+        )}
+
+        {route === 'kartlar' && (
+          <div className="flex-1 min-h-0 min-w-0 flex flex-col animate-page-in">
+            <RouteErrorBoundary routeKey={route}>
+              <Suspense fallback={<RouteFallback />}>
+                <StandaloneCardPage onNotify={setToast} onNavigateRoute={navigate} />
               </Suspense>
             </RouteErrorBoundary>
           </div>

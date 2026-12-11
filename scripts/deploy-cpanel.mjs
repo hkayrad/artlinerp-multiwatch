@@ -14,6 +14,7 @@ const PRESERVED_TOP_ENTRIES = new Set([
   "screenshots-data",
   "videos-data",
   "clips-data",
+  "cards-data",
   "streamers.json",
 ]);
 const PRESERVED_WELL_KNOWN = new Set(["acme-challenge", "pki-validation"]);

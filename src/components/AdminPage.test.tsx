@@ -40,6 +40,12 @@ import {
   getPendingClips,
   updateClip,
 } from '../services/clipService';
+import {
+  approveCardSubmission,
+  deleteCard,
+  fetchPendingCards,
+  updateCard,
+} from '../services/cardService';
 
 /**
  * Characterization of the admin consistency pass (spec: docs/ui-redesign.md
@@ -205,9 +211,9 @@ describe('AdminTabBar — the Medya tab (#38)', () => {
 });
 
 describe('Medya type config (#38)', () => {
-  it('orders the type filter Eserler | Ekran Görüntüleri | Videolar | Kick Klipleri', () => {
+  it('orders the type filter Eserler | Ekran Görüntüleri | Videolar | Kick Klipleri | Kartlar', () => {
     // Public standalone route order doubles as the admin queue order.
-    expect(MEDYA_ADMIN_TYPE_ORDER).toEqual(['fanart', 'screenshots', 'videos', 'clips']);
+    expect(MEDYA_ADMIN_TYPE_ORDER).toEqual(['fanart', 'screenshots', 'videos', 'clips', 'cards']);
   });
 
   it('labels the queues with the section names', () => {
@@ -215,6 +221,7 @@ describe('Medya type config (#38)', () => {
     expect(MEDYA_ADMIN_TYPES.screenshots.label).toBe('Ekran Görüntüleri');
     expect(MEDYA_ADMIN_TYPES.videos.label).toBe('Videolar');
     expect(MEDYA_ADMIN_TYPES.clips.label).toBe('Kick Klipleri');
+    expect(MEDYA_ADMIN_TYPES.cards.label).toBe('Kartlar');
   });
 
   it('marks the video and clip queues as link-only in their hints', () => {
@@ -259,6 +266,13 @@ describe('MEDYA_QUEUE_SERVICES — per-type endpoint wiring (#38)', () => {
     expect(MEDYA_QUEUE_SERVICES.clips.approve).toBe(approveClip);
     expect(MEDYA_QUEUE_SERVICES.clips.update).toBe(updateClip);
     expect(MEDYA_QUEUE_SERVICES.clips.remove).toBe(deleteClip);
+  });
+
+  it('binds Kartlar to the cards.php contract', () => {
+    expect(MEDYA_QUEUE_SERVICES.cards.fetchPending).toBe(fetchPendingCards);
+    expect(MEDYA_QUEUE_SERVICES.cards.approve).toBe(approveCardSubmission);
+    expect(MEDYA_QUEUE_SERVICES.cards.update).toBe(updateCard);
+    expect(MEDYA_QUEUE_SERVICES.cards.remove).toBe(deleteCard);
   });
 });
 

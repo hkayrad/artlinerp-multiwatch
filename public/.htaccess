@@ -31,6 +31,11 @@ Options -Indexes
   RewriteRule ^screenshots-media/([^/]+)$ api/screenshots.php?image=$1 [B,L]
   RewriteRule ^screenshots-media/ - [R=404,L]
 
+  # Collector cards mirror of the fanart-media alias
+  RewriteRule ^cards-media/thumbs/([^/]+)$ api/cards.php?image=$1&thumb=1 [B,L]
+  RewriteRule ^cards-media/([^/]+)$ api/cards.php?image=$1 [B,L]
+  RewriteRule ^cards-media/ - [R=404,L]
+
   # Legacy /fanart URL → /eserler (301) — standalone pages per media type
   RewriteRule ^fanart$ /eserler [R=301,L]
 

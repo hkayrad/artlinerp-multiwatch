@@ -72,7 +72,7 @@ export const VIDEO_SECTION_COPY = {
   loadErrorFallback: 'Video galerisi yüklenirken hata oluştu.',
 } as const;
 
-function useDeepLinkedLightbox<T extends { id: string }>(
+export function useDeepLinkedLightbox<T extends { id: string }>(
   items: T[],
   isLoading: boolean,
   notify: (type: ToastMessage['type'], message: string) => void,
@@ -120,7 +120,7 @@ interface MediaSectionHeaderProps {
   extraAction?: React.ReactNode;
 }
 
-const MediaSectionHeader: React.FC<MediaSectionHeaderProps> = ({
+export const MediaSectionHeader: React.FC<MediaSectionHeaderProps> = ({
   icon,
   title,
   intro,
@@ -397,7 +397,7 @@ interface VillageFilterBarProps {
  * "same pattern as the image tabs" acceptance is structural, not duplicated.
  * Labels come from VILLAGE_META and counts ride the pills (§6.4).
  */
-const VillageFilterBar: React.FC<VillageFilterBarProps> = ({
+export const VillageFilterBar: React.FC<VillageFilterBarProps> = ({
   selectedVillage,
   onSelectVillage,
   villageCounts,
@@ -1538,7 +1538,7 @@ export const ClipSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify }) 
   );
 };
 
-function useIsAdminSession(): boolean {
+export function useIsAdminSession(): boolean {
   const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
@@ -1563,9 +1563,10 @@ const MEDIA_NAV_ITEMS: { route: AppRoute; label: string }[] = [
   { route: 'ekran-goruntuleri', label: 'Ekran Görüntüleri' },
   { route: 'videolar', label: 'Videolar' },
   { route: 'klipler', label: 'Kick Klipleri' },
+  { route: 'kartlar', label: 'Kartlar' },
 ];
 
-const MediaSiblingNav: React.FC<{
+export const MediaSiblingNav: React.FC<{
   activeRoute: AppRoute;
   onNavigateRoute?: (route: AppRoute) => void;
 }> = ({ activeRoute, onNavigateRoute }) => {

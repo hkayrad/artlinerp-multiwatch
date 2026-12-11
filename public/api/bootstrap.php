@@ -148,6 +148,50 @@ function clips_data_dir(): string
     return fanart_storage_root_dir() . '/clips-data';
 }
 
+function cards_public_dir(): string
+{
+    return fanart_uploads_dir() . '/cards';
+}
+
+function cards_thumbs_dir(): string
+{
+    return cards_public_dir() . '/thumbs';
+}
+
+function cards_pending_dir(): string
+{
+    return cards_public_dir() . '/pending';
+}
+
+function cards_pending_thumbs_dir(): string
+{
+    return cards_pending_dir() . '/thumbs';
+}
+
+function cards_data_dir(): string
+{
+    return fanart_storage_root_dir() . '/cards-data';
+}
+
+function cards_public_image_url(string $filename): string
+{
+    return '/cards-media/' . rawurlencode($filename);
+}
+
+function cards_public_thumb_url(string $thumbFilename): string
+{
+    return '/cards-media/thumbs/' . rawurlencode($thumbFilename);
+}
+
+function cards_pending_image_url(string $id, bool $thumb = false, string $side = 'front'): string
+{
+    $url = '/api/cards.php?pending_image=' . rawurlencode($id);
+    if ($side === 'back') {
+        $url .= '&side=back';
+    }
+    return $thumb ? $url . '&thumb=1' : $url;
+}
+
 function screenshots_public_image_url(string $filename): string
 {
     return '/screenshots-media/' . rawurlencode($filename);
@@ -268,6 +312,21 @@ function ensure_clips_dirs(): void
 {
     if (!is_dir(clips_data_dir())) {
         @mkdir(clips_data_dir(), 0755, true);
+    }
+}
+
+function ensure_cards_dirs(): void
+{
+    foreach ([
+        cards_public_dir(),
+        cards_thumbs_dir(),
+        cards_pending_dir(),
+        cards_pending_thumbs_dir(),
+        cards_data_dir(),
+    ] as $dir) {
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0755, true);
+        }
     }
 }
 
@@ -598,6 +657,18 @@ function clips_write_store(string $filename, array $data): bool
 {
     ensure_clips_dirs();
     return write_json_file(clips_data_dir() . '/' . $filename, $data);
+}
+
+function cards_read_store(string $filename): array
+{
+    ensure_cards_dirs();
+    return read_json_file(cards_data_dir() . '/' . $filename);
+}
+
+function cards_write_store(string $filename, array $data): bool
+{
+    ensure_cards_dirs();
+    return write_json_file(cards_data_dir() . '/' . $filename, $data);
 }
 
 function clips_mutate_store_item(string $storeFilename, string $id, callable $mutator): ?array
@@ -1288,6 +1359,24 @@ function normalize_text_field(string $value, int $maxLength): string
     return substr($collapsed, 0, $maxLength);
 }
 
+function normalize_multiline_text_field(string $value, int $maxLength): string
+{
+    $normalized = str_replace(["\r\n", "\r"], "\n", $value);
+    $lines = explode("\n", $normalized);
+    $cleaned = [];
+    foreach ($lines as $line) {
+        $trimmed = trim((string)preg_replace('/[^\S\n]+/u', ' ', $line));
+        if ($trimmed !== '') {
+            $cleaned[] = $trimmed;
+        }
+    }
+    $joined = implode("\n", $cleaned);
+    if (function_exists('mb_substr')) {
+        return mb_substr($joined, 0, $maxLength, 'UTF-8');
+    }
+    return substr($joined, 0, $maxLength);
+}
+
 function normalize_http_url(string $raw, int $maxLength = 300): string
 {
     $trimmed = trim($raw);
@@ -1572,13 +1661,7 @@ function generate_fanart_thumbnail(
     return create_thumbnail_gd($srcPath, $mime, (int)$dims[0], (int)$dims[1], $destBasePath, $maxEdge);
 }
 
-function validate_and_store_image(
-    array $file,
-    string $destDir,
-    string $title,
-    int $maxBytes,
-    ?string $thumbDir = null
-): array
+function validate_image_upload_candidate(array $file, int $maxBytes): array
 {
     $error = (int)($file['error'] ?? UPLOAD_ERR_NO_FILE);
     if ($error !== UPLOAD_ERR_OK) {
@@ -1612,11 +1695,27 @@ function validate_and_store_image(
         json_response(['error' => 'Geçerli bir görsel dosyası okunamadı.'], 400);
     }
 
-    $ext = FANART_ALLOWED_MIMES[$mime];
-    $filename = sprintf('%s-%d-%s.%s', sanitize_slug($title), time(), bin2hex(random_bytes(3)), $ext);
+    return [
+        'tmpPath' => $tmpPath,
+        'ext' => FANART_ALLOWED_MIMES[$mime],
+        'width' => (int)$imageInfo[0],
+        'height' => (int)$imageInfo[1],
+    ];
+}
+
+function validate_and_store_image(
+    array $file,
+    string $destDir,
+    string $title,
+    int $maxBytes,
+    ?string $thumbDir = null
+): array
+{
+    $meta = validate_image_upload_candidate($file, $maxBytes);
+    $filename = sprintf('%s-%d-%s.%s', sanitize_slug($title), time(), bin2hex(random_bytes(3)), $meta['ext']);
     $targetPath = $destDir . '/' . $filename;
 
-    if (!@move_uploaded_file($tmpPath, $targetPath)) {
+    if (!@move_uploaded_file($meta['tmpPath'], $targetPath)) {
         json_response(['error' => 'Görsel klasöre kaydedilemedi (klasör yazma izinlerini kontrol edin).'], 500);
     }
 
@@ -1627,8 +1726,8 @@ function validate_and_store_image(
     return [
         'filename' => $filename,
         'thumbFilename' => $thumbFilename,
-        'width' => (int)$imageInfo[0],
-        'height' => (int)$imageInfo[1],
+        'width' => $meta['width'],
+        'height' => $meta['height'],
     ];
 }
 
@@ -1813,6 +1912,168 @@ function sync_screenshots_gallery(): array
     );
 }
 
+/**
+ * Synchronizes collector card gallery.json with uploads/cards/ while keeping
+ * optional custom back-face files bound to their parent card record instead of
+ * adopting them as standalone cards.
+ */
+function sync_cards_gallery(): array
+{
+    ensure_cards_dirs();
+    $dir = cards_public_dir();
+    $thumbsDir = cards_thumbs_dir();
+    $galleryJsonPath = cards_data_dir() . '/gallery.json';
+    $items = read_json_file($galleryJsonPath);
+
+    $validItems = [];
+    $seenFilenames = [];
+    $changed = false;
+    $backfilled = 0;
+
+    foreach ($items as $item) {
+        if (!is_array($item) || empty($item['filename'])) {
+            $changed = true;
+            continue;
+        }
+        $safeName = basename((string)$item['filename']);
+        $fullPath = $dir . '/' . $safeName;
+        if (!is_file($fullPath) || isset($seenFilenames[$safeName])) {
+            $changed = true;
+            continue;
+        }
+        $item['filename'] = $safeName;
+        $expectedUrl = cards_public_image_url($safeName);
+        if (($item['url'] ?? '') !== $expectedUrl) {
+            $item['url'] = $expectedUrl;
+            $changed = true;
+        }
+
+        $thumbName = basename((string)($item['thumbFilename'] ?? ''));
+        if ($thumbName !== '' && is_file($thumbsDir . '/' . $thumbName)) {
+            $item['thumbFilename'] = $thumbName;
+            $expectedThumbUrl = cards_public_thumb_url($thumbName);
+            if (($item['thumbUrl'] ?? '') !== $expectedThumbUrl) {
+                $item['thumbUrl'] = $expectedThumbUrl;
+                $changed = true;
+            }
+        } else {
+            if (isset($item['thumbFilename']) || isset($item['thumbUrl'])) {
+                unset($item['thumbFilename'], $item['thumbUrl']);
+                $changed = true;
+            }
+            if (empty($item['thumbSkipped']) && $backfilled < FANART_THUMB_BACKFILL_LIMIT && can_generate_thumbnails()) {
+                $backfilled++;
+                $generated = generate_fanart_thumbnail($fullPath, $thumbsDir, $safeName);
+                if ($generated !== null) {
+                    $item['thumbFilename'] = $generated;
+                    $item['thumbUrl'] = cards_public_thumb_url($generated);
+                    $changed = true;
+                } elseif (is_animated_gif($fullPath)) {
+                    $item['thumbSkipped'] = true;
+                    $changed = true;
+                }
+            }
+        }
+
+        $backName = basename((string)($item['backFilename'] ?? ''));
+        if ($backName !== '' && is_file($dir . '/' . $backName)) {
+            $item['backFilename'] = $backName;
+            $seenFilenames[$backName] = true;
+            $expectedBackUrl = cards_public_image_url($backName);
+            if (($item['backUrl'] ?? '') !== $expectedBackUrl) {
+                $item['backUrl'] = $expectedBackUrl;
+                $changed = true;
+            }
+            $backThumbName = basename((string)($item['backThumbFilename'] ?? ''));
+            if ($backThumbName !== '' && is_file($thumbsDir . '/' . $backThumbName)) {
+                $item['backThumbFilename'] = $backThumbName;
+                $expectedBackThumbUrl = cards_public_thumb_url($backThumbName);
+                if (($item['backThumbUrl'] ?? '') !== $expectedBackThumbUrl) {
+                    $item['backThumbUrl'] = $expectedBackThumbUrl;
+                    $changed = true;
+                }
+            } else {
+                if (isset($item['backThumbFilename']) || isset($item['backThumbUrl'])) {
+                    unset($item['backThumbFilename'], $item['backThumbUrl']);
+                    $changed = true;
+                }
+                if ($backfilled < FANART_THUMB_BACKFILL_LIMIT && can_generate_thumbnails()) {
+                    $backfilled++;
+                    $generatedBackThumb = generate_fanart_thumbnail($dir . '/' . $backName, $thumbsDir, $backName);
+                    if ($generatedBackThumb !== null) {
+                        $item['backThumbFilename'] = $generatedBackThumb;
+                        $item['backThumbUrl'] = cards_public_thumb_url($generatedBackThumb);
+                        $changed = true;
+                    }
+                }
+            }
+        } elseif (isset($item['backFilename']) || isset($item['backUrl']) || isset($item['backThumbFilename']) || isset($item['backThumbUrl'])) {
+            unset($item['backFilename'], $item['backUrl'], $item['backThumbFilename'], $item['backThumbUrl']);
+            $changed = true;
+        }
+
+        $validItems[] = $item;
+        $seenFilenames[$safeName] = true;
+    }
+
+    $allowedExts = array_values(FANART_ALLOWED_MIMES);
+    $entries = @scandir($dir);
+    if (is_array($entries)) {
+        foreach ($entries as $entry) {
+            if ($entry === '.' || $entry === '..' || $entry === '.htaccess' || $entry === 'pending' || $entry === 'thumbs') {
+                continue;
+            }
+            $fullPath = $dir . '/' . $entry;
+            if (!is_file($fullPath) || isset($seenFilenames[$entry])) {
+                continue;
+            }
+            $ext = strtolower((string)pathinfo($entry, PATHINFO_EXTENSION));
+            if (!in_array($ext, $allowedExts, true)) {
+                continue;
+            }
+            $dims = @getimagesize($fullPath);
+            $mtime = @filemtime($fullPath) ?: time();
+            $thumbName = null;
+            if ($backfilled < FANART_THUMB_BACKFILL_LIMIT && can_generate_thumbnails()) {
+                $backfilled++;
+                $thumbName = generate_fanart_thumbnail($fullPath, $thumbsDir, $entry);
+            }
+            $newItem = [
+                'id' => 'dir-' . substr(hash('sha256', $entry), 0, 12),
+                'filename' => $entry,
+                'url' => cards_public_image_url($entry),
+                'title' => title_from_filename($entry, 'Kart'),
+                'artist' => 'Topluluk',
+                'village' => 'genel',
+                'description' => '',
+                'width' => is_array($dims) ? (int)$dims[0] : null,
+                'height' => is_array($dims) ? (int)$dims[1] : null,
+                'createdAt' => gmdate('c', $mtime),
+                'approvedAt' => gmdate('c', $mtime),
+                'uploadedBy' => 'admin',
+            ];
+            if ($thumbName !== null) {
+                $newItem['thumbFilename'] = $thumbName;
+                $newItem['thumbUrl'] = cards_public_thumb_url($thumbName);
+            } elseif (is_animated_gif($fullPath)) {
+                $newItem['thumbSkipped'] = true;
+            }
+            $validItems[] = $newItem;
+            $changed = true;
+        }
+    }
+
+    usort($validItems, static function (array $a, array $b): int {
+        return strcmp((string)($b['createdAt'] ?? ''), (string)($a['createdAt'] ?? ''));
+    });
+
+    if ($changed) {
+        write_json_file($galleryJsonPath, $validItems);
+    }
+
+    return $validItems;
+}
+
 function compute_uploaded_file_hash(array $file): string
 {
     $tmpPath = (string)($file['tmp_name'] ?? '');
@@ -1950,6 +2211,29 @@ function apply_image_metadata_updates(array &$item, array $body): void
     }
 }
 
+function apply_card_metadata_updates(array &$item, array $body): void
+{
+    apply_image_metadata_updates($item, $body);
+    if (isset($body['description'])) {
+        $item['description'] = normalize_multiline_text_field((string)$body['description'], 600);
+    }
+    $optionalFields = [
+        'cardCode' => 24,
+        'cardLevel' => 16,
+        'cardSubtitle' => 60,
+    ];
+    foreach ($optionalFields as $field => $maxLen) {
+        if (array_key_exists($field, $body)) {
+            $val = normalize_text_field((string)$body[$field], $maxLen);
+            if ($val !== '') {
+                $item[$field] = $val;
+            } else {
+                unset($item[$field]);
+            }
+        }
+    }
+}
+
 function apply_video_metadata_updates(array &$item, array $body, bool $allowSubmittedBy = false): void
 {
     if (isset($body['title'])) {
@@ -2029,13 +2313,17 @@ function handle_image_bulk_moderation(
         foreach ($pending as $item) {
             $itemId = is_array($item) ? (string)($item['id'] ?? '') : '';
             if ($itemId !== '' && isset($idSet[$itemId])) {
-                $safeName = basename((string)($item['filename'] ?? ''));
-                if ($safeName !== '' && is_file($pendingDir . '/' . $safeName)) {
-                    @unlink($pendingDir . '/' . $safeName);
+                foreach (['filename', 'backFilename'] as $fileKey) {
+                    $safeName = basename((string)($item[$fileKey] ?? ''));
+                    if ($safeName !== '' && is_file($pendingDir . '/' . $safeName)) {
+                        @unlink($pendingDir . '/' . $safeName);
+                    }
                 }
-                $safeThumb = basename((string)($item['thumbFilename'] ?? ''));
-                if ($safeThumb !== '' && is_file($pendingThumbsDir . '/' . $safeThumb)) {
-                    @unlink($pendingThumbsDir . '/' . $safeThumb);
+                foreach (['thumbFilename', 'backThumbFilename'] as $thumbKey) {
+                    $safeThumb = basename((string)($item[$thumbKey] ?? ''));
+                    if ($safeThumb !== '' && is_file($pendingThumbsDir . '/' . $safeThumb)) {
+                        @unlink($pendingThumbsDir . '/' . $safeThumb);
+                    }
                 }
                 $deleted[] = $itemId;
             } else {
@@ -2080,6 +2368,29 @@ function handle_image_bulk_moderation(
                 unset($item['thumbFilename'], $item['thumbUrl']);
             }
         }
+
+        $backName = basename((string)($item['backFilename'] ?? ''));
+        if ($backName !== '' && is_file($pendingDir . '/' . $backName) && @rename($pendingDir . '/' . $backName, $publicDir . '/' . $backName)) {
+            $item['backUrl'] = $publicUrlFn($backName);
+            $backThumbName = basename((string)($item['backThumbFilename'] ?? ''));
+            $pendingBackThumb = $backThumbName !== '' ? $pendingThumbsDir . '/' . $backThumbName : '';
+            $publicBackThumb = $backThumbName !== '' ? $publicThumbsDir . '/' . $backThumbName : '';
+            if ($backThumbName !== '' && is_file($pendingBackThumb) && @rename($pendingBackThumb, $publicBackThumb)) {
+                $item['backThumbFilename'] = $backThumbName;
+                $item['backThumbUrl'] = $thumbUrlFn($backThumbName);
+            } else {
+                $generatedBackThumb = generate_fanart_thumbnail($publicDir . '/' . $backName, $publicThumbsDir, $backName);
+                if ($generatedBackThumb !== null) {
+                    $item['backThumbFilename'] = $generatedBackThumb;
+                    $item['backThumbUrl'] = $thumbUrlFn($generatedBackThumb);
+                } else {
+                    unset($item['backThumbFilename'], $item['backThumbUrl']);
+                }
+            }
+        } else {
+            unset($item['backFilename'], $item['backUrl'], $item['backThumbFilename'], $item['backThumbUrl']);
+        }
+
         array_unshift($gallery, $item);
         $approved[] = $item;
     }

@@ -27,6 +27,11 @@ import {
   FanartVillage,
 } from '../types/fanart';
 import {
+  CardItem,
+  CardMetadataUpdate,
+  CardUploadResult,
+} from '../types/card';
+import {
   KickClipItem,
   KickClipUploadResult,
   VideoItem,
@@ -51,6 +56,14 @@ import {
   fetchScreenshotGallery,
   updateScreenshot,
 } from '../services/screenshotService';
+import {
+  approveCardSubmission,
+  bulkModerateCards,
+  deleteCard,
+  fetchCardGallery,
+  fetchPendingCards,
+  updateCard,
+} from '../services/cardService';
 import {
   approveVideo,
   bulkModerateVideos,
@@ -82,6 +95,7 @@ import { FANART_VILLAGES, formatFanartDate } from '../utils/fanartMeta';
 import { VILLAGE_META } from '../utils/villageMeta';
 import { AdminAuthForm } from './AdminAuthModal';
 import { FanartUploadModal } from './FanartUploadModal';
+import { CardUploadModal } from './CardUploadModal';
 import { VideoUploadModal } from './VideoUploadModal';
 import { ClipUploadModal } from './ClipUploadModal';
 import { StreamerAdminPanel } from './StreamerAdminPanel';
@@ -106,7 +120,7 @@ type AdminTab = 'streamers' | 'suggestions' | 'medya';
  * three pending stores. The fanart queue keeps its verbatim vocabulary
  * (§12); the other two mirror the sentence structure.
  */
-export type AdminMediaType = 'fanart' | 'screenshots' | 'videos' | 'clips';
+export type AdminMediaType = 'fanart' | 'screenshots' | 'videos' | 'clips' | 'cards';
 
 interface MedyaAdminTypeMeta {
   id: AdminMediaType;
@@ -174,6 +188,17 @@ export const MEDYA_ADMIN_TYPES: Record<AdminMediaType, MedyaAdminTypeMeta> = {
     rejectedToast: 'Kick klibi gönderimi reddedildi ve silindi.',
     uploadLabel: 'Doğrudan Kick Klibi Ekle',
   },
+  cards: {
+    id: 'cards',
+    label: 'Kartlar',
+    pendingTitle: 'Onay Bekleyen Kartlar',
+    pendingHint: 'Onaylanan kart görselleri artline_data/uploads/cards/ klasörüne taşınır.',
+    pendingEmpty: 'Şu anda onay bekleyen kart bulunmuyor.',
+    publishedTitle: 'Yayındaki Kartlar',
+    publishedEmpty: 'Henüz yayınlanmış kart yok.',
+    rejectedToast: 'Kart gönderimi reddedildi ve silindi.',
+    uploadLabel: 'Doğrudan Kart Yükle',
+  },
 };
 
 /** Type-filter order matching NavRail page order. */
@@ -182,6 +207,7 @@ export const MEDYA_ADMIN_TYPE_ORDER: AdminMediaType[] = [
   'screenshots',
   'videos',
   'clips',
+  'cards',
 ];
 
 /**
@@ -221,6 +247,13 @@ export const MEDYA_QUEUE_SERVICES = {
     update: updateClip,
     remove: deleteClip,
     bulkModerate: bulkModerateClips,
+  },
+  cards: {
+    fetchPending: fetchPendingCards,
+    approve: approveCardSubmission,
+    update: updateCard,
+    remove: deleteCard,
+    bulkModerate: bulkModerateCards,
   },
 } as const;
 
@@ -302,12 +335,12 @@ export const AdminTabBar: React.FC<AdminTabBarProps> = ({
 );
 
 interface PendingFanartCardProps {
-  item: FanartItem;
+  item: FanartItem | CardItem;
   busyId: string | null;
   isSelected?: boolean;
   onToggleSelect?: (id: string) => void;
   onApprove: (id: string, edits: { title: string; artist: string; village: FanartVillage }) => void;
-  onReject: (item: FanartItem) => void;
+  onReject: (item: FanartItem | CardItem) => void;
 }
 
 const PendingFanartCard: React.FC<PendingFanartCardProps> = ({
@@ -331,20 +364,39 @@ const PendingFanartCard: React.FC<PendingFanartCardProps> = ({
       }`}
     >
       <div className="relative aspect-[4/3] bg-surface overflow-hidden">
-        <OptimizedImage
-          src={item.thumbUrl || item.url}
-          fallbackSrc={item.thumbUrl ? item.url : null}
-          alt={item.title}
-          width={item.width ?? undefined}
-          height={item.height ?? undefined}
-          className="w-full h-full object-contain"
-          loading="lazy"
-          fallbackNode={
-            <div className="w-full h-full flex items-center justify-center bg-surface">
-              <ImageIcon className="w-6 h-6 text-slate-600" />
-            </div>
-          }
-        />
+        {'backUrl' in item && item.backUrl ? (
+          <div className="w-full h-full grid grid-cols-2 gap-0.5 bg-page">
+            <OptimizedImage
+              src={item.thumbUrl || item.url}
+              fallbackSrc={item.thumbUrl ? item.url : null}
+              alt={`${item.title} (ön)`}
+              className="w-full h-full object-contain bg-surface"
+              loading="lazy"
+            />
+            <OptimizedImage
+              src={item.backThumbUrl || item.backUrl}
+              fallbackSrc={item.backThumbUrl ? item.backUrl : null}
+              alt={`${item.title} (arka)`}
+              className="w-full h-full object-contain bg-surface"
+              loading="lazy"
+            />
+          </div>
+        ) : (
+          <OptimizedImage
+            src={item.thumbUrl || item.url}
+            fallbackSrc={item.thumbUrl ? item.url : null}
+            alt={item.title}
+            width={item.width ?? undefined}
+            height={item.height ?? undefined}
+            className="w-full h-full object-contain"
+            loading="lazy"
+            fallbackNode={
+              <div className="w-full h-full flex items-center justify-center bg-surface">
+                <ImageIcon className="w-6 h-6 text-slate-600" />
+              </div>
+            }
+          />
+        )}
         <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-orange-500/15 border border-orange-500/40 text-[10px] font-semibold text-orange-300">
           Onay Bekliyor
         </span>
@@ -625,11 +677,12 @@ const SuggestionReviewCard: React.FC<SuggestionCardProps> = ({
 };
 
 interface FanartEditModalProps {
-  item: FanartItem;
+  item: FanartItem | CardItem;
+  isCard?: boolean;
   isBusy: boolean;
   onClose: () => void;
   onSave: (e: React.FormEvent) => void;
-  onItemChange: (next: FanartItem) => void;
+  onItemChange: (next: FanartItem | CardItem) => void;
 }
 
 /**
@@ -642,6 +695,7 @@ interface FanartEditModalProps {
  */
 export const FanartEditModal: React.FC<FanartEditModalProps> = ({
   item,
+  isCard = false,
   isBusy,
   onClose,
   onSave,
@@ -653,12 +707,15 @@ export const FanartEditModal: React.FC<FanartEditModalProps> = ({
   const villageId = `${baseId}-village`;
   const descId = `${baseId}-desc`;
   const urlId = `${baseId}-url`;
+  const codeId = `${baseId}-code`;
+  const levelId = `${baseId}-level`;
+  const subtitleId = `${baseId}-subtitle`;
 
   return (
   <Modal
     isOpen
     onClose={onClose}
-    title="Eser Bilgilerini Düzenle"
+    title={isCard ? 'Kart Bilgilerini Düzenle' : 'Eser Bilgilerini Düzenle'}
     icon={<Pencil className="w-4 h-4 text-orange-400" />}
     size="md"
   >
@@ -714,17 +771,60 @@ export const FanartEditModal: React.FC<FanartEditModalProps> = ({
       </div>
       <div>
         <label htmlFor={descId} className="block text-xs font-semibold text-slate-300 mb-1">
-          Açıklama
+          {isCard ? 'Söz / Hikaye' : 'Açıklama'}
         </label>
         <textarea
           id={descId}
-          rows={2}
-          maxLength={300}
+          rows={isCard ? 3 : 2}
+          maxLength={isCard ? 600 : 300}
           value={item.description ?? ''}
           onChange={(e) => onItemChange({ ...item, description: e.target.value })}
           className="w-full p-2.5 rounded-lg bg-page border border-line text-xs text-slate-100 resize-none"
         />
       </div>
+      {isCard && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div>
+            <label htmlFor={codeId} className="block text-xs font-semibold text-slate-300 mb-1">
+              Kart Kodu
+            </label>
+            <input
+              id={codeId}
+              type="text"
+              maxLength={24}
+              value={(item as CardItem).cardCode ?? ''}
+              onChange={(e) => onItemChange({ ...(item as CardItem), cardCode: e.target.value })}
+              className="w-full h-9 px-2.5 rounded-lg bg-page border border-line text-xs font-mono text-slate-100"
+            />
+          </div>
+          <div>
+            <label htmlFor={levelId} className="block text-xs font-semibold text-slate-300 mb-1">
+              Seviye / Etiket
+            </label>
+            <input
+              id={levelId}
+              type="text"
+              maxLength={16}
+              value={(item as CardItem).cardLevel ?? ''}
+              onChange={(e) => onItemChange({ ...(item as CardItem), cardLevel: e.target.value })}
+              className="w-full h-9 px-2.5 rounded-lg bg-page border border-line text-xs font-mono text-slate-100"
+            />
+          </div>
+          <div>
+            <label htmlFor={subtitleId} className="block text-xs font-semibold text-slate-300 mb-1">
+              Klan / Alt Başlık
+            </label>
+            <input
+              id={subtitleId}
+              type="text"
+              maxLength={60}
+              value={(item as CardItem).cardSubtitle ?? ''}
+              onChange={(e) => onItemChange({ ...(item as CardItem), cardSubtitle: e.target.value })}
+              className="w-full h-9 px-2.5 rounded-lg bg-page border border-line text-xs text-slate-100"
+            />
+          </div>
+        </div>
+      )}
       <div>
         <label htmlFor={urlId} className="block text-xs font-semibold text-slate-300 mb-1">
           Bağlantı (İsteğe Bağlı)
@@ -1311,6 +1411,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const [galleryVideos, setGalleryVideos] = useState<VideoItem[]>([]);
   const [pendingClips, setPendingClips] = useState<KickClipItem[]>([]);
   const [galleryClips, setGalleryClips] = useState<KickClipItem[]>([]);
+  const [pendingCards, setPendingCards] = useState<CardItem[]>([]);
+  const [galleryCards, setGalleryCards] = useState<CardItem[]>([]);
 
   const [busyId, setBusyId] = useState<string | null>(null);
   const [isBulkBusy, setIsBulkBusy] = useState(false);
@@ -1321,12 +1423,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const [medyaSearch, setMedyaSearch] = useState('');
   const [medyaVillageFilter, setMedyaVillageFilter] = useState<FanartVillage | 'all'>('all');
   const [isUploadOpen, setIsUploadOpen] = useState(false);
-  // The image edit modal is shared by the two image types — the domain is
-  // captured when it opens, so switching the type pill mid-edit cannot
-  // redirect the save to the wrong endpoint.
+  // The image edit modal is shared by the image types (fanart, screenshots,
+  // cards) — the domain is captured when it opens, so switching the type pill
+  // mid-edit cannot redirect the save to the wrong endpoint.
   const [editingImage, setEditingImage] = useState<{
-    type: 'fanart' | 'screenshots';
-    item: FanartItem;
+    type: 'fanart' | 'screenshots' | 'cards';
+    item: FanartItem | CardItem;
   } | null>(null);
   const [editingVideo, setEditingVideo] = useState<{
     type: 'videos' | 'clips';
@@ -1351,6 +1453,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       nextGalleryVideos,
       nextPendingClips,
       nextGalleryClips,
+      nextPendingCards,
+      nextGalleryCards,
     ] = await Promise.all([
       fetchChannelSuggestions(),
       MEDYA_QUEUE_SERVICES.fanart.fetchPending(),
@@ -1361,6 +1465,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       listVideos('all'),
       MEDYA_QUEUE_SERVICES.clips.fetchPending(),
       listClips('all'),
+      MEDYA_QUEUE_SERVICES.cards.fetchPending(),
+      fetchCardGallery('all'),
     ]);
     setSuggestions(nextSuggestions);
     setPendingFanart(nextPendingFanart);
@@ -1371,6 +1477,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     setGalleryVideos(nextGalleryVideos);
     setPendingClips(nextPendingClips);
     setGalleryClips(nextGalleryClips);
+    setPendingCards(nextPendingCards);
+    setGalleryCards(nextGalleryCards);
   }, []);
 
   const refreshAll = useCallback(async () => {
@@ -1390,6 +1498,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         setGalleryVideos([]);
         setPendingClips([]);
         setGalleryClips([]);
+        setPendingCards([]);
+        setGalleryCards([]);
       }
     } catch (err) {
       notify('error', err instanceof Error ? err.message : 'Yönetim verileri yüklenemedi.');
@@ -1425,6 +1535,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       setGalleryVideos([]);
       setPendingClips([]);
       setGalleryClips([]);
+      setPendingCards([]);
+      setGalleryCards([]);
       notify('info', 'Yönetici oturumu kapatıldı.');
     } catch (err) {
       notify('error', err instanceof Error ? err.message : 'Çıkış yapılamadı.');
@@ -1495,13 +1607,19 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     notify('success', `"${result.item.title}" doğrudan klipler sayfasına yayınlandı.`);
   };
 
-  // One approval path across the four queues (#38): the domain service and
+  const handleUploadedCard = (result: CardUploadResult) => {
+    setIsUploadOpen(false);
+    setGalleryCards((prev) => [result.item, ...prev]);
+    notify('success', `"${result.item.title}" doğrudan kart galerisine yayınlandı.`);
+  };
+
+  // One approval path across the queues (#38): the domain service and
   // the state slots are chosen by type; the queue cards pass their own
-  // metadata edits (artist for images, uploader for videos/clips — D8).
+  // metadata edits (artist for images/cards, uploader for videos/clips — D8).
   const handleApproveMedia = async (
     type: AdminMediaType,
     id: string,
-    edits: FanartMetadataUpdate | VideoMetadataUpdate
+    edits: FanartMetadataUpdate | CardMetadataUpdate | VideoMetadataUpdate
   ) => {
     setBusyId(id);
     try {
@@ -1512,6 +1630,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       } else if (type === 'videos') {
         setPendingVideos((prev) => prev.filter((p) => p.id !== id));
         setGalleryVideos((prev) => [approved as VideoItem, ...prev]);
+      } else if (type === 'cards') {
+        setPendingCards((prev) => prev.filter((p) => p.id !== id));
+        setGalleryCards((prev) => [approved as CardItem, ...prev]);
       } else if (type === 'screenshots') {
         setPendingScreenshots((prev) => prev.filter((p) => p.id !== id));
         setGalleryScreenshots((prev) => [approved as FanartItem, ...prev]);
@@ -1528,11 +1649,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   };
 
   // One removal path (reject from a pending queue, delete from the published
-  // gallery) across the four queues (#38): the queue vocabulary differs per
+  // gallery) across the queues (#38): the queue vocabulary differs per
   // type, the busy gate and the server call flow do not.
   const handleDeleteMedia = async (
     type: AdminMediaType,
-    item: FanartItem | VideoItem | KickClipItem,
+    item: FanartItem | CardItem | VideoItem | KickClipItem,
     scope: 'approved' | 'pending'
   ) => {
     setBusyId(item.id);
@@ -1543,6 +1664,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           setPendingClips((prev) => prev.filter((p) => p.id !== item.id));
         } else if (type === 'videos') {
           setPendingVideos((prev) => prev.filter((p) => p.id !== item.id));
+        } else if (type === 'cards') {
+          setPendingCards((prev) => prev.filter((p) => p.id !== item.id));
         } else if (type === 'screenshots') {
           setPendingScreenshots((prev) => prev.filter((p) => p.id !== item.id));
         } else {
@@ -1554,6 +1677,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           setGalleryClips((prev) => prev.filter((g) => g.id !== item.id));
         } else if (type === 'videos') {
           setGalleryVideos((prev) => prev.filter((g) => g.id !== item.id));
+        } else if (type === 'cards') {
+          setGalleryCards((prev) => prev.filter((g) => g.id !== item.id));
         } else if (type === 'screenshots') {
           setGalleryScreenshots((prev) => prev.filter((g) => g.id !== item.id));
         } else {
@@ -1574,14 +1699,26 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     const { type, item } = editingImage;
     setBusyId(item.id);
     try {
+      const cardItem = item as CardItem;
       const updated = await MEDYA_QUEUE_SERVICES[type].update(item.id, {
         title: item.title,
         artist: item.artist,
         village: item.village,
         description: item.description ?? '',
         creatorUrl: item.creatorUrl ?? '',
+        ...(type === 'cards'
+          ? {
+              cardCode: cardItem.cardCode ?? '',
+              cardLevel: cardItem.cardLevel ?? '',
+              cardSubtitle: cardItem.cardSubtitle ?? '',
+            }
+          : {}),
       });
-      if (type === 'screenshots') {
+      if (type === 'cards') {
+        setGalleryCards((prev) =>
+          prev.map((g) => (g.id === updated.id ? (updated as CardItem) : g))
+        );
+      } else if (type === 'screenshots') {
         setGalleryScreenshots((prev) =>
           prev.map((g) => (g.id === updated.id ? updated : g))
         );
@@ -1618,6 +1755,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         const deletedSet = new Set(res.deleted ?? ids);
         if (medyaType === 'clips') setPendingClips((prev) => prev.filter((p) => !deletedSet.has(p.id)));
         else if (medyaType === 'videos') setPendingVideos((prev) => prev.filter((p) => !deletedSet.has(p.id)));
+        else if (medyaType === 'cards') setPendingCards((prev) => prev.filter((p) => !deletedSet.has(p.id)));
         else if (medyaType === 'screenshots') setPendingScreenshots((prev) => prev.filter((p) => !deletedSet.has(p.id)));
         else setPendingFanart((prev) => prev.filter((p) => !deletedSet.has(p.id)));
         notify('info', `${deletedSet.size} bekleyen öğe reddedildi.`);
@@ -1630,6 +1768,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         } else if (medyaType === 'videos') {
           setPendingVideos((prev) => prev.filter((p) => !approvedIds.has(p.id)));
           setGalleryVideos((prev) => [...(approvedList as VideoItem[]), ...prev]);
+        } else if (medyaType === 'cards') {
+          setPendingCards((prev) => prev.filter((p) => !approvedIds.has(p.id)));
+          setGalleryCards((prev) => [...(approvedList as CardItem[]), ...prev]);
         } else if (medyaType === 'screenshots') {
           setPendingScreenshots((prev) => prev.filter((p) => !approvedIds.has(p.id)));
           setGalleryScreenshots((prev) => [...(approvedList as FanartItem[]), ...prev]);
@@ -1695,10 +1836,18 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const medyaMeta = MEDYA_ADMIN_TYPES[medyaType];
   const isVideoType = medyaType === 'videos';
   const isClipType = medyaType === 'clips';
+  const isCardType = medyaType === 'cards';
   const isImageType = !isVideoType && !isClipType;
-  const pendingImageItems = medyaType === 'screenshots' ? pendingScreenshots : pendingFanart;
-  const publishedImageItems =
-    medyaType === 'screenshots' ? galleryScreenshots : galleryFanart;
+  const pendingImageItems: (FanartItem | CardItem)[] = isCardType
+    ? pendingCards
+    : medyaType === 'screenshots'
+      ? pendingScreenshots
+      : pendingFanart;
+  const publishedImageItems: (FanartItem | CardItem)[] = isCardType
+    ? galleryCards
+    : medyaType === 'screenshots'
+      ? galleryScreenshots
+      : galleryFanart;
   const pendingVideoOrClipItems: (VideoItem | KickClipItem)[] = isClipType
     ? pendingClips
     : pendingVideos;
@@ -1842,7 +1991,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                 pendingFanart.length +
                 pendingScreenshots.length +
                 pendingVideos.length +
-                pendingClips.length
+                pendingClips.length +
+                pendingCards.length
               }
             />
 
@@ -1928,9 +2078,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                       ? pendingClips.length
                       : typeId === 'videos'
                         ? pendingVideos.length
-                        : typeId === 'screenshots'
-                          ? pendingScreenshots.length
-                          : pendingFanart.length;
+                        : typeId === 'cards'
+                          ? pendingCards.length
+                          : typeId === 'screenshots'
+                            ? pendingScreenshots.length
+                            : pendingFanart.length;
                   return (
                     <button
                       key={typeId}
@@ -2170,7 +2322,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                                 type="button"
                                 onClick={() =>
                                   setEditingImage({
-                                    type: medyaType === 'screenshots' ? 'screenshots' : 'fanart',
+                                    type: isCardType
+                                      ? 'cards'
+                                      : medyaType === 'screenshots'
+                                        ? 'screenshots'
+                                        : 'fanart',
                                     item: { ...item },
                                   })
                                 }
@@ -2238,11 +2394,18 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       </main>
 
       <FanartUploadModal
-        isOpen={isUploadOpen && isImageType}
+        isOpen={isUploadOpen && isImageType && !isCardType}
         isAdmin={true}
         source={medyaType === 'screenshots' ? 'screenshots' : 'fanart'}
         onClose={() => setIsUploadOpen(false)}
         onUploaded={medyaType === 'screenshots' ? handleUploadedScreenshot : handleUploadedFanart}
+      />
+
+      <CardUploadModal
+        isOpen={isUploadOpen && isCardType}
+        isAdmin={true}
+        onClose={() => setIsUploadOpen(false)}
+        onUploaded={handleUploadedCard}
       />
 
       <VideoUploadModal
@@ -2262,6 +2425,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       {editingImage && (
         <FanartEditModal
           item={editingImage.item}
+          isCard={editingImage.type === 'cards'}
           isBusy={busyId === editingImage.item.id}
           onClose={() => setEditingImage(null)}
           onSave={handleSaveImageEdit}

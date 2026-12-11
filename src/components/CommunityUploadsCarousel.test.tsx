@@ -9,6 +9,7 @@ import {
   buildMarqueeStrip,
 } from './CommunityUploadsCarousel';
 import { EmptyStateShowcase } from './EmptyStateShowcase';
+import type { CardItem } from '../types/card';
 import type { FanartItem } from '../types/fanart';
 import type { KickClipItem, VideoItem } from '../types/media';
 import type { StreamItem } from '../config/siteConfig';
@@ -44,6 +45,19 @@ function makeVideo(id: string): VideoItem {
   };
 }
 
+function makeCard(id: string): CardItem {
+  return {
+    id,
+    filename: `${id}.webp`,
+    url: `/cards-media/${id}.webp`,
+    thumbUrl: `/cards-media/thumbs/${id}.webp`,
+    title: `Kart ${id}`,
+    artist: `Çizer ${id}`,
+    village: 'konoha',
+    createdAt: '2026-12-01T10:00:00Z',
+    uploadedBy: 'visitor',
+  };
+}
 function makeClip(id: string): KickClipItem {
   return {
     id,
@@ -123,29 +137,31 @@ function renderShowcase(overrides: Partial<ShowcaseProps> = {}) {
 }
 
 describe('buildCommunityUploadPool', () => {
-  it('includes uploads across all 4 categories and shuffles them', () => {
+  it('includes uploads across all 5 categories and shuffles them', () => {
     const fanarts = [makeFanart('1'), makeFanart('2')];
     const screenshots = [makeFanart('3')];
     const videos = [makeVideo('4')];
     const clips = [makeClip('5')];
+    const cards = [makeCard('6')];
 
     // Deterministic RNG yields a shuffled order across all upload categories.
     let step = 0;
     const values = [0.2, 0.8, 0.1, 0.6];
     const rng = () => values[step++ % values.length];
 
-    const pool = buildCommunityUploadPool({ fanarts, screenshots, videos, clips }, rng);
+    const pool = buildCommunityUploadPool({ fanarts, screenshots, videos, clips, cards }, rng);
 
-    expect(pool).toHaveLength(5);
+    expect(pool).toHaveLength(6);
     expect(pool.map(i => `${i.route}:${i.id}`).sort()).toEqual([
       'ekran-goruntuleri:3',
       'eserler:1',
       'eserler:2',
+      'kartlar:6',
       'klipler:5',
       'videolar:4',
     ]);
     // Different seed produces a different random order.
-    const reversePool = buildCommunityUploadPool({ fanarts, screenshots, videos, clips }, () => 0);
+    const reversePool = buildCommunityUploadPool({ fanarts, screenshots, videos, clips, cards }, () => 0);
     expect(pool.map(i => i.id)).not.toEqual(reversePool.map(i => i.id));
   });
 

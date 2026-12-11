@@ -8,6 +8,7 @@ import { fetchGallery } from '../services/fanartService';
 import { fetchScreenshotGallery } from '../services/screenshotService';
 import { listVideos } from '../services/videoService';
 import { listClips } from '../services/clipService';
+import { fetchCardGallery } from '../services/cardService';
 import { sortStreamsLiveFirst } from '../utils/streamUtils';
 import { VILLAGE_META } from '../utils/villageMeta';
 import {
@@ -91,13 +92,15 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
       fetchScreenshotGallery('all'),
       listVideos('all'),
       listClips('all'),
-    ]).then(([fanartRes, ssRes, videosRes, clipsRes]) => {
+      fetchCardGallery('all'),
+    ]).then(([fanartRes, ssRes, videosRes, clipsRes, cardsRes]) => {
       if (!active) return;
       const sources: CommunityUploadSources = {
         fanarts: fanartRes.status === 'fulfilled' ? fanartRes.value : [],
         screenshots: ssRes.status === 'fulfilled' ? ssRes.value : [],
         videos: videosRes.status === 'fulfilled' ? videosRes.value : [],
         clips: clipsRes.status === 'fulfilled' ? clipsRes.value : [],
+        cards: cardsRes.status === 'fulfilled' ? cardsRes.value : [],
       };
       communityMediaCache = { sources, fetchedAt: Date.now() };
       setCommunityUploads(buildCommunityUploadPool(sources));

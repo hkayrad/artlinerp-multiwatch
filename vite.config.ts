@@ -50,6 +50,7 @@ export default defineConfig(({ mode }) => {
         '/api': phpTarget,
         '/fanart-media': phpTarget,
         '/screenshots-media': phpTarget,
+        '/cards-media': phpTarget,
       },
     },
   }

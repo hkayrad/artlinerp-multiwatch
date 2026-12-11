@@ -68,7 +68,7 @@ describe('NavRail', () => {
     expect(brand).toContain('flex-row md:flex-col');
   });
 
-  it('renders five top-level route buttons with instant tooltip labels', () => {
+  it('renders six top-level route buttons with instant tooltip labels', () => {
     const html = renderRail();
 
     // Friction pass C1 (finding #3): the default render is the multiwatch
@@ -79,6 +79,7 @@ describe('NavRail', () => {
     expect(html).toContain('aria-label="Ekran Görüntüleri"');
     expect(html).toContain('aria-label="Videolar"');
     expect(html).toContain('aria-label="Kick Klipleri"');
+    expect(html).toContain('aria-label="Kartlar"');
     expect(html).not.toContain('aria-label="Medya"');
     expect(html).not.toContain('aria-label="Fanart"');
     // Off-route the label stays plain — the dual-role phrasing is
@@ -88,16 +89,17 @@ describe('NavRail', () => {
     // 36×36 hit area, icon buttons.
     const yayinlar = buttonTag(html, 'aria-label="Yayınlar — Kadro');
     expect(yayinlar).toContain('h-9 w-9');
-    // Instant ui/Tooltip on the brand, all 5 page links, plus the overflow
+    // Instant ui/Tooltip on the brand, all 6 page links, plus the overflow
     // trigger (RailOverflowMenu renders its own wrapper)
-    // — seven wrappers total — and no native title left on the routes
+    // — eight wrappers total — and no native title left on the routes
     // (2026-12-08) or the brand (C3).
-    expect(html.split('<span class="relative inline-flex group">').length - 1).toBe(7);
+    expect(html.split('<span class="relative inline-flex group">').length - 1).toBe(8);
     expect(html).not.toContain('title="Yayınlar"');
     expect(html).not.toContain('title="Eserler"');
     expect(html).not.toContain('title="Ekran Görüntüleri"');
     expect(html).not.toContain('title="Videolar"');
     expect(html).not.toContain('title="Kick Klipleri"');
+    expect(html).not.toContain('title="Kartlar"');
     expect(html).not.toContain(`title="${siteConfig.serverName}`);
   });
 
@@ -117,6 +119,10 @@ describe('NavRail', () => {
     const klipler = renderRail({ activeRoute: 'klipler' });
     expect(buttonTag(klipler, 'aria-label="Kick Klipleri"')).toContain('bg-orange-500/15 text-orange-400');
     expect(buttonTag(klipler, 'aria-label="Videolar"')).not.toContain('bg-orange-500/15');
+
+    const kartlar = renderRail({ activeRoute: 'kartlar' });
+    expect(buttonTag(kartlar, 'aria-label="Kartlar"')).toContain('bg-orange-500/15 text-orange-400');
+    expect(buttonTag(kartlar, 'aria-label="Kick Klipleri"')).not.toContain('bg-orange-500/15');
   });
 
   it('mounts the overflow trigger on every route — including admin, where no route button is active', () => {
@@ -126,6 +132,7 @@ describe('NavRail', () => {
       'ekran-goruntuleri',
       'videolar',
       'klipler',
+      'kartlar',
       'admin',
     ] as const) {
       const html = renderRail({ activeRoute: route });
@@ -141,6 +148,7 @@ describe('NavRail', () => {
     expect(buttonTag(admin, 'aria-label="Ekran Görüntüleri"')).not.toContain('bg-orange-500/15');
     expect(buttonTag(admin, 'aria-label="Videolar"')).not.toContain('bg-orange-500/15');
     expect(buttonTag(admin, 'aria-label="Kick Klipleri"')).not.toContain('bg-orange-500/15');
+    expect(buttonTag(admin, 'aria-label="Kartlar"')).not.toContain('bg-orange-500/15');
   });
 
   it('keeps the mobile top-bar adaptation: a wrapping 48px-min row that becomes a 56px column at md+', () => {

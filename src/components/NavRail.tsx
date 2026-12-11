@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Tv, Palette, Camera, Video, Clapperboard } from 'lucide-react';
+import { Tv, Palette, Camera, Video, Clapperboard, IdCard } from 'lucide-react';
 import { siteConfig } from '../config/siteConfig';
 import { AppRoute } from '../hooks/useAppRoute';
 import { RailOverflowMenu } from './RailOverflowMenu';
@@ -40,6 +40,7 @@ const ROUTES: { route: AppRoute; label: string; Icon: React.FC<{ className?: str
   { route: 'ekran-goruntuleri', label: 'Ekran Görüntüleri', Icon: Camera },
   { route: 'videolar', label: 'Videolar', Icon: Video },
   { route: 'klipler', label: 'Kick Klipleri', Icon: Clapperboard },
+  { route: 'kartlar', label: 'Kartlar', Icon: IdCard },
 ];
 
 /**

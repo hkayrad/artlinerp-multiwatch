@@ -6,6 +6,7 @@ export type AppRoute =
   | 'ekran-goruntuleri'
   | 'videolar'
   | 'klipler'
+  | 'kartlar'
   | 'admin';
 
 const LEGACY_MEDYA_TABS: Record<string, AppRoute> = {
@@ -17,6 +18,8 @@ const LEGACY_MEDYA_TABS: Record<string, AppRoute> = {
   videos: 'videolar',
   klipler: 'klipler',
   clips: 'klipler',
+  kartlar: 'kartlar',
+  cards: 'kartlar',
 };
 
 export function parseAppRoute(pathname: string, search = ''): AppRoute {
@@ -25,6 +28,7 @@ export function parseAppRoute(pathname: string, search = ''): AppRoute {
   if (normalized === '/ekran-goruntuleri') return 'ekran-goruntuleri';
   if (normalized === '/videolar') return 'videolar';
   if (normalized === '/klipler') return 'klipler';
+  if (normalized === '/kartlar' || normalized === '/cards') return 'kartlar';
   if (normalized === '/medya') {
     const tab = new URLSearchParams(search).get('tab') ?? '';
     return LEGACY_MEDYA_TABS[tab] ?? 'eserler';
@@ -43,6 +47,8 @@ export function routeToPath(route: AppRoute): string {
       return '/videolar';
     case 'klipler':
       return '/klipler';
+    case 'kartlar':
+      return '/kartlar';
     case 'admin':
       return '/admin';
     default:
