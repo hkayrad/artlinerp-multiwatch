@@ -34,6 +34,43 @@ const RouteFallback: React.FC = () => (
   </div>
 );
 
+class RouteErrorBoundary extends React.Component<
+  { routeKey: string; children: React.ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError(): { hasError: boolean } {
+    return { hasError: true };
+  }
+
+  componentDidUpdate(prevProps: { routeKey: string }) {
+    if (prevProps.routeKey !== this.props.routeKey && this.state.hasError) {
+      this.setState({ hasError: false });
+    }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="flex-1 flex flex-col items-center justify-center gap-3 p-6 text-center">
+          <p className="text-sm font-semibold text-rose-300">
+            Sayfa yüklenirken bir hata oluştu.
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="h-9 px-4 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold transition-colors"
+          >
+            Sayfayı Yenile
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 /** Rail-control fly-out window (2026-12-09): the stagger choreography runs
  *  240ms of steps + a 50ms duration = 290ms; the 10ms buffer keeps the
  *  unmount from clipping the last unit — the whole window totals the
@@ -307,50 +344,60 @@ export const App: React.FC = () => {
 
         {route === 'eserler' && (
           <div className="flex-1 min-h-0 min-w-0 flex flex-col animate-page-in">
-            <Suspense fallback={<RouteFallback />}>
-              <StandaloneImagePage source="fanart" onNotify={setToast} onNavigateRoute={navigate} />
-            </Suspense>
+            <RouteErrorBoundary routeKey={route}>
+              <Suspense fallback={<RouteFallback />}>
+                <StandaloneImagePage source="fanart" onNotify={setToast} onNavigateRoute={navigate} />
+              </Suspense>
+            </RouteErrorBoundary>
           </div>
         )}
 
         {route === 'ekran-goruntuleri' && (
           <div className="flex-1 min-h-0 min-w-0 flex flex-col animate-page-in">
-            <Suspense fallback={<RouteFallback />}>
-              <StandaloneImagePage
-                source="screenshots"
-                onNotify={setToast}
-                onNavigateRoute={navigate}
-              />
-            </Suspense>
+            <RouteErrorBoundary routeKey={route}>
+              <Suspense fallback={<RouteFallback />}>
+                <StandaloneImagePage
+                  source="screenshots"
+                  onNotify={setToast}
+                  onNavigateRoute={navigate}
+                />
+              </Suspense>
+            </RouteErrorBoundary>
           </div>
         )}
 
         {route === 'videolar' && (
           <div className="flex-1 min-h-0 min-w-0 flex flex-col animate-page-in">
-            <Suspense fallback={<RouteFallback />}>
-              <StandaloneVideoPage onNotify={setToast} onNavigateRoute={navigate} />
-            </Suspense>
+            <RouteErrorBoundary routeKey={route}>
+              <Suspense fallback={<RouteFallback />}>
+                <StandaloneVideoPage onNotify={setToast} onNavigateRoute={navigate} />
+              </Suspense>
+            </RouteErrorBoundary>
           </div>
         )}
 
         {route === 'klipler' && (
           <div className="flex-1 min-h-0 min-w-0 flex flex-col animate-page-in">
-            <Suspense fallback={<RouteFallback />}>
-              <StandaloneClipPage onNotify={setToast} onNavigateRoute={navigate} />
-            </Suspense>
+            <RouteErrorBoundary routeKey={route}>
+              <Suspense fallback={<RouteFallback />}>
+                <StandaloneClipPage onNotify={setToast} onNavigateRoute={navigate} />
+              </Suspense>
+            </RouteErrorBoundary>
           </div>
         )}
 
         {route === 'admin' && (
           <div className="flex-1 min-h-0 min-w-0 flex flex-col animate-page-in">
-            <Suspense fallback={<RouteFallback />}>
-              <AdminPage
-                rosterStreams={rosterStreams}
-                onStreamersChange={setRosterStreams}
-                onNavigate={navigate}
-                onNotify={setToast}
-              />
-            </Suspense>
+            <RouteErrorBoundary routeKey={route}>
+              <Suspense fallback={<RouteFallback />}>
+                <AdminPage
+                  rosterStreams={rosterStreams}
+                  onStreamersChange={setRosterStreams}
+                  onNavigate={navigate}
+                  onNotify={setToast}
+                />
+              </Suspense>
+            </RouteErrorBoundary>
           </div>
         )}
 

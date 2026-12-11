@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ComponentProps } from 'react';
+import adminPageSource from './AdminPage.tsx?raw';
 import {
   AdminPage,
   AdminTabBar,
@@ -496,5 +497,15 @@ describe('PublishedVideoCard mirror badges & retry gating', () => {
     for (const id of forMatches) {
       expect(html).toContain(`id="${id}"`);
     }
+  });
+
+  it('calls all AdminPage hooks unconditionally before any early return', () => {
+    const bodyStart = adminPageSource.indexOf('export const AdminPage');
+    expect(bodyStart).toBeGreaterThan(-1);
+    const adminBody = adminPageSource.slice(bodyStart);
+    const firstEarlyReturn = adminBody.indexOf('if (isLoading)');
+    expect(firstEarlyReturn).toBeGreaterThan(-1);
+    const afterEarlyReturn = adminBody.slice(firstEarlyReturn);
+    expect(afterEarlyReturn).not.toMatch(/\buse(State|Effect|Memo|Callback|Ref|Id)\s*\(/);
   });
 });
