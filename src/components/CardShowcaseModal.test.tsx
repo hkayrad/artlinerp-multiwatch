@@ -38,10 +38,13 @@ describe('CardShowcaseModal', () => {
     ).toBe('');
   });
 
-  it('renders the interactive 3D card with auto-generated back face when no backUrl is uploaded', () => {
+  it('renders progressive thumb placeholder and auto-generated back face when no backUrl is uploaded', () => {
     const html = renderToStaticMarkup(
       <CardShowcaseModal
-        item={baseCard}
+        item={{
+          ...baseCard,
+          thumbUrl: '/cards-media/thumbs/akane.webp',
+        }}
         hasPrev={false}
         hasNext={true}
         currentIndex={0}
@@ -56,6 +59,7 @@ describe('CardShowcaseModal', () => {
 
     expect(html).toContain('role="dialog"');
     expect(html).toContain('aria-modal="true"');
+    expect(html).toContain('src="/cards-media/thumbs/akane.webp"');
     expect(html).toContain('src="/cards-media/akane.webp"');
     expect(html).toContain('Etkileşimli Arka Yüz');
     expect(html).toContain('GENIN #01');
@@ -70,13 +74,30 @@ describe('CardShowcaseModal', () => {
     expect(html).not.toContain('>Sil<');
   });
 
-  it('renders the uploaded custom back image when backUrl is present and exposes admin delete', () => {
+  it('renders the Yapay Zeka badge when isAi is true', () => {
+    const html = renderToStaticMarkup(
+      <CardShowcaseModal
+        item={{ ...baseCard, isAi: true, aiSource: 'Stable Diffusion' }}
+        hasPrev={false}
+        hasNext={false}
+        isAdmin={false}
+        onClose={noop}
+        onPrev={noop}
+        onNext={noop}
+      />
+    );
+    expect(html).toContain('Yapay Zeka');
+    expect(html).toContain('Stable Diffusion');
+  });
+
+  it('uses custom back preview and defers full back image load until interaction while exposing admin delete', () => {
     const html = renderToStaticMarkup(
       <CardShowcaseModal
         item={{
           ...baseCard,
           backFilename: 'akane-arka.webp',
           backUrl: '/cards-media/akane-arka.webp',
+          backThumbUrl: '/cards-media/thumbs/akane-arka.webp',
         }}
         hasPrev={true}
         hasNext={false}
@@ -90,7 +111,8 @@ describe('CardShowcaseModal', () => {
       />
     );
 
-    expect(html).toContain('src="/cards-media/akane-arka.webp"');
+    expect(html).toContain('src="/cards-media/thumbs/akane-arka.webp"');
+    expect(html).not.toContain('src="/cards-media/akane-arka.webp"');
     expect(html).toContain('Özel Arka Yüz');
     expect(html).not.toContain('Artline Koleksiyon Mührü');
     expect(html).toContain('>Sil<');

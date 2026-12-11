@@ -7,6 +7,9 @@ const FANART_COOKIE_NAME = 'artline_admin_session';
 const FANART_ALLOWED_VILLAGES = ['konoha', 'suna', 'genel'];
 const FANART_THUMB_MAX_EDGE = 600;
 const FANART_THUMB_BACKFILL_LIMIT = 4;
+const CARDS_DISPLAY_MAX_EDGE = 1200;
+const CARDS_DISPLAY_QUALITY = 85;
+const CARDS_OPTIMIZE_BACKFILL_LIMIT = 4;
 const FANART_ALLOWED_MIMES = [
     'image/jpeg' => 'jpg',
     'image/png' => 'png',
@@ -1465,8 +1468,12 @@ function compute_thumb_dimensions(int $width, int $height, int $maxEdge): array
     return [max(1, (int)round(($width / $height) * $maxEdge)), $maxEdge];
 }
 
-function create_thumbnail_imagick(string $srcPath, string $destBasePath, int $maxEdge): ?string
-{
+function create_thumbnail_imagick(
+    string $srcPath,
+    string $destBasePath,
+    int $maxEdge,
+    int $quality = 82
+): ?string {
     if (!class_exists('Imagick')) {
         return null;
     }
@@ -1487,7 +1494,7 @@ function create_thumbnail_imagick(string $srcPath, string $destBasePath, int $ma
         $webpPath = $destBasePath . '.webp';
         try {
             $img->setImageFormat('webp');
-            $img->setImageCompressionQuality(82);
+            $img->setImageCompressionQuality($quality);
             if ($img->writeImage($webpPath)) {
                 $img->clear();
                 $img->destroy();
@@ -1501,7 +1508,7 @@ function create_thumbnail_imagick(string $srcPath, string $destBasePath, int $ma
         $img->setImageBackgroundColor('black');
         $img->setImageAlphaChannel(Imagick::ALPHACHANNEL_REMOVE);
         $img->setImageFormat('jpeg');
-        $img->setImageCompressionQuality(82);
+        $img->setImageCompressionQuality($quality);
         if ($img->writeImage($jpgPath)) {
             $img->clear();
             $img->destroy();
@@ -1547,7 +1554,8 @@ function create_thumbnail_gd(
     int $width,
     int $height,
     string $destBasePath,
-    int $maxEdge
+    int $maxEdge,
+    int $quality = 82
 ): ?string {
     if (!function_exists('imagecreatetruecolor')) {
         return null;
@@ -1602,7 +1610,7 @@ function create_thumbnail_gd(
             @imagepalettetotruecolor($dst);
         }
         $webpPath = $destBasePath . '.webp';
-        if (@imagewebp($dst, $webpPath, 82)) {
+        if (@imagewebp($dst, $webpPath, $quality)) {
             imagedestroy($dst);
             return basename($webpPath);
         }
@@ -1610,7 +1618,7 @@ function create_thumbnail_gd(
 
     if (function_exists('imagejpeg')) {
         $jpgPath = $destBasePath . '.jpg';
-        if (@imagejpeg($dst, $jpgPath, 82)) {
+        if (@imagejpeg($dst, $jpgPath, $quality)) {
             imagedestroy($dst);
             return basename($jpgPath);
         }
@@ -1624,7 +1632,8 @@ function generate_fanart_thumbnail(
     string $srcPath,
     string $thumbDir,
     string $sourceFilename,
-    int $maxEdge = FANART_THUMB_MAX_EDGE
+    int $maxEdge = FANART_THUMB_MAX_EDGE,
+    int $quality = 82
 ): ?string {
     if (!is_file($srcPath) || !can_generate_thumbnails()) {
         return null;
@@ -1653,12 +1662,114 @@ function generate_fanart_thumbnail(
     }
     $destBasePath = $thumbDir . '/' . $stem;
 
-    $thumb = create_thumbnail_imagick($srcPath, $destBasePath, $maxEdge);
+    $thumb = create_thumbnail_imagick($srcPath, $destBasePath, $maxEdge, $quality);
     if ($thumb !== null) {
         return $thumb;
     }
 
-    return create_thumbnail_gd($srcPath, $mime, (int)$dims[0], (int)$dims[1], $destBasePath, $maxEdge);
+    return create_thumbnail_gd($srcPath, $mime, (int)$dims[0], (int)$dims[1], $destBasePath, $maxEdge, $quality);
+}
+
+/**
+ * Optimizes a stored collector card image in-place (resize to maxEdge + WebP
+ * re-encode with EXIF strip, keeping animated GIFs and already-compact WebPs
+ * untouched). Returns null when image processing is unavailable, ['skipped' => true]
+ * for animated GIFs, or metadata for the resulting file on disk.
+ */
+function optimize_card_image_in_place(
+    string $dir,
+    string $filename,
+    int $maxEdge = CARDS_DISPLAY_MAX_EDGE,
+    int $quality = CARDS_DISPLAY_QUALITY
+): ?array {
+    $safeName = basename($filename);
+    if ($safeName === '') {
+        return null;
+    }
+    $fullPath = $dir . '/' . $safeName;
+    if (!is_file($fullPath) || !can_generate_thumbnails()) {
+        return null;
+    }
+
+    $finfo = new finfo(FILEINFO_MIME_TYPE);
+    $mime = (string)$finfo->file($fullPath);
+    if (!isset(FANART_ALLOWED_MIMES[$mime])) {
+        return null;
+    }
+    if ($mime === 'image/gif' && is_animated_gif($fullPath)) {
+        return ['skipped' => true];
+    }
+
+    $dims = @getimagesize($fullPath);
+    if (!is_array($dims) || $dims[0] < 1 || $dims[1] < 1) {
+        return null;
+    }
+    $origW = (int)$dims[0];
+    $origH = (int)$dims[1];
+    $origSize = (int)(@filesize($fullPath) ?: 0);
+
+    // Already a compact WebP within the showcase dimension cap — avoid re-encoding loss.
+    if ($mime === 'image/webp' && $origW <= $maxEdge && $origH <= $maxEdge && $origSize > 0 && $origSize <= 450 * 1024) {
+        return [
+            'filename' => $safeName,
+            'width' => $origW,
+            'height' => $origH,
+            'changed' => false,
+        ];
+    }
+
+    $stem = pathinfo($safeName, PATHINFO_FILENAME);
+    if ($stem === '') {
+        return null;
+    }
+
+    $tmpPrefix = '.opt-' . $stem . '-' . bin2hex(random_bytes(3));
+    $tmpBasePath = $dir . '/' . $tmpPrefix;
+    $optGenerated = create_thumbnail_imagick($fullPath, $tmpBasePath, $maxEdge, $quality);
+    if ($optGenerated === null) {
+        $optGenerated = create_thumbnail_gd($fullPath, $mime, $origW, $origH, $tmpBasePath, $maxEdge, $quality);
+    }
+    if ($optGenerated === null) {
+        return null;
+    }
+
+    $optPath = $dir . '/' . $optGenerated;
+    if (!is_file($optPath)) {
+        return null;
+    }
+    $optSize = (int)(@filesize($optPath) ?: 0);
+    $needsResize = $origW > $maxEdge || $origH > $maxEdge;
+
+    // Never replace a small original with a larger re-encode unless we downscaled oversized dimensions.
+    if (!$needsResize && $origSize > 0 && $optSize >= $origSize) {
+        @unlink($optPath);
+        return [
+            'filename' => $safeName,
+            'width' => $origW,
+            'height' => $origH,
+            'changed' => false,
+        ];
+    }
+
+    $optExt = strtolower((string)pathinfo($optGenerated, PATHINFO_EXTENSION));
+    $targetFilename = $stem . '.' . $optExt;
+    $targetPath = $dir . '/' . $targetFilename;
+
+    if (!@rename($optPath, $targetPath)) {
+        @unlink($optPath);
+        return null;
+    }
+    if ($targetFilename !== $safeName && is_file($fullPath)) {
+        @unlink($fullPath);
+    }
+
+    $newDims = @getimagesize($targetPath);
+    return [
+        'filename' => $targetFilename,
+        'width' => is_array($newDims) ? (int)$newDims[0] : $origW,
+        'height' => is_array($newDims) ? (int)$newDims[1] : $origH,
+        'changed' => true,
+    ];
 }
 
 function validate_image_upload_candidate(array $file, int $maxBytes): array
@@ -1929,6 +2040,7 @@ function sync_cards_gallery(): array
     $seenFilenames = [];
     $changed = false;
     $backfilled = 0;
+    $optimizedCount = 0;
 
     foreach ($items as $item) {
         if (!is_array($item) || empty($item['filename'])) {
@@ -1941,6 +2053,41 @@ function sync_cards_gallery(): array
             $changed = true;
             continue;
         }
+
+        if (empty($item['fileHash'])) {
+            $computedHash = resolve_item_file_hash($item, $dir);
+            if ($computedHash !== '') {
+                $item['fileHash'] = $computedHash;
+                $changed = true;
+            }
+        }
+
+        if (empty($item['optimizedAt']) && empty($item['optimizeSkipped']) && $optimizedCount < CARDS_OPTIMIZE_BACKFILL_LIMIT && can_generate_thumbnails()) {
+            $opt = optimize_card_image_in_place($dir, $safeName);
+            if (is_array($opt)) {
+                if (!empty($opt['skipped'])) {
+                    $item['optimizeSkipped'] = true;
+                    $changed = true;
+                } else {
+                    $optimizedCount++;
+                    $item['optimizedAt'] = gmdate('c');
+                    $item['width'] = $opt['width'];
+                    $item['height'] = $opt['height'];
+                    if (!empty($opt['changed'])) {
+                        $safeName = $opt['filename'];
+                        $fullPath = $dir . '/' . $safeName;
+                        $item['filename'] = $safeName;
+                        $oldThumb = basename((string)($item['thumbFilename'] ?? ''));
+                        if ($oldThumb !== '' && is_file($thumbsDir . '/' . $oldThumb)) {
+                            @unlink($thumbsDir . '/' . $oldThumb);
+                        }
+                        unset($item['thumbFilename'], $item['thumbUrl']);
+                    }
+                    $changed = true;
+                }
+            }
+        }
+
         $item['filename'] = $safeName;
         $expectedUrl = cards_public_image_url($safeName);
         if (($item['url'] ?? '') !== $expectedUrl) {
@@ -1977,6 +2124,29 @@ function sync_cards_gallery(): array
 
         $backName = basename((string)($item['backFilename'] ?? ''));
         if ($backName !== '' && is_file($dir . '/' . $backName)) {
+            if (empty($item['backOptimizedAt']) && empty($item['backOptimizeSkipped']) && $optimizedCount < CARDS_OPTIMIZE_BACKFILL_LIMIT && can_generate_thumbnails()) {
+                $backOpt = optimize_card_image_in_place($dir, $backName);
+                if (is_array($backOpt)) {
+                    if (!empty($backOpt['skipped'])) {
+                        $item['backOptimizeSkipped'] = true;
+                        $changed = true;
+                    } else {
+                        $optimizedCount++;
+                        $item['backOptimizedAt'] = gmdate('c');
+                        if (!empty($backOpt['changed'])) {
+                            $backName = $backOpt['filename'];
+                            $item['backFilename'] = $backName;
+                            $oldBackThumb = basename((string)($item['backThumbFilename'] ?? ''));
+                            if ($oldBackThumb !== '' && is_file($thumbsDir . '/' . $oldBackThumb)) {
+                                @unlink($thumbsDir . '/' . $oldBackThumb);
+                            }
+                            unset($item['backThumbFilename'], $item['backThumbUrl']);
+                        }
+                        $changed = true;
+                    }
+                }
+            }
+
             $item['backFilename'] = $backName;
             $seenFilenames[$backName] = true;
             $expectedBackUrl = cards_public_image_url($backName);
@@ -2020,7 +2190,7 @@ function sync_cards_gallery(): array
     $entries = @scandir($dir);
     if (is_array($entries)) {
         foreach ($entries as $entry) {
-            if ($entry === '.' || $entry === '..' || $entry === '.htaccess' || $entry === 'pending' || $entry === 'thumbs') {
+            if ($entry === '.' || $entry === '..' || str_starts_with($entry, '.') || $entry === 'pending' || $entry === 'thumbs') {
                 continue;
             }
             $fullPath = $dir . '/' . $entry;
@@ -2031,17 +2201,35 @@ function sync_cards_gallery(): array
             if (!in_array($ext, $allowedExts, true)) {
                 continue;
             }
-            $dims = @getimagesize($fullPath);
+            $fileHash = @hash_file('sha256', $fullPath) ?: '';
             $mtime = @filemtime($fullPath) ?: time();
+            $adoptedName = $entry;
+            $adoptedPath = $fullPath;
+            $optimizedAt = null;
+            $optimizeSkipped = false;
+            if ($optimizedCount < CARDS_OPTIMIZE_BACKFILL_LIMIT && can_generate_thumbnails()) {
+                $opt = optimize_card_image_in_place($dir, $adoptedName);
+                if (is_array($opt)) {
+                    if (!empty($opt['skipped'])) {
+                        $optimizeSkipped = true;
+                    } else {
+                        $optimizedCount++;
+                        $optimizedAt = gmdate('c');
+                        $adoptedName = $opt['filename'];
+                        $adoptedPath = $dir . '/' . $adoptedName;
+                    }
+                }
+            }
+            $dims = @getimagesize($adoptedPath);
             $thumbName = null;
             if ($backfilled < FANART_THUMB_BACKFILL_LIMIT && can_generate_thumbnails()) {
                 $backfilled++;
-                $thumbName = generate_fanart_thumbnail($fullPath, $thumbsDir, $entry);
+                $thumbName = generate_fanart_thumbnail($adoptedPath, $thumbsDir, $adoptedName);
             }
             $newItem = [
                 'id' => 'dir-' . substr(hash('sha256', $entry), 0, 12),
-                'filename' => $entry,
-                'url' => cards_public_image_url($entry),
+                'filename' => $adoptedName,
+                'url' => cards_public_image_url($adoptedName),
                 'title' => title_from_filename($entry, 'Kart'),
                 'artist' => 'Topluluk',
                 'village' => 'genel',
@@ -2052,13 +2240,22 @@ function sync_cards_gallery(): array
                 'approvedAt' => gmdate('c', $mtime),
                 'uploadedBy' => 'admin',
             ];
+            if ($fileHash !== '') {
+                $newItem['fileHash'] = $fileHash;
+            }
+            if ($optimizedAt !== null) {
+                $newItem['optimizedAt'] = $optimizedAt;
+            } elseif ($optimizeSkipped) {
+                $newItem['optimizeSkipped'] = true;
+            }
             if ($thumbName !== null) {
                 $newItem['thumbFilename'] = $thumbName;
                 $newItem['thumbUrl'] = cards_public_thumb_url($thumbName);
-            } elseif (is_animated_gif($fullPath)) {
+            } elseif (is_animated_gif($adoptedPath)) {
                 $newItem['thumbSkipped'] = true;
             }
             $validItems[] = $newItem;
+            $seenFilenames[$adoptedName] = true;
             $changed = true;
         }
     }
@@ -2178,6 +2375,222 @@ function has_duplicate_clip_record(array $gallery, array $pending, string $clipI
     return false;
 }
 
+function detect_ai_text_markers(string $keyword, string $text): ?string
+{
+    $kw = strtolower(trim($keyword));
+    $lower = strtolower($text);
+
+    if (
+        str_contains($lower, 'trainedalgorithmicmedia') ||
+        str_contains($lower, 'compositewithtrainedalgorithmicmedia')
+    ) {
+        if (str_contains($lower, 'openai') || str_contains($lower, 'dall-e') || str_contains($lower, 'chatgpt')) {
+            return 'OpenAI / IPTC';
+        }
+        if (str_contains($lower, 'google') || str_contains($lower, 'imagen') || str_contains($lower, 'gemini')) {
+            return 'Google / IPTC';
+        }
+        if (str_contains($lower, 'firefly') || str_contains($lower, 'adobe')) {
+            return 'Adobe Firefly';
+        }
+        return 'IPTC / C2PA';
+    }
+
+    if ($kw === 'parameters' && str_contains($text, 'Steps:') && (str_contains($text, 'Sampler:') || str_contains($text, 'CFG scale:') || str_contains($text, 'Negative prompt:'))) {
+        return 'Stable Diffusion';
+    }
+
+    if (($kw === 'prompt' || $kw === 'workflow') && str_contains($text, '"class_type"') && str_contains($text, '"inputs"')) {
+        return 'ComfyUI';
+    }
+
+    if (str_contains($lower, 'novelai') && ($kw === 'software' || $kw === 'source' || str_contains($lower, '"sampler"') || str_contains($lower, '"steps"'))) {
+        return 'NovelAI';
+    }
+
+    if (str_contains($lower, 'midjourney') || (str_contains($text, 'Job ID:') && (str_contains($text, '--v ') || str_contains($text, '--ar ')))) {
+        return 'Midjourney';
+    }
+
+    foreach ([
+        'automatic1111' => 'Automatic1111',
+        'comfyui' => 'ComfyUI',
+        'invokeai' => 'InvokeAI',
+        'fooocus' => 'Fooocus',
+        'swarmui' => 'SwarmUI',
+        'adobe firefly' => 'Adobe Firefly',
+    ] as $needle => $label) {
+        if (str_contains($lower, $needle)) {
+            return $label;
+        }
+    }
+
+    if (str_contains($lower, 'c2pa') && (str_contains($lower, 'c2pa.created') || str_contains($lower, 'openai') || str_contains($lower, 'dall-e') || str_contains($lower, 'imagen') || str_contains($lower, 'firefly'))) {
+        return 'C2PA';
+    }
+
+    return null;
+}
+
+function detect_ai_png_chunks(string $path): ?string
+{
+    $fp = @fopen($path, 'rb');
+    if ($fp === false) {
+        return null;
+    }
+
+    try {
+        $sig = fread($fp, 8);
+        if ($sig !== "\x89PNG\r\n\x1a\n") {
+            return null;
+        }
+
+        $chunksSeen = 0;
+        while (!feof($fp) && $chunksSeen < 256) {
+            $header = fread($fp, 8);
+            if ($header === false || strlen($header) < 8) {
+                break;
+            }
+            $chunksSeen++;
+            $unpacked = unpack('Nlen', substr($header, 0, 4));
+            $length = is_array($unpacked) ? (int)$unpacked['len'] : 0;
+            $type = substr($header, 4, 4);
+
+            if ($type === 'IEND') {
+                break;
+            }
+
+            if ($type === 'tEXt' || $type === 'zTXt' || $type === 'iTXt') {
+                $readLen = min($length, 512 * 1024);
+                $data = $readLen > 0 ? fread($fp, $readLen) : '';
+                if ($length > $readLen) {
+                    fseek($fp, $length - $readLen, SEEK_CUR);
+                }
+                fseek($fp, 4, SEEK_CUR); // skip CRC
+
+                if (is_string($data) && $data !== '') {
+                    $nullPos = strpos($data, "\0");
+                    if ($nullPos !== false) {
+                        $keyword = substr($data, 0, $nullPos);
+                        $rest = substr($data, $nullPos + 1);
+                        $text = '';
+                        if ($type === 'tEXt') {
+                            $text = $rest;
+                        } elseif ($type === 'zTXt' && strlen($rest) > 2) {
+                            $inflated = @zlib_decode(substr($rest, 1));
+                            $text = is_string($inflated) ? $inflated : '';
+                        } elseif ($type === 'iTXt' && strlen($rest) >= 2) {
+                            $compFlag = ord($rest[0]);
+                            $afterFlags = substr($rest, 2);
+                            $langEnd = strpos($afterFlags, "\0");
+                            if ($langEnd !== false) {
+                                $afterLang = substr($afterFlags, $langEnd + 1);
+                                $transEnd = strpos($afterLang, "\0");
+                                if ($transEnd !== false) {
+                                    $payload = substr($afterLang, $transEnd + 1);
+                                    if ($compFlag === 1) {
+                                        $inflated = @zlib_decode($payload);
+                                        $text = is_string($inflated) ? $inflated : '';
+                                    } else {
+                                        $text = $payload;
+                                    }
+                                }
+                            }
+                        }
+                        if ($text !== '') {
+                            $detected = detect_ai_text_markers($keyword, $text);
+                            if ($detected !== null) {
+                                return $detected;
+                            }
+                        }
+                    }
+                }
+                continue;
+            }
+
+            if ($length > 0) {
+                fseek($fp, $length + 4, SEEK_CUR);
+            } else {
+                fseek($fp, 4, SEEK_CUR);
+            }
+        }
+    } finally {
+        fclose($fp);
+    }
+
+    return null;
+}
+
+/**
+ * Inspects raw uploaded image metadata (PNG tEXt/iTXt/zTXt chunks, JPEG EXIF,
+ * XMP/IPTC DigitalSourceType, and C2PA markers) BEFORE resizing/re-encoding.
+ */
+function detect_ai_image_metadata(string $path): ?array
+{
+    if (!is_file($path)) {
+        return null;
+    }
+
+    $pngHit = detect_ai_png_chunks($path);
+    if ($pngHit !== null) {
+        return ['source' => $pngHit];
+    }
+
+    if (function_exists('exif_read_data')) {
+        $exif = @exif_read_data($path, 'IFD0,EXIF,COMMENT', true);
+        if (is_array($exif)) {
+            $candidates = [
+                'Software' => (string)($exif['IFD0']['Software'] ?? $exif['Software'] ?? ''),
+                'Description' => (string)($exif['IFD0']['ImageDescription'] ?? $exif['ImageDescription'] ?? ''),
+                'Artist' => (string)($exif['IFD0']['Artist'] ?? ''),
+                'UserComment' => (string)($exif['EXIF']['UserComment'] ?? $exif['COMPUTED']['UserComment'] ?? ''),
+            ];
+            foreach ($candidates as $kw => $val) {
+                if ($val !== '') {
+                    $hit = detect_ai_text_markers($kw, $val);
+                    if ($hit !== null) {
+                        return ['source' => $hit];
+                    }
+                }
+            }
+        }
+    }
+
+    $fp = @fopen($path, 'rb');
+    if ($fp !== false) {
+        $head = fread($fp, 512 * 1024);
+        $size = (int)(@filesize($path) ?: 0);
+        $tail = '';
+        if ($size > 512 * 1024) {
+            $tailOffset = max(512 * 1024, $size - 256 * 1024);
+            fseek($fp, $tailOffset, SEEK_SET);
+            $tail = (string)fread($fp, 256 * 1024);
+        }
+        fclose($fp);
+
+        $chunk = (is_string($head) ? $head : '') . $tail;
+        if ($chunk !== '') {
+            $hit = detect_ai_text_markers('xmp', $chunk);
+            if ($hit !== null) {
+                return ['source' => $hit];
+            }
+        }
+    }
+
+    return null;
+}
+
+function parse_ai_flag(mixed $value): bool
+{
+    if (is_bool($value)) {
+        return $value;
+    }
+    if (is_int($value)) {
+        return $value === 1;
+    }
+    return in_array(strtolower(trim((string)$value)), ['1', 'true', 'yes', 'on'], true);
+}
+
 function apply_image_metadata_updates(array &$item, array $body): void
 {
     if (isset($body['title'])) {
@@ -2207,6 +2620,13 @@ function apply_image_metadata_updates(array &$item, array $body): void
             $item['creatorUrl'] = $url;
         } else {
             unset($item['creatorUrl']);
+        }
+    }
+    if (array_key_exists('isAi', $body)) {
+        if (parse_ai_flag($body['isAi'])) {
+            $item['isAi'] = true;
+        } else {
+            unset($item['isAi']);
         }
     }
 }

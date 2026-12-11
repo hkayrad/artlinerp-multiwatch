@@ -240,8 +240,10 @@ if ($method === 'PATCH') {
                     $beforeVillage !== (string)($item['village'] ?? '') ||
                     $beforeDescription !== (string)($item['description'] ?? '');
 
+                $syncFailed = ($item['youtubeSyncStatus'] ?? '') === 'failed';
+
                 if (
-                    $youtubeFieldsChanged &&
+                    ($youtubeFieldsChanged || $syncFailed) &&
                     ($item['mirrorStatus'] ?? '') === 'completed' &&
                     !empty($item['youtubeVideoId'])
                 ) {

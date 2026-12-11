@@ -62,7 +62,7 @@ describe('/kartlar route & StandaloneCardPage', () => {
         isLoading={false}
         loadError={null}
         items={[sampleCard]}
-        filteredItems={[sampleCard]}
+        filteredItems={[{ ...sampleCard, isAi: true }]}
         onOpenItem={noop}
       />
     );
@@ -70,10 +70,11 @@ describe('/kartlar route & StandaloneCardPage', () => {
     expect(gridHtml).toContain('Akane Usui');
     expect(gridHtml).toContain('GENIN #01');
     expect(gridHtml).toContain('2 Yüz');
+    expect(gridHtml).toContain('>AI<');
     expect(gridHtml).toContain('3D Vitrinde Aç');
   });
 
-  it('renders front & optional back upload slots and card metadata fields in CardUploadModal', () => {
+  it('renders front & optional back upload slots, card fields, and AI disclosure checkbox in CardUploadModal', () => {
     const html = renderToStaticMarkup(
       <CardUploadModal isOpen={true} isAdmin={false} onClose={noop} onUploaded={noop} />
     );
@@ -85,5 +86,6 @@ describe('/kartlar route & StandaloneCardPage', () => {
     expect(html).toContain('Seviye / Etiket');
     expect(html).toContain('Klan / Alt Başlık');
     expect(html).toContain('Söz / Hikaye');
+    expect(html).toContain('Yapay Zeka (AI) ile üretildi');
   });
 });

@@ -248,6 +248,13 @@ describe('FanartGallery states & badges (§6.4 + §4.3)', () => {
     // Perf contracts kept: content-visibility cards + eager first images.
     expect(html).toContain('fanart-card-cv');
     expect(html).toContain('loading="eager"');
+
+    const aiHtml = renderGallery({
+      items: [konoha],
+      filteredItems: [{ ...konoha, isAi: true, aiSource: 'NovelAI' }],
+    });
+    expect(aiHtml).toContain('>AI<');
+    expect(aiHtml).toContain('Yapay Zeka (NovelAI)');
   });
 
   it('renders the move control on cards only when the admin control is passed', () => {

@@ -431,13 +431,16 @@ def build_youtube_client(config: WorkerConfig) -> Any:
     from google.oauth2.credentials import Credentials
     from googleapiclient.discovery import build
 
+    # Omit `scopes` on refresh-token credentials so Google grants the scopes
+    # already bound to the refresh token instead of failing with `invalid_scope`
+    # when an older `youtube.upload` token is refreshed in an environment that
+    # also supports `youtube.force-ssl`.
     creds = Credentials(
         token=None,
         refresh_token=config.youtube_refresh_token,
         token_uri=TOKEN_URI,
         client_id=config.google_client_id,
         client_secret=config.google_client_secret,
-        scopes=[YOUTUBE_UPLOAD_SCOPE],
     )
     return build("youtube", "v3", credentials=creds, cache_discovery=False)
 

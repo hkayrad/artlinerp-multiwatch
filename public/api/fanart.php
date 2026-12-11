@@ -131,6 +131,8 @@ if ($method === 'POST') {
     }
     $destDir = $isAdmin ? fanart_public_dir() : fanart_pending_dir();
     $thumbDir = $isAdmin ? fanart_thumbs_dir() : fanart_pending_thumbs_dir();
+    $userMarkedAi = parse_ai_flag($_POST['is_ai'] ?? false);
+    $aiDetected = !empty($file['tmp_name']) ? detect_ai_image_metadata((string)$file['tmp_name']) : null;
     $stored = validate_and_store_image($file, $destDir, $title, $maxBytes, $thumbDir);
 
     $nowIso = gmdate('c');
@@ -151,6 +153,13 @@ if ($method === 'POST') {
         'createdAt' => $nowIso,
         'uploadedBy' => $isAdmin ? 'admin' : 'visitor',
     ];
+    if ($userMarkedAi || $aiDetected !== null) {
+        $record['isAi'] = true;
+    }
+    if ($aiDetected !== null) {
+        $record['aiDetected'] = true;
+        $record['aiSource'] = $aiDetected['source'];
+    }
     if ($fileHash !== '') {
         $record['fileHash'] = $fileHash;
     }

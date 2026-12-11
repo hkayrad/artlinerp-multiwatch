@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { IdCard, Layers, Sparkles, Upload } from 'lucide-react';
+import { Bot, IdCard, Layers, Sparkles, Upload } from 'lucide-react';
 import { AppRoute } from '../hooks/useAppRoute';
 import { CardItem, CardUploadResult } from '../types/card';
 import { FanartVillage } from '../types/fanart';
+import type { AiFilterMode } from '../utils/aiMetadataDetector';
 import { deleteCard, fetchCardGallery, filterCardItems } from '../services/cardService';
 import { formatFanartDate } from '../utils/fanartMeta';
 import { MediaSortMode, sortMediaItems } from '../utils/mediaGalleryUtils';
@@ -170,6 +171,16 @@ export const CardGallery: React.FC<CardGalleryProps> = ({
                   <span>2 Yüz</span>
                 </span>
               )}
+
+              {item.isAi && (
+                <span
+                  title={item.aiSource ? `Yapay Zeka (${item.aiSource})` : 'Yapay Zeka (AI) ile üretildi'}
+                  className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-page/85 border border-white/20 text-[10px] font-bold text-slate-200 inline-flex items-center gap-1 backdrop-blur-sm pointer-events-none"
+                >
+                  <Bot className="w-3 h-3 text-orange-400" aria-hidden="true" />
+                  <span>AI</span>
+                </span>
+              )}
             </div>
 
             <div className="pt-3 px-0.5 space-y-1 flex-1 flex flex-col">
@@ -227,6 +238,7 @@ export const CardSection: React.FC<{
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedVillage, setSelectedVillage] = useState<FanartVillage | 'all'>('all');
+  const [aiFilter, setAiFilter] = useState<AiFilterMode>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortMode, setSortMode] = useState<MediaSortMode>('newest');
   const [randomSeed, setRandomSeed] = useState(1);
@@ -272,11 +284,11 @@ export const CardSection: React.FC<{
   }, [refreshGallery]);
 
   const filteredItems = useMemo(() => {
-    const base = filterCardItems(items, selectedVillage, searchQuery).filter((item) =>
+    const base = filterCardItems(items, selectedVillage, searchQuery, aiFilter).filter((item) =>
       creatorFilter ? item.artist.toLowerCase() === creatorFilter.toLowerCase() : true
     );
     return sortMediaItems(base, sortMode, randomSeed);
-  }, [items, selectedVillage, searchQuery, creatorFilter, sortMode, randomSeed]);
+  }, [items, selectedVillage, searchQuery, aiFilter, creatorFilter, sortMode, randomSeed]);
 
   const villageCounts = useMemo(() => {
     const counts: Record<FanartVillage | 'all', number> = {
@@ -296,6 +308,13 @@ export const CardSection: React.FC<{
     [filteredItems, showcaseId]
   );
   const showcaseItem = showcaseIndex >= 0 ? filteredItems[showcaseIndex] : null;
+  const showcasePreloadUrls = useMemo(() => {
+    if (showcaseIndex < 0) return [];
+    const urls: string[] = [];
+    if (showcaseIndex > 0) urls.push(filteredItems[showcaseIndex - 1].url);
+    if (showcaseIndex < filteredItems.length - 1) urls.push(filteredItems[showcaseIndex + 1].url);
+    return urls;
+  }, [filteredItems, showcaseIndex]);
 
   const handleUploaded = (result: CardUploadResult) => {
     setIsUploadOpen(false);
@@ -324,6 +343,7 @@ export const CardSection: React.FC<{
 
   const resetFilters = () => {
     setSelectedVillage('all');
+    setAiFilter('all');
     setSearchQuery('');
     setCreatorFilter(null);
   };
@@ -349,6 +369,8 @@ export const CardSection: React.FC<{
         searchPlaceholder={CARD_SECTION_COPY.searchPlaceholder}
         sortMode={sortMode}
         onSortChange={handleSortChange}
+        aiFilter={aiFilter}
+        onAiFilterChange={setAiFilter}
         creatorFilter={creatorFilter}
         onClearCreatorFilter={() => setCreatorFilter(null)}
       />
@@ -375,6 +397,7 @@ export const CardSection: React.FC<{
         item={showcaseItem}
         hasPrev={showcaseIndex > 0}
         hasNext={showcaseIndex >= 0 && showcaseIndex < filteredItems.length - 1}
+        preloadUrls={showcasePreloadUrls}
         currentIndex={showcaseIndex}
         totalCount={filteredItems.length}
         isAdmin={isAdmin}

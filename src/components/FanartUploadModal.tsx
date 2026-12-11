@@ -5,6 +5,8 @@ import { validateFanartFile } from '../services/fanartService';
 import { MEDYA_SOURCES, MedyaImageSource } from '../utils/medyaSourceMeta';
 import { FANART_VILLAGES } from '../utils/fanartMeta';
 import { VILLAGE_META } from '../utils/villageMeta';
+import { detectAiMetadataInFile } from '../utils/aiMetadataDetector';
+import { AiDisclosureCheckbox } from './AiDisclosureCheckbox';
 import { VillageEmblem } from './VillageEmblems';
 import { Button } from './ui/Button';
 import { Modal } from './ui/Modal';
@@ -33,6 +35,8 @@ export const FanartUploadModal: React.FC<FanartUploadModalProps> = ({
   const [creatorUrl, setCreatorUrl] = useState('');
   const [village, setVillage] = useState<FanartVillage>('konoha');
   const [description, setDescription] = useState('');
+  const [isAi, setIsAi] = useState(false);
+  const [aiDetectedSource, setAiDetectedSource] = useState<string | null>(null);
   const [website, setWebsite] = useState(''); // honeypot
   const [isDragging, setIsDragging] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -57,6 +61,8 @@ export const FanartUploadModal: React.FC<FanartUploadModalProps> = ({
     setCreatorUrl('');
     setVillage('konoha');
     setDescription('');
+    setIsAi(false);
+    setAiDetectedSource(null);
     setWebsite('');
     setError(null);
   };
@@ -70,10 +76,17 @@ export const FanartUploadModal: React.FC<FanartUploadModalProps> = ({
     }
     setError(null);
     setFile(selected);
+    setAiDetectedSource(null);
     if (!title.trim()) {
       const stem = selected.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim();
       if (stem) setTitle(stem.slice(0, 80));
     }
+    detectAiMetadataInFile(selected).then((hit) => {
+      if (hit) {
+        setIsAi(true);
+        setAiDetectedSource(hit.source);
+      }
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -101,6 +114,7 @@ export const FanartUploadModal: React.FC<FanartUploadModalProps> = ({
         village,
         description,
         creatorUrl,
+        isAi,
         website,
       });
       resetForm();
@@ -281,6 +295,12 @@ export const FanartUploadModal: React.FC<FanartUploadModalProps> = ({
             className="w-full p-2.5 rounded-lg bg-page border border-line text-xs text-slate-100 placeholder:text-slate-500 resize-none"
           />
         </div>
+
+        <AiDisclosureCheckbox
+          checked={isAi}
+          onChange={setIsAi}
+          detectedSource={aiDetectedSource}
+        />
 
         {/* Anti-spam honeypot field */}
         <div className="hidden" aria-hidden="true">

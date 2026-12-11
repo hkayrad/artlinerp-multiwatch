@@ -50,6 +50,7 @@ describe('uploadCard — API contract & optional back face', () => {
       cardLevel: ' LV 55 ',
       cardSubtitle: ' Klansız, Konohagakure ',
       creatorUrl: ' https://example.com/corvilen ',
+      isAi: true,
       website: '',
     });
 
@@ -70,6 +71,7 @@ describe('uploadCard — API contract & optional back face', () => {
     expect(form.get('card_level')).toBe('LV 55');
     expect(form.get('card_subtitle')).toBe('Klansız, Konohagakure');
     expect(form.get('creator_url')).toBe('https://example.com/corvilen');
+    expect(form.get('is_ai')).toBe('1');
     expect(form.get('website')).toBe('');
   });
 
@@ -93,6 +95,7 @@ describe('uploadCard — API contract & optional back face', () => {
     expect(form.has('back_image')).toBe(false);
     expect(form.has('description')).toBe(false);
     expect(form.has('card_code')).toBe(false);
+    expect(form.has('is_ai')).toBe(false);
     expect(form.get('website')).toBe('');
   });
 
@@ -128,9 +131,16 @@ describe('filterCardItems', () => {
     },
   ];
 
-  it('filters by village and searches across title, artist, code, and subtitle', () => {
+  it('filters by village, AI mode, and searches across title, artist, code, and subtitle', () => {
+    const aiCard: CardItem = { ...pendingCard, id: 'cd-3', isAi: true };
+    const mixed = [
+      ...items,
+      aiCard,
+    ];
     expect(filterCardItems(items, 'suna', '')).toHaveLength(1);
     expect(filterCardItems(items, 'all', 'GENIN #01')).toEqual([pendingCard]);
     expect(filterCardItems(items, 'all', 'Sunagakure').map((i) => i.id)).toEqual(['cd-2']);
+    expect(filterCardItems(mixed, 'all', '', 'ai').map((i) => i.id)).toEqual(['cd-3']);
+    expect(filterCardItems(mixed, 'all', '', 'human').map((i) => i.id)).toEqual(['cd-1', 'cd-2']);
   });
 });

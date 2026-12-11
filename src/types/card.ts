@@ -21,6 +21,9 @@ export interface CardItem {
   approvedAt?: string;
   uploadedBy: 'admin' | 'visitor';
   creatorUrl?: string;
+  isAi?: boolean;
+  aiDetected?: boolean;
+  aiSource?: string;
 }
 
 export interface CardUploadPayload {
@@ -34,6 +37,7 @@ export interface CardUploadPayload {
   cardLevel?: string;
   cardSubtitle?: string;
   creatorUrl?: string;
+  isAi?: boolean;
   website?: string; // honeypot
 }
 
@@ -51,4 +55,5 @@ export interface CardMetadataUpdate {
   cardLevel?: string;
   cardSubtitle?: string;
   creatorUrl?: string;
+  isAi?: boolean;
 }

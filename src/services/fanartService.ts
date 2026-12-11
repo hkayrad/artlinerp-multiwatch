@@ -6,6 +6,7 @@ import {
   FanartUploadResult,
   FanartVillage,
 } from '../types/fanart';
+import type { AiFilterMode } from '../utils/aiMetadataDetector';
 import { bulkMediaModeration, parseApiResponse } from './apiResponse';
 
 export const FANART_MAX_BYTES = 8 * 1024 * 1024;
@@ -32,11 +33,18 @@ export function validateFanartFile(file: Pick<File, 'type' | 'size'>): string | 
 export function filterFanartItems(
   items: FanartItem[],
   village: FanartVillage | 'all',
-  query: string
+  query: string,
+  aiFilter: AiFilterMode = 'all'
 ): FanartItem[] {
   const q = query.trim().toLowerCase();
   return items.filter(item => {
     if (village !== 'all' && item.village !== village) {
+      return false;
+    }
+    if (aiFilter === 'ai' && !item.isAi) {
+      return false;
+    }
+    if (aiFilter === 'human' && item.isAi) {
       return false;
     }
     if (!q) return true;
@@ -116,6 +124,9 @@ export async function uploadFanart(payload: FanartUploadPayload): Promise<Fanart
   }
   if (payload.creatorUrl?.trim()) {
     formData.append('creator_url', payload.creatorUrl.trim());
+  }
+  if (payload.isAi) {
+    formData.append('is_ai', '1');
   }
   if (payload.website !== undefined) {
     formData.append('website', payload.website);

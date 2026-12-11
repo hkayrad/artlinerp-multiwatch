@@ -18,7 +18,7 @@ const PRESERVED_TOP_ENTRIES = new Set([
   "streamers.json",
 ]);
 const PRESERVED_WELL_KNOWN = new Set(["acme-challenge", "pki-validation"]);
-const PRESERVED_API_FILES = new Set(["config.php"]);
+const PRESERVED_API_FILES = new Set(["config.php", "error_log"]);
 const EXCLUDED_DIST_FILES = new Set(["./api/config.php", "./streamers.json"]);
 
 function loadDotEnv() {
@@ -205,7 +205,13 @@ async function planSubdirCleanup(client, parentPath, preserveNames, deletePaths,
   }
 }
 
-async function planCleanup(client, remoteDir, skipNames = new Set()) {
+async function planStaleCleanup(
+  client,
+  remoteDir,
+  localRelFiles,
+  localRelDirs,
+  skipNames = new Set(),
+) {
   const topEntries = await client.listFiles(remoteDir);
   const resolvedInitial = remoteDir.startsWith("/") ? remoteDir : null;
   if (!topEntries) {
@@ -216,33 +222,50 @@ async function planCleanup(client, remoteDir, skipNames = new Set()) {
   const deletePaths = [];
   const preservedPaths = [];
 
-  for (const entry of topEntries) {
-    const name = entry.file;
-    if (!name || name === "." || name === "..") continue;
-    if (!resolvedDir && entry.path?.startsWith("/")) {
-      resolvedDir = entry.path.replace(/\/+$/, "");
-    }
-    if (skipNames.has(name)) continue;
-    const entryPath = entry.fullpath || joinRemote(remoteDir, name);
+  async function scanDir(currentPath, relPrefix, entries) {
+    for (const entry of entries) {
+      const name = entry.file;
+      if (!name || name === "." || name === "..") continue;
+      if (!relPrefix && !resolvedDir && entry.path?.startsWith("/")) {
+        resolvedDir = entry.path.replace(/\/+$/, "");
+      }
+      if (!relPrefix && skipNames.has(name)) continue;
 
-    if (PRESERVED_TOP_ENTRIES.has(name)) {
-      preservedPaths.push(entryPath);
-      continue;
-    }
+      const entryPath = entry.fullpath || joinRemote(currentPath, name);
+      const relPath = relPrefix ? `${relPrefix}/${name}` : name;
 
-    if (name === ".well-known" && entry.type === "dir") {
-      await planSubdirCleanup(client, entryPath, PRESERVED_WELL_KNOWN, deletePaths, preservedPaths);
-      continue;
-    }
+      if (!relPrefix && PRESERVED_TOP_ENTRIES.has(name)) {
+        preservedPaths.push(entryPath);
+        continue;
+      }
 
-    if (name === "api" && entry.type === "dir") {
-      await planSubdirCleanup(client, entryPath, PRESERVED_API_FILES, deletePaths, preservedPaths);
-      continue;
-    }
+      if (!relPrefix && name === ".well-known" && entry.type === "dir") {
+        await planSubdirCleanup(client, entryPath, PRESERVED_WELL_KNOWN, deletePaths, preservedPaths);
+        continue;
+      }
 
-    deletePaths.push(entryPath);
+      if (relPrefix === "api" && PRESERVED_API_FILES.has(name)) {
+        preservedPaths.push(entryPath);
+        continue;
+      }
+
+      if (entry.type === "dir") {
+        if (localRelDirs.has(relPath)) {
+          const childEntries = (await client.listFiles(entryPath)) ?? [];
+          await scanDir(entryPath, relPath, childEntries);
+        } else {
+          deletePaths.push(entryPath);
+        }
+        continue;
+      }
+
+      if (!localRelFiles.has(relPath)) {
+        deletePaths.push(entryPath);
+      }
+    }
   }
 
+  await scanDir(remoteDir, "", topEntries);
   return { exists: true, resolvedDir, deletePaths, preservedPaths };
 }
 
@@ -314,10 +337,12 @@ Optional:
   // so every endpoint the site needs must be checked here — a missing one
   // fails the deploy instead of 404ing in production (#39).
   const requiredApiFiles = [
+    "bootstrap.php",
     "fanart.php",
     "screenshots.php",
     "videos.php",
     "clips.php",
+    "cards.php",
     "video-mirror.php",
     "media-move.php",
     "twitch.php",
@@ -338,15 +363,24 @@ Optional:
   const baseUrl = baseUrlOverride || `https://${host}:${port}`;
   const client = createCpanelClient({ baseUrl, user, token });
   const localFiles = listLocalFiles(distDir);
+  const localRelFiles = new Set(localFiles.map((f) => f.replace(/^\.\//, "")));
+  const localRelDirs = new Set();
+  for (const rel of localRelFiles) {
+    let dir = path.posix.dirname(rel);
+    while (dir && dir !== ".") {
+      localRelDirs.add(dir);
+      dir = path.posix.dirname(dir);
+    }
+  }
 
   if (dryRun) {
     console.log(`[DRY RUN] Inspecting ${baseUrl} (${remoteDir}/)...`);
-    const plan = await planCleanup(client, remoteDir);
+    const plan = await planStaleCleanup(client, remoteDir, localRelFiles, localRelDirs);
     console.log(`Files to pack & upload (${localFiles.length}):`);
     for (const file of localFiles) console.log(`  + ${file}`);
     console.log(
       plan.exists
-        ? `Remote entries to delete before extract (${plan.deletePaths.length}):`
+        ? `Stale remote entries to delete after extract (${plan.deletePaths.length}):`
         : `Remote directory "${remoteDir}" does not exist yet (nothing to delete).`,
     );
     for (const p of plan.deletePaths) console.log(`  - ${p}`);
@@ -403,12 +437,22 @@ Optional:
         : joinRemote(firstUpload.path, archiveName)
       : joinRemote(remoteDir, archiveName));
 
-  const plan = await planCleanup(client, remoteDir, new Set([archiveName]));
-  const extractDestDir = remoteDir.startsWith("/")
+  let extractDestDir = remoteDir.startsWith("/")
     ? remoteDir
     : uploadedPath.startsWith("/") && uploadedPath.endsWith(`/${archiveName}`)
       ? path.posix.dirname(uploadedPath)
-      : plan.resolvedDir;
+      : null;
+
+  if (!extractDestDir) {
+    const prePlan = await planStaleCleanup(
+      client,
+      remoteDir,
+      localRelFiles,
+      localRelDirs,
+      new Set([archiveName]),
+    );
+    extractDestDir = prePlan.resolvedDir;
+  }
 
   if (!extractDestDir || !extractDestDir.startsWith("/")) {
     throw new Error(
@@ -416,16 +460,25 @@ Optional:
     );
   }
 
-  console.log(`Removing ${plan.deletePaths.length} stale remote item(s)...`);
-  for (const targetPath of plan.deletePaths) {
-    await client.deletePath(targetPath);
-  }
-
+  // Extract first so live PHP files (like api/bootstrap.php) and index.html are
+  // overwritten in place instead of disappearing during sequential API deletes.
   console.log(`Extracting ${archiveName} into ${extractDestDir}/...`);
   await client.extractArchive(uploadedPath, extractDestDir);
 
   console.log(`Cleaning up ${archiveName}...`);
   await client.deletePath(uploadedPath);
+
+  const postPlan = await planStaleCleanup(
+    client,
+    remoteDir,
+    localRelFiles,
+    localRelDirs,
+    new Set([archiveName]),
+  );
+  console.log(`Removing ${postPlan.deletePaths.length} stale remote item(s)...`);
+  for (const targetPath of postPlan.deletePaths) {
+    await client.deletePath(targetPath);
+  }
 
   console.log(`Deployed ${localFiles.length} files to ${baseUrl} (${remoteDir}/).`);
 }

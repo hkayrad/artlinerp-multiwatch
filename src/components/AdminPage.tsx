@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  Bot,
   Check,
   Clock,
   ExternalLink,
@@ -110,6 +111,12 @@ interface AdminPageProps {
   onStreamersChange: (streams: StreamItem[]) => void;
   onNavigate: (route: AppRoute) => void;
   onNotify: (toast: ToastMessage) => void;
+  /** Reports session changes (login, logout, initial check) to the app shell. */
+  onSessionChange?: (session: AdminSession) => void;
+  /** Bumped by the app when a pending upload was moderated elsewhere (notification card). */
+  externalRefreshKey?: number;
+  /** Fired when the pending-queue total changes here, so the upload bell stays in sync. */
+  onPendingMutated?: () => void;
 }
 
 type AdminTab = 'streamers' | 'suggestions' | 'medya';
@@ -339,7 +346,10 @@ interface PendingFanartCardProps {
   busyId: string | null;
   isSelected?: boolean;
   onToggleSelect?: (id: string) => void;
-  onApprove: (id: string, edits: { title: string; artist: string; village: FanartVillage }) => void;
+  onApprove: (
+    id: string,
+    edits: { title: string; artist: string; village: FanartVillage; isAi: boolean }
+  ) => void;
   onReject: (item: FanartItem | CardItem) => void;
 }
 
@@ -354,6 +364,7 @@ const PendingFanartCard: React.FC<PendingFanartCardProps> = ({
   const [title, setTitle] = useState(item.title);
   const [artist, setArtist] = useState(item.artist);
   const [village, setVillage] = useState<FanartVillage>(item.village);
+  const [isAi, setIsAi] = useState(Boolean(item.isAi));
   const [isConfirmingReject, setIsConfirmingReject] = useState(false);
   const isBusy = busyId === item.id;
 
@@ -449,6 +460,20 @@ const PendingFanartCard: React.FC<PendingFanartCardProps> = ({
           <p className="text-xs text-slate-400 line-clamp-2">{item.description}</p>
         )}
 
+        <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={isAi}
+            onChange={(e) => setIsAi(e.target.checked)}
+            className="h-3.5 w-3.5 rounded border-line-soft bg-surface accent-orange-500 cursor-pointer"
+          />
+          <Bot className="w-3.5 h-3.5 text-orange-400 shrink-0" aria-hidden="true" />
+          <span>Yapay Zeka (AI)</span>
+          {item.aiDetected && item.aiSource && (
+            <span className="text-[10px] text-orange-300 font-mono">({item.aiSource})</span>
+          )}
+        </label>
+
         <div className="text-[10px] text-slate-400 font-mono tabular-nums">
           {formatFanartDate(item.createdAt)}
         </div>
@@ -480,7 +505,7 @@ const PendingFanartCard: React.FC<PendingFanartCardProps> = ({
               <button
                 type="button"
                 disabled={isBusy || !title.trim() || !artist.trim()}
-                onClick={() => onApprove(item.id, { title: title.trim(), artist: artist.trim(), village })}
+                onClick={() => onApprove(item.id, { title: title.trim(), artist: artist.trim(), village, isAi })}
                 className="h-8 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold inline-flex items-center justify-center gap-1 transition-colors disabled:opacity-40"
               >
                 <Check className="w-3.5 h-3.5" />
@@ -710,6 +735,7 @@ export const FanartEditModal: React.FC<FanartEditModalProps> = ({
   const codeId = `${baseId}-code`;
   const levelId = `${baseId}-level`;
   const subtitleId = `${baseId}-subtitle`;
+  const aiId = `${baseId}-ai`;
 
   return (
   <Modal
@@ -839,6 +865,20 @@ export const FanartEditModal: React.FC<FanartEditModalProps> = ({
           className="w-full h-9 px-3 rounded-lg bg-page border border-line text-xs text-slate-100"
         />
       </div>
+      <label
+        htmlFor={aiId}
+        className="flex items-center gap-2 rounded-lg border border-line bg-page/70 px-3 py-2 text-xs text-slate-200 cursor-pointer select-none"
+      >
+        <input
+          id={aiId}
+          type="checkbox"
+          checked={Boolean(item.isAi)}
+          onChange={(e) => onItemChange({ ...item, isAi: e.target.checked })}
+          className="h-4 w-4 rounded border-line bg-surface accent-orange-500 cursor-pointer"
+        />
+        <Bot className="w-3.5 h-3.5 text-orange-400 shrink-0" aria-hidden="true" />
+        <span>Yapay Zeka (AI) ile üretildi</span>
+      </label>
       <div className="flex justify-end gap-2 pt-1">
         <Button variant="secondary" className="h-9" onClick={onClose}>
           İptal
@@ -1391,7 +1431,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   onStreamersChange,
   onNavigate,
   onNotify,
+  onSessionChange,
+  externalRefreshKey = 0,
+  onPendingMutated,
 }) => {
+  const onSessionChangeRef = useRef(onSessionChange);
+  onSessionChangeRef.current = onSessionChange;
+  const onPendingMutatedRef = useRef(onPendingMutated);
+  onPendingMutatedRef.current = onPendingMutated;
   const [session, setSession] = useState<AdminSession>({
     authenticated: false,
     configured: true,
@@ -1486,6 +1533,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     try {
       const auth = await getAdminSession();
       setSession(auth);
+      onSessionChangeRef.current?.(auth);
       if (auth.authenticated) {
         await loadAdminData();
       } else {
@@ -1512,8 +1560,32 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     refreshAll();
   }, [refreshAll]);
 
+  // Re-sync lists when a pending upload was moderated from a notification card.
+  const handledRefreshKeyRef = useRef(externalRefreshKey);
+  useEffect(() => {
+    if (handledRefreshKeyRef.current === externalRefreshKey) return;
+    handledRefreshKeyRef.current = externalRefreshKey;
+    loadAdminData().catch(() => {
+      // background resync; the next manual refresh surfaces errors
+    });
+  }, [externalRefreshKey, loadAdminData]);
+
+  const pendingTotal =
+    pendingFanart.length +
+    pendingScreenshots.length +
+    pendingVideos.length +
+    pendingClips.length +
+    pendingCards.length;
+  const previousPendingTotalRef = useRef(pendingTotal);
+  useEffect(() => {
+    if (previousPendingTotalRef.current === pendingTotal) return;
+    previousPendingTotalRef.current = pendingTotal;
+    onPendingMutatedRef.current?.();
+  }, [pendingTotal]);
+
   const handleAuthSuccess = async (nextSession: AdminSession) => {
     setSession(nextSession);
+    onSessionChangeRef.current?.(nextSession);
     notify('success', `Yönetici girişi başarılı (${nextSession.username || 'admin'}).`);
     try {
       await loadAdminData();
@@ -1526,6 +1598,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     try {
       const next = await logoutAdmin();
       setSession(next);
+      onSessionChangeRef.current?.(next);
       setSuggestions([]);
       setPendingFanart([]);
       setGalleryFanart([]);
@@ -1706,6 +1779,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         village: item.village,
         description: item.description ?? '',
         creatorUrl: item.creatorUrl ?? '',
+        isAi: Boolean(item.isAi),
         ...(type === 'cards'
           ? {
               cardCode: cardItem.cardCode ?? '',
@@ -2317,6 +2391,15 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                               />
                               {villageMeta.label}
                             </Badge>
+                            {item.isAi && (
+                              <span
+                                title={item.aiSource ? `Yapay Zeka (${item.aiSource})` : 'Yapay Zeka (AI)'}
+                                className="absolute bottom-2 left-2 px-1.5 py-0.5 rounded-md bg-page/85 border border-white/20 text-[10px] font-bold text-slate-200 inline-flex items-center gap-1 backdrop-blur-sm"
+                              >
+                                <Bot className="w-3 h-3 text-orange-400" aria-hidden="true" />
+                                <span>AI</span>
+                              </span>
+                            )}
                             <div className="absolute top-2 right-2 flex items-center gap-1">
                               <button
                                 type="button"

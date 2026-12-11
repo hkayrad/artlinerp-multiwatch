@@ -158,10 +158,36 @@ if ($method === 'POST') {
 
     $destDir = $isAdmin ? cards_public_dir() : cards_pending_dir();
     $thumbDir = $isAdmin ? cards_thumbs_dir() : cards_pending_thumbs_dir();
-    $stored = validate_and_store_image($file, $destDir, $title, $maxBytes, $thumbDir);
+    $userMarkedAi = parse_ai_flag($_POST['is_ai'] ?? false);
+    $aiDetected = !empty($file['tmp_name']) ? detect_ai_image_metadata((string)$file['tmp_name']) : null;
+    if ($aiDetected === null && $hasBackFile && !empty($backFile['tmp_name'])) {
+        $aiDetected = detect_ai_image_metadata((string)$backFile['tmp_name']);
+    }
+    $stored = validate_and_store_image($file, $destDir, $title, $maxBytes, null);
+    $frontOpt = optimize_card_image_in_place($destDir, $stored['filename']);
+    if (is_array($frontOpt) && empty($frontOpt['skipped'])) {
+        $stored['filename'] = $frontOpt['filename'];
+        $stored['width'] = $frontOpt['width'];
+        $stored['height'] = $frontOpt['height'];
+        $stored['optimizedAt'] = gmdate('c');
+    } elseif (is_array($frontOpt) && !empty($frontOpt['skipped'])) {
+        $stored['optimizeSkipped'] = true;
+    }
+    $stored['thumbFilename'] = generate_fanart_thumbnail($destDir . '/' . $stored['filename'], $thumbDir, $stored['filename']);
+
     $storedBack = $hasBackFile
-        ? validate_and_store_image($backFile, $destDir, $title . '-arka', $maxBytes, $thumbDir)
+        ? validate_and_store_image($backFile, $destDir, $title . '-arka', $maxBytes, null)
         : null;
+    if ($storedBack !== null) {
+        $backOpt = optimize_card_image_in_place($destDir, $storedBack['filename']);
+        if (is_array($backOpt) && empty($backOpt['skipped'])) {
+            $storedBack['filename'] = $backOpt['filename'];
+            $storedBack['optimizedAt'] = gmdate('c');
+        } elseif (is_array($backOpt) && !empty($backOpt['skipped'])) {
+            $storedBack['optimizeSkipped'] = true;
+        }
+        $storedBack['thumbFilename'] = generate_fanart_thumbnail($destDir . '/' . $storedBack['filename'], $thumbDir, $storedBack['filename']);
+    }
 
     $nowIso = gmdate('c');
     $id = 'cd-' . bin2hex(random_bytes(6));
@@ -181,6 +207,18 @@ if ($method === 'POST') {
         'createdAt' => $nowIso,
         'uploadedBy' => $isAdmin ? 'admin' : 'visitor',
     ];
+    if (!empty($stored['optimizedAt'])) {
+        $record['optimizedAt'] = $stored['optimizedAt'];
+    } elseif (!empty($stored['optimizeSkipped'])) {
+        $record['optimizeSkipped'] = true;
+    }
+    if ($userMarkedAi || $aiDetected !== null) {
+        $record['isAi'] = true;
+    }
+    if ($aiDetected !== null) {
+        $record['aiDetected'] = true;
+        $record['aiSource'] = $aiDetected['source'];
+    }
     if ($fileHash !== '') {
         $record['fileHash'] = $fileHash;
     }
@@ -207,6 +245,11 @@ if ($method === 'POST') {
         $record['backUrl'] = $isAdmin
             ? cards_public_image_url($storedBack['filename'])
             : cards_pending_image_url($id, false, 'back');
+        if (!empty($storedBack['optimizedAt'])) {
+            $record['backOptimizedAt'] = $storedBack['optimizedAt'];
+        } elseif (!empty($storedBack['optimizeSkipped'])) {
+            $record['backOptimizeSkipped'] = true;
+        }
         if (!empty($storedBack['thumbFilename'])) {
             $record['backThumbFilename'] = $storedBack['thumbFilename'];
             $record['backThumbUrl'] = $isAdmin
@@ -290,6 +333,33 @@ if ($method === 'PATCH') {
             json_response(['error' => 'Görsel onay klasörüne taşınamadı.'], 500);
         }
 
+        if (empty($item['fileHash'])) {
+            $computedHash = @hash_file('sha256', $destPath);
+            if (is_string($computedHash) && $computedHash !== '') {
+                $item['fileHash'] = $computedHash;
+            }
+        }
+
+        $frontChangedOnOptimize = false;
+        if (empty($item['optimizedAt']) && empty($item['optimizeSkipped'])) {
+            $frontOpt = optimize_card_image_in_place(cards_public_dir(), $safeName);
+            if (is_array($frontOpt)) {
+                if (!empty($frontOpt['skipped'])) {
+                    $item['optimizeSkipped'] = true;
+                } else {
+                    $item['optimizedAt'] = gmdate('c');
+                    $item['width'] = $frontOpt['width'];
+                    $item['height'] = $frontOpt['height'];
+                    if (!empty($frontOpt['changed'])) {
+                        $safeName = $frontOpt['filename'];
+                        $destPath = cards_public_dir() . '/' . $safeName;
+                        $item['filename'] = $safeName;
+                        $frontChangedOnOptimize = true;
+                    }
+                }
+            }
+        }
+
         apply_card_metadata_updates($item, $body);
 
         $item['url'] = cards_public_image_url($safeName);
@@ -298,10 +368,13 @@ if ($method === 'PATCH') {
         $thumbName = basename((string)($item['thumbFilename'] ?? ''));
         $pendingThumbPath = $thumbName !== '' ? cards_pending_thumbs_dir() . '/' . $thumbName : '';
         $publicThumbPath = $thumbName !== '' ? cards_thumbs_dir() . '/' . $thumbName : '';
-        if ($thumbName !== '' && is_file($pendingThumbPath) && @rename($pendingThumbPath, $publicThumbPath)) {
+        if (!$frontChangedOnOptimize && $thumbName !== '' && is_file($pendingThumbPath) && @rename($pendingThumbPath, $publicThumbPath)) {
             $item['thumbFilename'] = $thumbName;
             $item['thumbUrl'] = cards_public_thumb_url($thumbName);
         } else {
+            if ($pendingThumbPath !== '' && is_file($pendingThumbPath)) {
+                @unlink($pendingThumbPath);
+            }
             $generatedThumb = generate_fanart_thumbnail($destPath, cards_thumbs_dir(), $safeName);
             if ($generatedThumb !== null) {
                 $item['thumbFilename'] = $generatedThumb;
@@ -313,14 +386,33 @@ if ($method === 'PATCH') {
 
         $backName = basename((string)($item['backFilename'] ?? ''));
         if ($backName !== '' && is_file(cards_pending_dir() . '/' . $backName) && @rename(cards_pending_dir() . '/' . $backName, cards_public_dir() . '/' . $backName)) {
+            $backChangedOnOptimize = false;
+            if (empty($item['backOptimizedAt']) && empty($item['backOptimizeSkipped'])) {
+                $backOpt = optimize_card_image_in_place(cards_public_dir(), $backName);
+                if (is_array($backOpt)) {
+                    if (!empty($backOpt['skipped'])) {
+                        $item['backOptimizeSkipped'] = true;
+                    } else {
+                        $item['backOptimizedAt'] = gmdate('c');
+                        if (!empty($backOpt['changed'])) {
+                            $backName = $backOpt['filename'];
+                            $item['backFilename'] = $backName;
+                            $backChangedOnOptimize = true;
+                        }
+                    }
+                }
+            }
             $item['backUrl'] = cards_public_image_url($backName);
             $backThumbName = basename((string)($item['backThumbFilename'] ?? ''));
             $pendingBackThumb = $backThumbName !== '' ? cards_pending_thumbs_dir() . '/' . $backThumbName : '';
             $publicBackThumb = $backThumbName !== '' ? cards_thumbs_dir() . '/' . $backThumbName : '';
-            if ($backThumbName !== '' && is_file($pendingBackThumb) && @rename($pendingBackThumb, $publicBackThumb)) {
+            if (!$backChangedOnOptimize && $backThumbName !== '' && is_file($pendingBackThumb) && @rename($pendingBackThumb, $publicBackThumb)) {
                 $item['backThumbFilename'] = $backThumbName;
                 $item['backThumbUrl'] = cards_public_thumb_url($backThumbName);
             } else {
+                if ($pendingBackThumb !== '' && is_file($pendingBackThumb)) {
+                    @unlink($pendingBackThumb);
+                }
                 $generatedBackThumb = generate_fanart_thumbnail(cards_public_dir() . '/' . $backName, cards_thumbs_dir(), $backName);
                 if ($generatedBackThumb !== null) {
                     $item['backThumbFilename'] = $generatedBackThumb;

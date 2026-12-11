@@ -18,6 +18,10 @@ import {
   shouldAutoOpenEbediGenin,
 } from './components/EbediGeninModal';
 import { Toast } from './components/Toast';
+import { AdminUploadNotificationCenter } from './components/AdminUploadNotificationCenter';
+import { useAdminNotifications } from './hooks/useAdminNotifications';
+import { getAdminSession } from './services/fanartService';
+import type { AdminSession } from './types/fanart';
 import { YouTubeBadge } from './components/YouTubeBadge';
 import { isEditableEventTarget } from './utils/dialogFocus';
 
@@ -195,6 +199,46 @@ export const App: React.FC = () => {
   // must not re-arm the window. setToast is a stable state setter.
   const closeToast = useCallback(() => setToast(null), [setToast]);
 
+  // Admin session lives here so upload notifications work on every route.
+  // AdminPage reports login/logout through onSessionChange.
+  const [adminSession, setAdminSession] = useState<AdminSession>({
+    authenticated: false,
+    configured: true,
+  });
+  const [adminRefreshKey, setAdminRefreshKey] = useState(0);
+  useEffect(() => {
+    let active = true;
+    getAdminSession()
+      .then((session) => {
+        if (active) setAdminSession(session);
+      })
+      .catch(() => {
+        // no session / API unavailable: stay a regular visitor
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleAdminSessionExpired = useCallback(() => {
+    setAdminSession((prev) => ({ ...prev, authenticated: false }));
+    setToast({
+      id: `admin-expired-${Date.now()}`,
+      type: 'info',
+      message: 'Yönetici oturumu sona erdi.',
+    });
+  }, [setToast]);
+  const handleModerationApplied = useCallback(() => setAdminRefreshKey((k) => k + 1), []);
+
+  const adminNotifications = useAdminNotifications({
+    adminSession,
+    notificationsEnabled,
+    onSessionExpired: handleAdminSessionExpired,
+    onModerationApplied: handleModerationApplied,
+    onToast: setToast,
+  });
+  const { refreshNow: refreshAdminNotifications, setIsInboxOpen } = adminNotifications;
+
   useEffect(() => {
     if (route !== 'multiwatch') return;
 
@@ -261,6 +305,9 @@ export const App: React.FC = () => {
         onToggleNotifications={toggleNotifications}
         onOpenShortcuts={() => setIsShortcutsModalOpen(true)}
         onOpenEbediGenin={() => setIsEbediGeninOpen(true)}
+        isAdminAuthenticated={adminSession.authenticated}
+        adminPendingCount={adminNotifications.pendingItems.length}
+        onToggleAdminInbox={() => setIsInboxOpen((open) => !open)}
         serverStatuses={serverStatuses}
       >
         {/* Multiwatch workspace controls ride in the rail (2026-12-08:
@@ -434,6 +481,9 @@ export const App: React.FC = () => {
                   onStreamersChange={setRosterStreams}
                   onNavigate={navigate}
                   onNotify={setToast}
+                  onSessionChange={setAdminSession}
+                  externalRefreshKey={adminRefreshKey}
+                  onPendingMutated={refreshAdminNotifications}
                 />
               </Suspense>
             </RouteErrorBoundary>
@@ -514,6 +564,18 @@ export const App: React.FC = () => {
       />
 
       {/* Notifications */}
+      <AdminUploadNotificationCenter
+        floatingToasts={adminNotifications.floatingToasts}
+        pendingItems={adminNotifications.pendingItems}
+        busyKeys={adminNotifications.busyKeys}
+        isInboxOpen={adminNotifications.isInboxOpen}
+        onOpenInbox={() => setIsInboxOpen(true)}
+        onCloseInbox={() => setIsInboxOpen(false)}
+        onDismiss={adminNotifications.dismissToast}
+        onAccept={adminNotifications.acceptItem}
+        onReject={adminNotifications.rejectItem}
+        onEdit={() => navigate('admin')}
+      />
       <Toast toast={toast} onClose={closeToast} />
     </div>
   );

@@ -5,17 +5,25 @@ import {
   CardUploadResult,
 } from '../types/card';
 import { FanartVillage } from '../types/fanart';
+import type { AiFilterMode } from '../utils/aiMetadataDetector';
 import { validateFanartFile } from './fanartService';
 import { bulkMediaModeration, parseApiResponse } from './apiResponse';
 
 export function filterCardItems(
   items: CardItem[],
   village: FanartVillage | 'all',
-  query: string
+  query: string,
+  aiFilter: AiFilterMode = 'all'
 ): CardItem[] {
   const q = query.trim().toLowerCase();
   return items.filter((item) => {
     if (village !== 'all' && item.village !== village) {
+      return false;
+    }
+    if (aiFilter === 'ai' && !item.isAi) {
+      return false;
+    }
+    if (aiFilter === 'human' && item.isAi) {
       return false;
     }
     if (!q) return true;
@@ -85,6 +93,9 @@ export async function uploadCard(payload: CardUploadPayload): Promise<CardUpload
   }
   if (payload.creatorUrl?.trim()) {
     formData.append('creator_url', payload.creatorUrl.trim());
+  }
+  if (payload.isAi) {
+    formData.append('is_ai', '1');
   }
   if (payload.website !== undefined) {
     formData.append('website', payload.website);

@@ -63,6 +63,9 @@ export async function uploadScreenshot(payload: FanartUploadPayload): Promise<Fa
   if (payload.creatorUrl?.trim()) {
     formData.append('creator_url', payload.creatorUrl.trim());
   }
+  if (payload.isAi) {
+    formData.append('is_ai', '1');
+  }
   if (payload.website !== undefined) {
     formData.append('website', payload.website);
   }

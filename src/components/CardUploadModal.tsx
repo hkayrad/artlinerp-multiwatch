@@ -13,6 +13,9 @@ import { CardUploadResult } from '../types/card';
 import { FanartVillage } from '../types/fanart';
 import { uploadCard } from '../services/cardService';
 import { validateFanartFile } from '../services/fanartService';
+import { detectAiMetadataInFile } from '../utils/aiMetadataDetector';
+import { optimizeCardImageForUpload } from '../utils/imageOptimize';
+import { AiDisclosureCheckbox } from './AiDisclosureCheckbox';
 import { FANART_VILLAGES } from '../utils/fanartMeta';
 import { VILLAGE_META } from '../utils/villageMeta';
 import { VillageEmblem } from './VillageEmblems';
@@ -59,6 +62,8 @@ export const CardUploadModal: React.FC<CardUploadModalProps> = ({
   const [cardSubtitle, setCardSubtitle] = useState('');
   const [description, setDescription] = useState('');
   const [creatorUrl, setCreatorUrl] = useState('');
+  const [isAi, setIsAi] = useState(false);
+  const [aiDetectedSource, setAiDetectedSource] = useState<string | null>(null);
   const [website, setWebsite] = useState(''); // honeypot
   const [isDraggingFront, setIsDraggingFront] = useState(false);
   const [isDraggingBack, setIsDraggingBack] = useState(false);
@@ -99,8 +104,19 @@ export const CardUploadModal: React.FC<CardUploadModalProps> = ({
     setCardSubtitle('');
     setDescription('');
     setCreatorUrl('');
+    setIsAi(false);
+    setAiDetectedSource(null);
     setWebsite('');
     setError(null);
+  };
+
+  const inspectFileAiMetadata = (selected: File) => {
+    detectAiMetadataInFile(selected).then((hit) => {
+      if (hit) {
+        setIsAi(true);
+        setAiDetectedSource(hit.source);
+      }
+    });
   };
 
   const handleSelectFront = (selected: File | null) => {
@@ -112,10 +128,12 @@ export const CardUploadModal: React.FC<CardUploadModalProps> = ({
     }
     setError(null);
     setFrontFile(selected);
+    setAiDetectedSource(null);
     if (!title.trim()) {
       const stem = selected.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim();
       if (stem) setTitle(stem.slice(0, 80));
     }
+    inspectFileAiMetadata(selected);
   };
 
   const handleSelectBack = (selected: File | null) => {
@@ -127,6 +145,7 @@ export const CardUploadModal: React.FC<CardUploadModalProps> = ({
     }
     setError(null);
     setBackFile(selected);
+    inspectFileAiMetadata(selected);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -147,9 +166,13 @@ export const CardUploadModal: React.FC<CardUploadModalProps> = ({
     setIsSubmitting(true);
     setError(null);
     try {
+      const [optimizedFront, optimizedBack] = await Promise.all([
+        optimizeCardImageForUpload(frontFile),
+        backFile ? optimizeCardImageForUpload(backFile) : Promise.resolve(null),
+      ]);
       const result = await uploadCard({
-        file: frontFile,
-        backFile,
+        file: optimizedFront,
+        backFile: optimizedBack,
         title,
         artist,
         village,
@@ -158,6 +181,7 @@ export const CardUploadModal: React.FC<CardUploadModalProps> = ({
         cardLevel,
         cardSubtitle,
         creatorUrl,
+        isAi,
         website,
       });
       resetForm();
@@ -449,6 +473,12 @@ export const CardUploadModal: React.FC<CardUploadModalProps> = ({
             className="w-full h-9 px-3 rounded-lg bg-page border border-line focus:border-orange-500 text-xs text-slate-100 placeholder:text-slate-500 outline-none"
           />
         </div>
+
+        <AiDisclosureCheckbox
+          checked={isAi}
+          onChange={setIsAi}
+          detectedSource={aiDetectedSource}
+        />
 
         {/* Anti-spam honeypot field */}
         <input

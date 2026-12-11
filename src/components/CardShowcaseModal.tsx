@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  Bot,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -28,6 +29,7 @@ interface CardShowcaseModalProps {
   item: CardItem | null;
   hasPrev: boolean;
   hasNext: boolean;
+  preloadUrls?: string[];
   currentIndex?: number;
   totalCount?: number;
   isAdmin: boolean;
@@ -58,6 +60,7 @@ export const CardShowcaseModal: React.FC<CardShowcaseModalProps> = ({
   item,
   hasPrev,
   hasNext,
+  preloadUrls,
   currentIndex,
   totalCount,
   isAdmin,
@@ -79,6 +82,23 @@ export const CardShowcaseModal: React.FC<CardShowcaseModalProps> = ({
     setCopiedLink(false);
     setConfirmingDelete(false);
   }, [item?.id]);
+
+  useEffect(() => {
+    if (!item || !preloadUrls?.length) return;
+    const preloaded: HTMLImageElement[] = [];
+    for (const url of preloadUrls) {
+      if (!url || url === item.url) continue;
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = url;
+      preloaded.push(img);
+    }
+    return () => {
+      for (const img of preloaded) {
+        img.src = '';
+      }
+    };
+  }, [item, preloadUrls]);
 
   useDialogFocusManagement(Boolean(item), dialogRef);
 
@@ -149,8 +169,10 @@ export const CardShowcaseModal: React.FC<CardShowcaseModalProps> = ({
         >
           <CollectorCard3D
             frontSrc={item.url}
+            frontThumbSrc={item.thumbUrl}
             frontAlt={item.title}
             backSrc={item.backUrl}
+            backThumbSrc={item.backThumbUrl}
             backAlt={`${item.title} — arka yüz`}
             title={item.title}
             artist={item.artist}
@@ -199,6 +221,15 @@ export const CardShowcaseModal: React.FC<CardShowcaseModalProps> = ({
               {item.cardLevel && (
                 <span className="px-2.5 py-1 rounded-full bg-surface border border-line font-mono text-xs font-bold text-orange-300">
                   {item.cardLevel}
+                </span>
+              )}
+              {item.isAi && (
+                <span
+                  title={item.aiSource ? `Üstveri algılaması: ${item.aiSource}` : 'Yapay Zeka (AI) ile üretildi'}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface border border-line text-xs font-semibold text-slate-200"
+                >
+                  <Bot className="w-3.5 h-3.5 text-orange-400" aria-hidden="true" />
+                  <span>Yapay Zeka</span>
                 </span>
               )}
             </div>

@@ -87,11 +87,13 @@ describe('uploadFanart — API contract incl. honeypot (§7)', () => {
       artist: 'A',
       village: 'konoha',
       description: '   ',
+      isAi: true,
       website: '',
     });
 
     const form = fetchMock.mock.calls[0][1]?.body as FormData;
     expect(form.has('description')).toBe(false);
+    expect(form.get('is_ai')).toBe('1');
     expect(form.get('website')).toBe('');
   });
 

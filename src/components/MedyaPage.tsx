@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
+  Bot,
   Clapperboard,
   Image as ImageIcon,
   Maximize2,
@@ -29,6 +30,7 @@ import {
   syncMediaDeepLink,
 } from '../utils/mediaGalleryUtils';
 import { MEDYA_SOURCES, MedyaImageSource } from '../utils/medyaSourceMeta';
+import type { AiFilterMode } from '../utils/aiMetadataDetector';
 import { VILLAGE_META } from '../utils/villageMeta';
 import { Badge } from './ui/Badge';
 import { Button } from './ui/Button';
@@ -317,6 +319,16 @@ export const FanartGallery: React.FC<FanartGalleryProps> = ({
                     {villageMeta.label}
                   </Badge>
 
+                  {item.isAi && (
+                    <span
+                      title={item.aiSource ? `Yapay Zeka (${item.aiSource})` : 'Yapay Zeka (AI) ile üretildi'}
+                      className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-page/85 border border-white/20 text-[10px] font-bold text-slate-200 inline-flex items-center gap-1 backdrop-blur-sm pointer-events-none"
+                    >
+                      <Bot className="w-3 h-3 text-orange-400" aria-hidden="true" />
+                      <span>AI</span>
+                    </span>
+                  )}
+
                   {/* Admin move control (#35): sibling of the lightbox
                       trigger (nested buttons are invalid), top-right — the
                       village badge owns the top-left. Neutral chrome: move
@@ -387,6 +399,8 @@ interface VillageFilterBarProps {
   searchPlaceholder: string;
   sortMode?: MediaSortMode;
   onSortChange?: (mode: MediaSortMode) => void;
+  aiFilter?: AiFilterMode;
+  onAiFilterChange?: (mode: AiFilterMode) => void;
   creatorFilter?: string | null;
   onClearCreatorFilter?: () => void;
 }
@@ -406,6 +420,8 @@ export const VillageFilterBar: React.FC<VillageFilterBarProps> = ({
   searchPlaceholder,
   sortMode = 'newest',
   onSortChange,
+  aiFilter = 'all',
+  onAiFilterChange,
   creatorFilter,
   onClearCreatorFilter,
 }) => {
@@ -449,6 +465,18 @@ export const VillageFilterBar: React.FC<VillageFilterBarProps> = ({
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto">
+          {onAiFilterChange && (
+            <select
+              aria-label="Yapay zeka filtresi"
+              value={aiFilter}
+              onChange={(e) => onAiFilterChange(e.target.value as AiFilterMode)}
+              className="h-10 px-3 rounded-lg bg-surface/80 border border-line/50 focus:border-orange-500 text-xs font-medium text-slate-200 outline-none shrink-0 transition-colors"
+            >
+              <option value="all">Tüm İçerikler</option>
+              <option value="human">İnsan Yapımı</option>
+              <option value="ai">Sadece AI</option>
+            </select>
+          )}
           {onSortChange && (
             <select
               aria-label="Sıralama"
@@ -519,6 +547,7 @@ const ImageGallerySection: React.FC<ImageGallerySectionProps> = ({
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [selectedVillage, setSelectedVillage] = useState<FanartVillage | 'all'>('all');
+  const [aiFilter, setAiFilter] = useState<AiFilterMode>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortMode, setSortMode] = useState<MediaSortMode>('newest');
   const [randomSeed, setRandomSeed] = useState(1);
@@ -567,11 +596,11 @@ const ImageGallerySection: React.FC<ImageGallerySectionProps> = ({
   }, [refreshGallery]);
 
   const filteredItems = useMemo(() => {
-    const base = filterFanartItems(items, selectedVillage, searchQuery).filter((item) =>
+    const base = filterFanartItems(items, selectedVillage, searchQuery, aiFilter).filter((item) =>
       creatorFilter ? item.artist.toLowerCase() === creatorFilter.toLowerCase() : true
     );
     return sortMediaItems(base, sortMode, randomSeed);
-  }, [items, selectedVillage, searchQuery, creatorFilter, sortMode, randomSeed]);
+  }, [items, selectedVillage, searchQuery, aiFilter, creatorFilter, sortMode, randomSeed]);
 
   const villageCounts = useMemo(() => {
     const counts: Record<FanartVillage | 'all', number> = {
@@ -646,6 +675,7 @@ const ImageGallerySection: React.FC<ImageGallerySectionProps> = ({
 
   const resetFilters = () => {
     setSelectedVillage('all');
+    setAiFilter('all');
     setSearchQuery('');
     setCreatorFilter(null);
   };
@@ -672,6 +702,8 @@ const ImageGallerySection: React.FC<ImageGallerySectionProps> = ({
         searchPlaceholder={source === 'screenshots' ? 'Başlık veya çeken ara...' : 'Başlık veya çizer ara...'}
         sortMode={sortMode}
         onSortChange={handleSortChange}
+        aiFilter={aiFilter}
+        onAiFilterChange={setAiFilter}
         creatorFilter={creatorFilter}
         onClearCreatorFilter={() => setCreatorFilter(null)}
       />
@@ -942,6 +974,7 @@ export const VideoSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify })
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [selectedVillage, setSelectedVillage] = useState<FanartVillage | 'all'>('all');
+  const [aiFilter, setAiFilter] = useState<AiFilterMode>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortMode, setSortMode] = useState<MediaSortMode>('newest');
   const [randomSeed, setRandomSeed] = useState(1);
@@ -1048,6 +1081,7 @@ export const VideoSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify })
 
   const resetFilters = () => {
     setSelectedVillage('all');
+    setAiFilter('all');
     setSearchQuery('');
     setCreatorFilter(null);
   };
@@ -1081,6 +1115,8 @@ export const VideoSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify })
         searchPlaceholder={VIDEO_SECTION_COPY.searchPlaceholder}
         sortMode={sortMode}
         onSortChange={handleSortChange}
+        aiFilter={aiFilter}
+        onAiFilterChange={setAiFilter}
         creatorFilter={creatorFilter}
         onClearCreatorFilter={() => setCreatorFilter(null)}
       />
@@ -1331,6 +1367,7 @@ export const ClipSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify }) 
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [selectedVillage, setSelectedVillage] = useState<FanartVillage | 'all'>('all');
+  const [aiFilter, setAiFilter] = useState<AiFilterMode>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortMode, setSortMode] = useState<MediaSortMode>('newest');
   const [randomSeed, setRandomSeed] = useState(1);
@@ -1459,6 +1496,7 @@ export const ClipSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify }) 
 
   const resetFilters = () => {
     setSelectedVillage('all');
+    setAiFilter('all');
     setSearchQuery('');
     setCreatorFilter(null);
   };
@@ -1484,6 +1522,8 @@ export const ClipSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify }) 
         searchPlaceholder={CLIP_SECTION_COPY.searchPlaceholder}
         sortMode={sortMode}
         onSortChange={handleSortChange}
+        aiFilter={aiFilter}
+        onAiFilterChange={setAiFilter}
         creatorFilter={creatorFilter}
         onClearCreatorFilter={() => setCreatorFilter(null)}
       />

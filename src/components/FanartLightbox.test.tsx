@@ -287,4 +287,12 @@ describe('enhanced lightbox controls (zoom, download, filmstrip, inspector)', ()
     expect(html).toContain('aria-current="true"');
     expect(html).toContain('Naruto POV');
   });
+
+  it('renders the Yapay Zeka status badge when item.isAi is true', () => {
+    const html = renderLightbox({
+      item: { ...konohaItem, isAi: true, aiSource: 'ComfyUI' },
+    });
+    expect(html).toContain('>Yapay Zeka<');
+    expect(html).toContain('ComfyUI');
+  });
 });

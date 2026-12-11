@@ -62,8 +62,10 @@ const CardVillageEmblem: React.FC<{ village: FanartVillage; className?: string }
 
 export interface CollectorCard3DProps {
   frontSrc: string;
+  frontThumbSrc?: string | null;
   frontAlt: string;
   backSrc?: string | null;
+  backThumbSrc?: string | null;
   backAlt?: string;
   title: string;
   artist: string;
@@ -86,8 +88,10 @@ export interface CollectorCard3DProps {
  */
 export const CollectorCard3D: React.FC<CollectorCard3DProps> = ({
   frontSrc,
+  frontThumbSrc,
   frontAlt,
   backSrc,
+  backThumbSrc,
   backAlt,
   title,
   artist,
@@ -103,13 +107,19 @@ export const CollectorCard3D: React.FC<CollectorCard3DProps> = ({
   widthClassName = 'w-[min(76vw,270px)] sm:w-[min(70vw,330px)] md:w-[min(44dvh,380px)] lg:w-[min(46dvh,420px)] max-w-full',
 }) => {
   const cardTiltRef = useRef<HTMLDivElement>(null);
+  const frontImgRef = useRef<HTMLImageElement>(null);
   const [isTilting, setIsTilting] = useState(false);
+  const [frontLoaded, setFrontLoaded] = useState(false);
+  const [shouldLoadBack, setShouldLoadBack] = useState(isFlipped);
+  const [backLoaded, setBackLoaded] = useState(false);
   const theme = CARD_VILLAGE_THEMES[village] ?? CARD_VILLAGE_THEMES.genel;
   const villageMeta = VILLAGE_META[village] ?? VILLAGE_META.genel;
   const resolvedCode = cardCode?.trim() || `${villageMeta.label.toUpperCase()} KARTI`;
   const resolvedLevel = cardLevel?.trim() || villageMeta.label.toUpperCase();
   const resolvedSubtitle =
     cardSubtitle?.trim() || villageMeta.fullName || villageMeta.label;
+  const hasFrontThumb = Boolean(frontThumbSrc && frontThumbSrc !== frontSrc);
+  const hasBackThumb = Boolean(backThumbSrc && backThumbSrc !== backSrc);
 
   const resetCardTilt = useCallback(() => {
     setIsTilting(false);
@@ -123,7 +133,23 @@ export const CollectorCard3D: React.FC<CollectorCard3DProps> = ({
 
   useEffect(() => {
     resetCardTilt();
+    setFrontLoaded(false);
+    setBackLoaded(false);
+    setShouldLoadBack(isFlipped);
   }, [frontSrc, backSrc, resetCardTilt]);
+
+  useEffect(() => {
+    if (isFlipped) {
+      setShouldLoadBack(true);
+    }
+  }, [isFlipped]);
+
+  useEffect(() => {
+    const img = frontImgRef.current;
+    if (img && img.complete && img.naturalWidth > 0) {
+      setFrontLoaded(true);
+    }
+  }, [frontSrc]);
 
   const handleCardPointerMove = useCallback((e: React.PointerEvent<HTMLButtonElement>) => {
     if (e.pointerType !== 'mouse' || prefersReducedMotion()) return;
@@ -152,6 +178,8 @@ export const CollectorCard3D: React.FC<CollectorCard3DProps> = ({
       <button
         type="button"
         onClick={onToggleFlip}
+        onMouseEnter={() => setShouldLoadBack(true)}
+        onFocus={() => setShouldLoadBack(true)}
         onPointerMove={handleCardPointerMove}
         onPointerLeave={resetCardTilt}
         onBlur={resetCardTilt}
@@ -170,12 +198,26 @@ export const CollectorCard3D: React.FC<CollectorCard3DProps> = ({
           >
             {/* Front face */}
             <div className="genin-card-face genin-card-face-front rounded-2xl overflow-hidden border border-white/15 bg-[#05070b] shadow-[0_24px_60px_-12px_rgba(0,0,0,0.9)]">
+              {hasFrontThumb && !frontLoaded && (
+                <img
+                  src={frontThumbSrc!}
+                  alt=""
+                  aria-hidden="true"
+                  decoding="async"
+                  draggable={false}
+                  className="absolute inset-0 w-full h-full object-cover"
+                />
+              )}
               <img
+                ref={frontImgRef}
                 src={frontSrc}
                 alt={frontAlt}
                 decoding="async"
                 draggable={false}
-                className="w-full h-full object-cover"
+                onLoad={() => setFrontLoaded(true)}
+                className={`relative w-full h-full object-cover transition-opacity duration-200 ${
+                  hasFrontThumb && !frontLoaded ? 'opacity-0' : 'opacity-100'
+                }`}
               />
               <div
                 aria-hidden="true"
@@ -186,13 +228,28 @@ export const CollectorCard3D: React.FC<CollectorCard3DProps> = ({
             {/* Back face: custom uploaded image or generated interactive collector reverse */}
             {backSrc ? (
               <div className="genin-card-face genin-card-face-back rounded-2xl overflow-hidden border border-white/20 bg-[#05070b] shadow-[0_24px_60px_-12px_rgba(0,0,0,0.9)]">
-                <img
-                  src={backSrc}
-                  alt={backAlt || `${title} — arka yüz`}
-                  decoding="async"
-                  draggable={false}
-                  className="w-full h-full object-cover"
-                />
+                {hasBackThumb && !backLoaded && (
+                  <img
+                    src={backThumbSrc!}
+                    alt=""
+                    aria-hidden="true"
+                    decoding="async"
+                    draggable={false}
+                    className="absolute inset-0 w-full h-full object-cover"
+                  />
+                )}
+                {shouldLoadBack && (
+                  <img
+                    src={backSrc}
+                    alt={backAlt || `${title} — arka yüz`}
+                    decoding="async"
+                    draggable={false}
+                    onLoad={() => setBackLoaded(true)}
+                    className={`relative w-full h-full object-cover transition-opacity duration-200 ${
+                      hasBackThumb && !backLoaded ? 'opacity-0' : 'opacity-100'
+                    }`}
+                  />
+                )}
                 <div
                   aria-hidden="true"
                   className="genin-card-foil pointer-events-none absolute inset-0 rounded-2xl"

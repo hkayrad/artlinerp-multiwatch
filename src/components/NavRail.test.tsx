@@ -254,3 +254,20 @@ describe('NavRail', () => {
     expect(ebediIdx).toBeLessThan(overflowIdx);
   });
 });
+describe('NavRail admin upload bell', () => {
+  it('stays invisible to visitors so no admin affordance leaks', () => {
+    expect(renderRail()).not.toContain('Bekleyen yüklemeler');
+  });
+
+  it('shows the bell with the pending count only for an authenticated admin', () => {
+    const html = renderRail({ isAdminAuthenticated: true, adminPendingCount: 3 });
+    expect(html).toContain('aria-label="Bekleyen yüklemeler (3)"');
+    expect(html).toContain('>3</span>');
+  });
+
+  it('omits the count badge when nothing is pending', () => {
+    const html = renderRail({ isAdminAuthenticated: true, adminPendingCount: 0 });
+    expect(html).toContain('aria-label="Bekleyen yüklemeler"');
+    expect(html).not.toContain('bg-orange-500 text-black');
+  });
+});

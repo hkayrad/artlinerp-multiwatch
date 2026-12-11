@@ -391,6 +391,34 @@ class TestYouTubeMetadataSync(unittest.TestCase):
             self.assertEqual(summary["synced"], 0)
             self.assertEqual(fake_client.report_status.call_args.args[1], "sync_requeue")
 
+    def test_build_youtube_client_omits_scopes_for_token_refresh_compat(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = make_config(Path(tmp))
+            fake_creds_cls = MagicMock()
+            fake_build = MagicMock()
+
+            fake_google = MagicMock()
+            fake_google.oauth2.credentials.Credentials = fake_creds_cls
+            fake_discovery = MagicMock()
+            fake_discovery.build = fake_build
+
+            with patch.dict(
+                sys.modules,
+                {
+                    "google": fake_google,
+                    "google.oauth2": fake_google.oauth2,
+                    "google.oauth2.credentials": fake_google.oauth2.credentials,
+                    "googleapiclient": MagicMock(discovery=fake_discovery),
+                    "googleapiclient.discovery": fake_discovery,
+                },
+            ):
+                mirror.build_youtube_client(cfg)
+
+            fake_creds_cls.assert_called_once()
+            _, kwargs = fake_creds_cls.call_args
+            self.assertNotIn("scopes", kwargs)
+            fake_build.assert_called_once()
+
 
 if __name__ == "__main__":
     unittest.main()

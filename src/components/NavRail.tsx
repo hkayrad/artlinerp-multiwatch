@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Tv, Palette, Camera, Video, Clapperboard, IdCard } from 'lucide-react';
+import { Tv, Palette, Camera, Video, Clapperboard, IdCard, Bell } from 'lucide-react';
 import { siteConfig } from '../config/siteConfig';
 import { AppRoute } from '../hooks/useAppRoute';
 import { RailOverflowMenu } from './RailOverflowMenu';
@@ -19,6 +19,10 @@ interface NavRailProps {
   onToggleNotifications?: () => void;
   onOpenShortcuts?: () => void;
   onOpenEbediGenin?: () => void;
+  /** Admin-only upload inbox bell; renders only when authenticated. */
+  isAdminAuthenticated?: boolean;
+  adminPendingCount?: number;
+  onToggleAdminInbox?: () => void;
   /** Live game-server status per village (ozet API via api/ozet.php). One
    *  chip renders per server present; the whole block hides until data
    *  arrives (null = loading or failed — no placeholder, no polling). */
@@ -80,6 +84,9 @@ export const NavRail: React.FC<NavRailProps> = ({
   onToggleNotifications,
   onOpenShortcuts,
   onOpenEbediGenin,
+  isAdminAuthenticated,
+  adminPendingCount = 0,
+  onToggleAdminInbox,
   serverStatuses,
   children,
 }) => {
@@ -231,6 +238,34 @@ export const NavRail: React.FC<NavRailProps> = ({
             className="nav-rail-route h-9 w-9 shrink-0 flex items-center justify-center rounded-lg text-konoha-light hover:bg-konoha/15 transition-colors duration-150"
           >
             <KonohaEmblem className="w-[18px] h-[18px]" />
+          </button>
+        </Tooltip>
+      )}
+
+      {isAdminAuthenticated && (
+        <Tooltip
+          label={
+            adminPendingCount > 0
+              ? `Bekleyen yüklemeler (${adminPendingCount})`
+              : 'Bekleyen yüklemeler'
+          }
+        >
+          <button
+            type="button"
+            onClick={onToggleAdminInbox}
+            aria-label={
+              adminPendingCount > 0
+                ? `Bekleyen yüklemeler (${adminPendingCount})`
+                : 'Bekleyen yüklemeler'
+            }
+            className="nav-rail-route relative h-9 w-9 shrink-0 flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-200 hover:bg-raised transition-colors duration-150"
+          >
+            <Bell className="w-[18px] h-[18px]" />
+            {adminPendingCount > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-orange-500 text-black text-[10px] font-bold leading-4 text-center">
+                {adminPendingCount > 99 ? '99+' : adminPendingCount}
+              </span>
+            )}
           </button>
         </Tooltip>
       )}

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Bot,
   ExternalLink,
   Loader2,
   Trash2,
@@ -424,6 +425,17 @@ export const FanartLightbox: React.FC<FanartLightboxProps> = ({
       totalCount={totalCount}
       filmstripItems={filmstripItems}
       onSelectId={onSelectId}
+      statusBadges={
+        item.isAi ? (
+          <span
+            title={item.aiSource ? `Üstveri algılaması: ${item.aiSource}` : 'Yapay Zeka (AI) ile üretildi'}
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface border border-line text-[11px] font-semibold text-slate-200"
+          >
+            <Bot className="w-3 h-3 text-orange-400" aria-hidden="true" />
+            <span>Yapay Zeka</span>
+          </span>
+        ) : undefined
+      }
       creatorLabel={creatorLabel}
       creatorName={item.artist}
       creatorUrl={safeCreatorUrl}
