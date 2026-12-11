@@ -67,7 +67,9 @@ describe('VideoUploadModal link-only form (#37, revision 1)', () => {
     expect(html).toMatch(
       /<input[^>]*id="video-link"[^>]*type="url"[^>]*maxlength="500"[^>]*required/i
     );
-    // The allowlist hint stays visible under the input.
+    // The allowlist hint and Streamable highlight stay visible under the input.
+    expect(html).toContain('Desteklenen kaynaklar:');
+    expect(html).toContain('https://streamable.com/');
     expect(html).toContain(
       'YouTube, Vimeo veya Streamable bağlantısı ya da doğrudan .mp4/.webm/.ogg video adresi.'
     );

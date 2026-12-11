@@ -22,11 +22,13 @@ from config import VILLAGE_LABELS, WorkerConfig
 logger = logging.getLogger(__name__)
 
 STREAMABLE_PATH_RE = re.compile(r"^/(?:e/)?([A-Za-z0-9_-]{4,16})$")
+YOUTUBE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
 YOUTUBE_TITLE_MAX_LEN = 100
 YOUTUBE_DESC_MAX_LEN = 5000
 QUOTA_ERROR_REASONS = {"quotaExceeded", "uploadLimitExceeded", "dailyLimitExceeded"}
+PERMANENT_API_ERROR_REASONS = {"videoNotFound", "forbidden", "insufficientPermissions"}
 TOKEN_URI = "https://oauth2.googleapis.com/token"
-YOUTUBE_UPLOAD_SCOPE = "https://www.googleapis.com/auth/youtube.upload"
+YOUTUBE_UPLOAD_SCOPE = "https://www.googleapis.com/auth/youtube.force-ssl"
 USER_AGENT = "ArtlineMirrorWorker/1.0 (+https://naruto.hkayrad.tr)"
 
 
@@ -254,6 +256,7 @@ class WebsiteClient:
         youtube_video_id: str | None = None,
         error: str | None = None,
         permanent: bool = False,
+        expected_requested_at: str | None = None,
     ) -> dict[str, Any]:
         body: dict[str, Any] = {"id": video_id, "status": status}
         if youtube_video_id:
@@ -262,6 +265,8 @@ class WebsiteClient:
             body["error"] = error[:300]
         if permanent:
             body["permanent"] = True
+        if expected_requested_at:
+            body["expectedRequestedAt"] = expected_requested_at
 
         resp = self.session.post(
             self.config.website_api_url,
@@ -498,6 +503,142 @@ def upload_to_youtube(
     return str(yt_id)
 
 
+def _get_http_error_class() -> type[Exception]:
+    try:
+        from googleapiclient.errors import HttpError
+
+        return HttpError
+    except ImportError:
+        class _MissingHttpError(Exception):
+            pass
+
+        return _MissingHttpError
+
+
+def _raise_for_youtube_http_error(
+    exc: Exception,
+    *,
+    permanent_statuses: set[int] | frozenset[int] = frozenset(),
+) -> None:
+    reasons = _extract_http_error_reasons(exc)
+    resp = getattr(exc, "resp", None)
+    status = int(getattr(resp, "status", 0) or 0)
+    if status == 403 and reasons & QUOTA_ERROR_REASONS:
+        raise QuotaExceededError(
+            f"YouTube günlük yükleme limiti aşıldı ({', '.join(sorted(reasons))})."
+        ) from exc
+    if status in permanent_statuses or (reasons & PERMANENT_API_ERROR_REASONS):
+        raise PermanentMirrorError(f"YouTube kalıcı API hatası ({status}): {exc}") from exc
+    raise MirrorError(f"YouTube API hatası ({status}): {exc}") from exc
+
+
+def _execute_youtube_request(
+    request: Any,
+    *,
+    permanent_statuses: set[int] | frozenset[int] = frozenset(),
+) -> Any:
+    http_error_cls = _get_http_error_class()
+    transient_retries = 0
+    while True:
+        try:
+            return request.execute()
+        except http_error_cls as exc:
+            resp = getattr(exc, "resp", None)
+            status = int(getattr(resp, "status", 0) or 0)
+            if status in {500, 502, 503, 504} and transient_retries < 4:
+                transient_retries += 1
+                time.sleep(2 ** transient_retries)
+                continue
+            _raise_for_youtube_http_error(exc, permanent_statuses=permanent_statuses)
+        except (OSError, TimeoutError) as exc:
+            if transient_retries < 4:
+                transient_retries += 1
+                time.sleep(2 ** transient_retries)
+                continue
+            raise MirrorError(f"YouTube bağlantı hatası: {exc}") from exc
+
+
+def is_metadata_sync_job(video: dict[str, Any]) -> bool:
+    yt_id = str(video.get("youtubeVideoId") or "").strip()
+    return (
+        video.get("mirrorStatus") == "completed"
+        and bool(YOUTUBE_ID_RE.match(yt_id))
+        and video.get("youtubeSyncStatus") in {"pending", "failed"}
+        and not video.get("youtubeSyncPermanent")
+    )
+
+
+def update_youtube_metadata(
+    config: WorkerConfig,
+    video: dict[str, Any],
+    youtube_client: Any | None = None,
+) -> bool:
+    yt_id = str(video.get("youtubeVideoId") or "").strip()
+    if not YOUTUBE_ID_RE.match(yt_id):
+        raise PermanentMirrorError("Geçersiz YouTube video kimliği.")
+
+    youtube = youtube_client or build_youtube_client(config)
+    list_resp = _execute_youtube_request(
+        youtube.videos().list(part="snippet", id=yt_id),
+        permanent_statuses={400, 403, 404},
+    )
+    items = (list_resp or {}).get("items") or []
+    if not items or not isinstance(items[0], dict):
+        raise PermanentMirrorError(f"YouTube videosu bulunamadı ({yt_id}).")
+
+    existing_snippet = items[0].get("snippet") or {}
+    if not isinstance(existing_snippet, dict):
+        existing_snippet = {}
+
+    new_title = format_youtube_title(
+        str(video.get("title") or ""),
+        str(video.get("uploader") or ""),
+    )
+    new_description = format_youtube_description(video, config.site_public_url)
+
+    if (
+        existing_snippet.get("title") == new_title
+        and existing_snippet.get("description") == new_description
+    ):
+        return False
+
+    updated_snippet: dict[str, Any] = {
+        "title": new_title,
+        "description": new_description,
+        "categoryId": str(existing_snippet.get("categoryId") or config.youtube_category_id),
+    }
+    if existing_snippet.get("tags"):
+        updated_snippet["tags"] = existing_snippet["tags"]
+    if existing_snippet.get("defaultLanguage"):
+        updated_snippet["defaultLanguage"] = existing_snippet["defaultLanguage"]
+
+    _execute_youtube_request(
+        youtube.videos().update(
+            part="snippet",
+            body={"id": yt_id, "snippet": updated_snippet},
+        ),
+        permanent_statuses={400, 403, 404},
+    )
+    return True
+
+
+def _record_quota_pause(
+    config: WorkerConfig,
+    client: WebsiteClient,
+    video_id: str,
+    status: str,
+    exc: QuotaExceededError,
+) -> None:
+    reset_ts = next_quota_reset_timestamp()
+    state = read_state(config)
+    state["quota_blocked_until"] = reset_ts
+    write_state(config, state)
+    try:
+        client.report_status(video_id, status, error=str(exc))
+    except Exception:
+        pass
+
+
 def run_pending_jobs(
     config: WorkerConfig,
     *,
@@ -506,7 +647,14 @@ def run_pending_jobs(
     youtube_client: Any | None = None,
     http_session: requests.Session | None = None,
 ) -> dict[str, Any]:
-    summary = {"processed": 0, "completed": 0, "failed": 0, "quota_paused": False, "skipped_lock": False}
+    summary = {
+        "processed": 0,
+        "completed": 0,
+        "synced": 0,
+        "failed": 0,
+        "quota_paused": False,
+        "skipped_lock": False,
+    }
 
     with exclusive_lock(config.run_lock_path, blocking=False) as acquired:
         if not acquired:
@@ -529,6 +677,39 @@ def run_pending_jobs(
                 jobs_by_id[str(item["id"])] = item
 
         for video_id, video in jobs_by_id.items():
+            if is_metadata_sync_job(video):
+                summary["processed"] += 1
+                expected_requested_at = str(video.get("youtubeSyncRequestedAt") or "").strip() or None
+                try:
+                    update_youtube_metadata(
+                        config,
+                        video,
+                        youtube_client=youtube_client,
+                    )
+                    client.report_status(
+                        video_id,
+                        "sync_completed",
+                        expected_requested_at=expected_requested_at,
+                    )
+                    summary["synced"] += 1
+                except QuotaExceededError as exc:
+                    _record_quota_pause(config, client, video_id, "sync_requeue", exc)
+                    summary["quota_paused"] = True
+                    break
+                except PermanentMirrorError as exc:
+                    summary["failed"] += 1
+                    try:
+                        client.report_status(video_id, "sync_failed", error=str(exc), permanent=True)
+                    except Exception:
+                        logger.exception("Failed reporting permanent sync error for %s", video_id)
+                except Exception as exc:
+                    summary["failed"] += 1
+                    try:
+                        client.report_status(video_id, "sync_failed", error=str(exc), permanent=False)
+                    except Exception:
+                        logger.exception("Failed reporting transient sync error for %s", video_id)
+                continue
+
             if video.get("mirrorStatus") == "completed" and video.get("youtubeVideoId"):
                 continue
 
@@ -550,14 +731,7 @@ def run_pending_jobs(
                 client.report_status(video_id, "completed", youtube_video_id=yt_id)
                 summary["completed"] += 1
             except QuotaExceededError as exc:
-                reset_ts = next_quota_reset_timestamp()
-                state = read_state(config)
-                state["quota_blocked_until"] = reset_ts
-                write_state(config, state)
-                try:
-                    client.report_status(video_id, "requeue", error=str(exc))
-                except Exception:
-                    pass
+                _record_quota_pause(config, client, video_id, "requeue", exc)
                 summary["quota_paused"] = True
                 break
             except PermanentMirrorError as exc:

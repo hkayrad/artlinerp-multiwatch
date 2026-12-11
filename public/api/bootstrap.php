@@ -1055,7 +1055,7 @@ function backfill_video_thumbnails(string $storeFilename, int $limit = 4): array
  * Fires an HMAC-signed webhook to the external Python mirror worker with a short
  * timeout so admin actions stay responsive. Missed deliveries are recovered by cron.
  */
-function notify_mirror_worker(?array $config, array $record): void
+function notify_mirror_worker(?array $config, array $record, string $event = 'video.approved'): void
 {
     if ($config === null) {
         return;
@@ -1071,7 +1071,7 @@ function notify_mirror_worker(?array $config, array $record): void
     }
 
     $body = json_encode([
-        'event' => 'video.approved',
+        'event' => $event,
         'video' => $record,
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     if ($body === false) {

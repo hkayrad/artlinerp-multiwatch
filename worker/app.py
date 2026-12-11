@@ -11,6 +11,7 @@ from config import load_config
 from mirror import (
     enqueue_video,
     extract_streamable_code,
+    is_metadata_sync_job,
     is_quota_blocked,
     queue_size,
     verify_webhook_signature,
@@ -72,8 +73,8 @@ def webhook():
         return jsonify({"error": "Missing video payload."}), 400
 
     source_url = str(video.get("originalLinkUrl") or video.get("linkUrl") or "")
-    if not extract_streamable_code(source_url):
-        return jsonify({"ignored": True, "reason": "Not a Streamable video."}), 200
+    if not is_metadata_sync_job(video) and not extract_streamable_code(source_url):
+        return jsonify({"ignored": True, "reason": "Not a Streamable or YouTube-sync video."}), 200
 
     queued = enqueue_video(config, video)
     _spawn_runner()

@@ -160,14 +160,15 @@
           Our media preservation workflow uses <strong>YouTube API Services</strong> exclusively to
           archive administrator-approved community video clips (such as Streamable links that would
           otherwise expire after 90 days) as public videos on the site administrator's own
-          YouTube channel, and embeds videos using privacy-enhanced YouTube players
+          YouTube channel, keep archived video titles and descriptions synced with administrator
+          edits, and embed videos using privacy-enhanced YouTube players
           (<code>youtube-nocookie.com</code>).
         </p>
         <ul>
           <li>
             Visitors do not sign in with Google accounts on this website. OAuth authorization is
             used solely by the site administrator's backend archiving service with the
-            <code>https://www.googleapis.com/auth/youtube.upload</code> scope.
+            <code>https://www.googleapis.com/auth/youtube.force-ssl</code> scope.
           </li>
           <li>
             By using YouTube features or viewing embedded YouTube videos on this site, you are also
@@ -280,14 +281,14 @@
           Video arşivleme sistemimiz, yönetici tarafından onaylanan topluluk video kliplerini
           (örneğin 90 gün sonra silinen Streamable bağlantılarını) silinmeye karşı korumak için
           yalnızca site yöneticisinin kendi YouTube kanalına herkese açık (<code>public</code>)
-          olarak yüklemek amacıyla <strong>YouTube API Hizmetlerini</strong> kullanır; sitedeki
-          YouTube oynatıcıları ise gizlilik odaklı <code>youtube-nocookie.com</code> üzerinden
-          gömülür.
+          olarak yüklemek ve yönetici düzenlemelerinde arşivlenen video başlık/açıklamasını güncel
+          tutmak amacıyla <strong>YouTube API Hizmetlerini</strong> kullanır; sitedeki YouTube
+          oynatıcıları ise gizlilik odaklı <code>youtube-nocookie.com</code> üzerinden gömülür.
         </p>
         <ul>
           <li>
             Ziyaretçiler bu sitede Google hesabıyla oturum açmaz. OAuth yetkilendirmesi yalnızca
-            arka plan arşivleme servisinde <code>https://www.googleapis.com/auth/youtube.upload</code>
+            arka plan arşivleme servisinde <code>https://www.googleapis.com/auth/youtube.force-ssl</code>
             kapsamıyla yönetici kanalı için kullanılır.
           </li>
           <li>

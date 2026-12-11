@@ -166,42 +166,60 @@ export const VideoUploadModal: React.FC<VideoUploadModalProps> = ({
               required
               value={linkUrl}
               onChange={(e) => setLinkUrl(e.target.value)}
-              placeholder="Örn: https://www.youtube.com/watch?v=..."
+              placeholder="Örn: https://www.youtube.com/watch?v=... veya https://streamable.com/..."
               className="w-full h-10 pl-9 pr-3 rounded-lg bg-page border border-line text-sm text-slate-100 placeholder:text-slate-500"
             />
           </div>
-          <div className="mt-1.5 text-[11px] text-slate-400">
-            YouTube, Vimeo veya Streamable bağlantısı ya da doğrudan .mp4/.webm/.ogg video adresi.
-          </div>
-          <div className="mt-1 text-[11px] text-slate-500 leading-relaxed">
-            Onaylanan Streamable klipleri silinmeye karşı{' '}
-            <a
-              href={YOUTUBE_CHANNEL_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-slate-300 hover:text-orange-400 underline"
-            >
-              YouTube
-            </a>
-            &apos;a arşivlenir; göndererek{' '}
-            <a
-              href="https://www.youtube.com/t/terms"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-slate-300 hover:text-orange-400 underline"
-            >
-              YouTube Hizmet Şartları
-            </a>{' '}
-            ve{' '}
-            <a
-              href="/terms"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-slate-300 hover:text-orange-400 underline"
-            >
-              Kullanım Şartları
-            </a>
-            &apos;nı kabul etmiş olursunuz.
+          <div className="mt-2 rounded-lg border border-line bg-page/70 px-3 py-2 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-200">
+              <span className="font-semibold text-slate-100">Desteklenen kaynaklar:</span>
+              <span className="px-1.5 py-0.5 rounded border border-orange-500/40 bg-orange-500/10 text-[11px] font-semibold text-orange-300">
+                Streamable
+              </span>
+              <span className="px-1.5 py-0.5 rounded border border-line bg-raised/70 text-[11px] text-slate-200">
+                YouTube
+              </span>
+              <span className="px-1.5 py-0.5 rounded border border-line bg-raised/70 text-[11px] text-slate-200">
+                Vimeo
+              </span>
+              <span className="px-1.5 py-0.5 rounded border border-line bg-raised/70 text-[11px] text-slate-200 font-mono">
+                .mp4/.webm/.ogg
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-300 leading-relaxed">
+              YouTube, Vimeo veya Streamable bağlantısı ya da doğrudan .mp4/.webm/.ogg video adresi.
+            </p>
+            <p className="text-[11px] text-slate-400 leading-relaxed">
+              Onaylanan <strong className="text-slate-200 font-semibold">Streamable</strong>{' '}
+              klipleri silinmeye karşı{' '}
+              <a
+                href={YOUTUBE_CHANNEL_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-slate-300 hover:text-orange-400 underline"
+              >
+                YouTube
+              </a>
+              &apos;a arşivlenir; göndererek{' '}
+              <a
+                href="https://www.youtube.com/t/terms"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-slate-300 hover:text-orange-400 underline"
+              >
+                YouTube Hizmet Şartları
+              </a>{' '}
+              ve{' '}
+              <a
+                href="/terms"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-slate-300 hover:text-orange-400 underline"
+              >
+                Kullanım Şartları
+              </a>
+              &apos;nı kabul etmiş olursunuz.
+            </p>
           </div>
           <div className="mt-2">
             <VideoLinkFeedback url={linkUrl} />

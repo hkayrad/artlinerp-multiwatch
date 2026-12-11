@@ -1002,6 +1002,20 @@ function getMirrorBadgeMeta(item: VideoItem | KickClipItem): {
   }
   const hasStreamableSource = isStreamableUrl(item.originalLinkUrl ?? item.linkUrl);
   if (item.mirrorStatus === 'completed') {
+    if (item.youtubeSyncStatus === 'pending') {
+      return {
+        label: 'YT Güncelleniyor',
+        title: 'YouTube başlık/açıklama güncellemesi sırada',
+        className: 'bg-orange-500/15 border-orange-500/40 text-orange-300',
+      };
+    }
+    if (item.youtubeSyncStatus === 'failed') {
+      return {
+        label: item.youtubeSyncPermanent ? 'YT Güncelleme İptal' : 'YT Güncelleme Hatası',
+        title: item.youtubeSyncError || 'YouTube başlık/açıklama güncellemesi başarısız oldu',
+        className: 'bg-rose-500/15 border-rose-500/40 text-rose-300',
+      };
+    }
     return {
       label: "YouTube'da",
       title: item.youtubeVideoId

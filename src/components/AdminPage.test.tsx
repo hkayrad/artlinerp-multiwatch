@@ -384,6 +384,42 @@ describe('PublishedVideoCard mirror badges & retry gating', () => {
     expect(html).not.toContain('YouTube aktarımını başlat');
   });
 
+  it('shows YT Güncelleniyor and YT Güncelleme Hatası badges when metadata sync is pending or failed', () => {
+    const pendingHtml = renderToStaticMarkup(
+      <PublishedVideoCard
+        item={{
+          ...baseStreamable,
+          linkUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+          mirrorStatus: 'completed',
+          youtubeVideoId: 'dQw4w9WgXcQ',
+          youtubeSyncStatus: 'pending',
+        }}
+        busyId={null}
+        onEdit={noop}
+        onDelete={noop}
+      />
+    );
+    expect(pendingHtml).toContain('>YT Güncelleniyor<');
+
+    const failedHtml = renderToStaticMarkup(
+      <PublishedVideoCard
+        item={{
+          ...baseStreamable,
+          linkUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+          mirrorStatus: 'completed',
+          youtubeVideoId: 'dQw4w9WgXcQ',
+          youtubeSyncStatus: 'failed',
+          youtubeSyncError: 'Yetki kapsamı yetersiz',
+        }}
+        busyId={null}
+        onEdit={noop}
+        onDelete={noop}
+      />
+    );
+    expect(failedHtml).toContain('>YT Güncelleme Hatası<');
+    expect(failedHtml).toContain('title="Yetki kapsamı yetersiz"');
+  });
+
   it('renders stored thumbnailUrl on PendingVideoCard and PublishedVideoCard', () => {
     const pendingHtml = renderToStaticMarkup(
       <PendingVideoCard

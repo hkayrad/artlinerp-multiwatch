@@ -34,6 +34,12 @@ export interface VideoItem {
   mirroredAt?: string;
   mirrorError?: string;
   mirrorPermanent?: boolean;
+  /** Metadata sync lifecycle for mirrored YouTube videos after admin edits. */
+  youtubeSyncStatus?: 'pending' | 'synced' | 'failed';
+  youtubeSyncRequestedAt?: string;
+  youtubeSyncedAt?: string;
+  youtubeSyncError?: string;
+  youtubeSyncPermanent?: boolean;
 }
 
 export interface VideoLinkPayload {

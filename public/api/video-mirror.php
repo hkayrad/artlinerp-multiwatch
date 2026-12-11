@@ -30,6 +30,22 @@ if ($method === 'GET') {
             continue;
         }
         $status = (string)($item['mirrorStatus'] ?? '');
+        if ($status === 'completed' && !empty($item['youtubeVideoId'])) {
+            $syncStatus = (string)($item['youtubeSyncStatus'] ?? '');
+            if ($syncStatus === 'pending') {
+                $eligible[] = $item;
+            } elseif ($syncStatus === 'failed' && empty($item['youtubeSyncPermanent'])) {
+                $attempts = (int)($item['youtubeSyncAttempts'] ?? 0);
+                if ($attempts < MIRROR_MAX_ATTEMPTS) {
+                    $lastTs = strtotime((string)($item['youtubeSyncLastAttemptAt'] ?? ''));
+                    $backoffSeconds = min(3600, 300 * (2 ** max(0, $attempts - 1)));
+                    if ($lastTs === false || ($now - $lastTs) >= $backoffSeconds) {
+                        $eligible[] = $item;
+                    }
+                }
+            }
+            continue;
+        }
         if ($status === 'completed' || !empty($item['mirrorPermanent'])) {
             continue;
         }
@@ -60,11 +76,11 @@ if ($method === 'GET') {
         $eligible[] = $item;
     }
 
-    // Process oldest approved videos first so earlier uploads are preserved before expiry.
+    // Process oldest approved/edited videos first so earlier uploads are preserved before expiry.
     usort($eligible, static function (array $a, array $b): int {
         return strcmp(
-            (string)($a['approvedAt'] ?? $a['createdAt'] ?? ''),
-            (string)($b['approvedAt'] ?? $b['createdAt'] ?? '')
+            (string)($a['youtubeSyncRequestedAt'] ?? $a['approvedAt'] ?? $a['createdAt'] ?? ''),
+            (string)($b['youtubeSyncRequestedAt'] ?? $b['approvedAt'] ?? $b['createdAt'] ?? '')
         );
     });
 
@@ -76,7 +92,14 @@ if ($method === 'POST') {
     $id = trim((string)($body['id'] ?? ''));
     $status = trim((string)($body['status'] ?? ''));
 
-    if ($id === '' || !in_array($status, ['processing', 'completed', 'failed', 'requeue'], true)) {
+    if (
+        $id === '' ||
+        !in_array(
+            $status,
+            ['processing', 'completed', 'failed', 'requeue', 'sync_completed', 'sync_failed', 'sync_requeue'],
+            true
+        )
+    ) {
         json_response(['error' => 'Geçersiz mirror güncelleme isteği.'], 400);
     }
 
@@ -87,16 +110,66 @@ if ($method === 'POST') {
 
     $errorMsg = normalize_text_field((string)($body['error'] ?? ''), 300);
     $permanent = !empty($body['permanent']);
+    $expectedRequestedAt = trim((string)($body['expectedRequestedAt'] ?? ''));
     $nowIso = gmdate('c');
 
     $updated = videos_mutate_gallery_item(
         $id,
-        static function (array $item) use ($status, $ytId, $errorMsg, $permanent, $nowIso): array {
+        static function (array $item) use (
+            $status,
+            $ytId,
+            $errorMsg,
+            $permanent,
+            $expectedRequestedAt,
+            $nowIso
+        ): array {
             if (empty($item['originalLinkUrl'])) {
                 $existingLink = (string)($item['linkUrl'] ?? '');
                 if (extract_streamable_code($existingLink) !== null) {
                     $item['originalLinkUrl'] = $existingLink;
                 }
+            }
+
+            if ($status === 'sync_completed') {
+                $currentRequestedAt = (string)($item['youtubeSyncRequestedAt'] ?? '');
+                if (
+                    $expectedRequestedAt !== '' &&
+                    $currentRequestedAt !== '' &&
+                    $currentRequestedAt !== $expectedRequestedAt
+                ) {
+                    $item['youtubeSyncStatus'] = 'pending';
+                    return $item;
+                }
+                $item['youtubeSyncStatus'] = 'synced';
+                $item['youtubeSyncedAt'] = $nowIso;
+                unset(
+                    $item['youtubeSyncError'],
+                    $item['youtubeSyncPermanent'],
+                    $item['youtubeSyncAttempts'],
+                    $item['youtubeSyncLastAttemptAt'],
+                    $item['youtubeSyncRequestedAt']
+                );
+                return $item;
+            }
+
+            if ($status === 'sync_requeue') {
+                $item['youtubeSyncStatus'] = 'pending';
+                if ($errorMsg !== '') {
+                    $item['youtubeSyncError'] = $errorMsg;
+                }
+                return $item;
+            }
+
+            if ($status === 'sync_failed') {
+                $item['youtubeSyncStatus'] = 'failed';
+                $item['youtubeSyncAttempts'] = ((int)($item['youtubeSyncAttempts'] ?? 0)) + 1;
+                $item['youtubeSyncLastAttemptAt'] = $nowIso;
+                $item['youtubeSyncError'] =
+                    $errorMsg !== '' ? $errorMsg : 'YouTube meta veri güncellemesi başarısız oldu.';
+                if ($permanent) {
+                    $item['youtubeSyncPermanent'] = true;
+                }
+                return $item;
             }
 
             if ($status === 'processing') {

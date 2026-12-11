@@ -230,11 +230,41 @@ if ($method === 'PATCH') {
         $updatedGalleryItem = videos_mutate_gallery_item(
             $id,
             static function (array $item) use ($applyUpdates, $body): array {
+                $beforeTitle = (string)($item['title'] ?? '');
+                $beforeUploader = (string)($item['uploader'] ?? '');
+                $beforeVillage = (string)($item['village'] ?? '');
+                $beforeDescription = (string)($item['description'] ?? '');
+
                 $applyUpdates($item, $body);
+
+                $youtubeFieldsChanged =
+                    $beforeTitle !== (string)($item['title'] ?? '') ||
+                    $beforeUploader !== (string)($item['uploader'] ?? '') ||
+                    $beforeVillage !== (string)($item['village'] ?? '') ||
+                    $beforeDescription !== (string)($item['description'] ?? '');
+
+                if (
+                    $youtubeFieldsChanged &&
+                    ($item['mirrorStatus'] ?? '') === 'completed' &&
+                    !empty($item['youtubeVideoId'])
+                ) {
+                    $item['youtubeSyncStatus'] = 'pending';
+                    $item['youtubeSyncRequestedAt'] = gmdate('c');
+                    unset(
+                        $item['youtubeSyncError'],
+                        $item['youtubeSyncPermanent'],
+                        $item['youtubeSyncAttempts'],
+                        $item['youtubeSyncLastAttemptAt']
+                    );
+                }
+
                 return $item;
             }
         );
         if ($updatedGalleryItem !== null) {
+            if (($updatedGalleryItem['youtubeSyncStatus'] ?? '') === 'pending') {
+                notify_mirror_worker($config, $updatedGalleryItem, 'video.updated');
+            }
             json_response(['item' => $updatedGalleryItem]);
         }
 
