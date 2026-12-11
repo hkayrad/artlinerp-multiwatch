@@ -12,6 +12,7 @@ import { resolveLightboxNavAction } from './FanartLightbox';
 import { getYouTubeWatchUrl, isYouTubeVideo, YouTubeBadge } from './YouTubeBadge';
 import { HlsVideoPlayer } from './HlsVideoPlayer';
 import { LightboxFilmstripItem, MediaLightboxShell } from './MediaLightboxShell';
+import { isEditableEventTarget } from '../utils/dialogFocus';
 
 export type PlayableMediaItem = VideoItem | KickClipItem;
 
@@ -67,6 +68,8 @@ export const VideoLightbox: React.FC<VideoLightboxProps> = ({
   useEffect(() => {
     if (!item) return;
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (isEditableEventTarget(e.target)) return;
       const action = resolveLightboxNavAction(e.key, hasPrev, hasNext);
       if (action === 'close') onClose();
       else if (action === 'prev') onPrev();

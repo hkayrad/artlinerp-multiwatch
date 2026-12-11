@@ -240,16 +240,16 @@ describe('ChatDrawer restyle discipline', () => {
 });
 
 describe('ChatDrawer edge resize', () => {
-  it('disables edge resizing in single-chat mode and removes the bottom height handle', () => {
+  it('enables left-edge width resizing in single-chat mode while keeping the bottom height handle removed', () => {
     const html = renderChat();
     const separators = html.match(/<div[^>]*role="separator"[^>]*>/g) ?? [];
-    expect(separators).toHaveLength(0);
+    expect(separators).toHaveLength(1);
+    expect(separators[0]).toContain('aria-label="Sohbet genişliği"');
     expect(html).not.toContain('aria-label="Sohbet yüksekliği"');
-    expect(html).not.toContain('aria-label="Sohbet genişliği"');
   });
 
-  it('omits aria-valuenow until multi-chat width resize is active', () => {
+  it('forwards chatWidth to aria-valuenow on the width separator in single-chat mode', () => {
     const html = renderChat({ chatWidth: 420 });
-    expect(html).not.toContain('aria-valuenow');
+    expect(html).toContain('aria-valuenow="420"');
   });
 });

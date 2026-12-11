@@ -405,9 +405,9 @@ export const StreamGrid: React.FC<StreamGridProps> = ({
                 isFocused={isTheatreMulti && isMain}
                 canFocus={count > 1}
                 onFocus={(id) => onFocusStream(id, true)}
-                canMovePrev={layoutMode !== 'theatre' && index > 0}
-                canMoveNext={layoutMode !== 'theatre' && index < count - 1}
-                onMove={layoutMode !== 'theatre' ? onMoveStream : undefined}
+                canMovePrev={index > 0}
+                canMoveNext={index < count - 1}
+                onMove={onMoveStream}
                 canDrag={count > 1 && Boolean(onSwapStreams)}
                 isAnyDragging={draggingStreamId !== null}
                 isDraggingSelf={draggingStreamId === stream.id}

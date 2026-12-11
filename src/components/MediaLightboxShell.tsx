@@ -14,6 +14,11 @@ import { FanartVillage } from '../types/fanart';
 import { VILLAGE_META } from '../utils/villageMeta';
 import { VillageEmblem } from './VillageEmblems';
 import { Badge } from './ui/Badge';
+import {
+  isEditableEventTarget,
+  prefersReducedMotion,
+  useDialogFocusManagement,
+} from '../utils/dialogFocus';
 
 export interface LightboxFilmstripItem {
   id: string;
@@ -100,24 +105,15 @@ export const MediaLightboxShell: React.FC<MediaLightboxShellProps> = ({
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const activeThumbRef = useRef<HTMLButtonElement | null>(null);
 
-  // Restore focus to the element that opened the lightbox when unmounted.
-  useEffect(() => {
-    const previouslyFocused =
-      typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null;
-    dialogRef.current?.focus({ preventScroll: true });
-    return () => {
-      if (previouslyFocused && previouslyFocused.isConnected) {
-        previouslyFocused.focus({ preventScroll: true });
-      }
-    };
-  }, []);
+  // Manage inert background, focus trap, and focus restoration when unmounted.
+  useDialogFocusManagement(true, dialogRef, { focusContainerFirst: true });
 
   // Scroll the active thumbnail into view when stepping through the gallery.
   useEffect(() => {
     activeThumbRef.current?.scrollIntoView({
       block: 'nearest',
       inline: 'center',
-      behavior: 'smooth',
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
     });
   }, [itemId]);
 
@@ -125,8 +121,7 @@ export const MediaLightboxShell: React.FC<MediaLightboxShellProps> = ({
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+      if (isEditableEventTarget(e.target)) {
         return;
       }
       if (e.key === 'i' || e.key === 'I') {

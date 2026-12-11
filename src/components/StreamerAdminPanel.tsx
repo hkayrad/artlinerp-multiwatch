@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import { Activity, AlertTriangle, Check, Pencil, Plus, Search, ShieldCheck, Trash2, Users, X } from 'lucide-react';
 import { Platform, StreamItem } from '../config/siteConfig';
 import {
@@ -49,7 +49,15 @@ export const StreamerEditModal: React.FC<StreamerEditModalProps> = ({
   onClose,
   onSave,
   onEditingChange,
-}) => (
+}) => {
+  const baseId = useId();
+  const nameId = `${baseId}-name`;
+  const channelId = `${baseId}-channel`;
+  const platformId = `${baseId}-platform`;
+  const villageId = `${baseId}-village`;
+  const roleId = `${baseId}-role`;
+
+  return (
   <Modal
     isOpen
     onClose={onClose}
@@ -59,10 +67,11 @@ export const StreamerEditModal: React.FC<StreamerEditModalProps> = ({
   >
     <form onSubmit={onSave} className="p-4 space-y-3">
       <div>
-        <label className="block text-xs font-semibold text-slate-300 mb-1">
+        <label htmlFor={nameId} className="block text-xs font-semibold text-slate-300 mb-1">
           Karakter / Görünen Ad
         </label>
         <input
+          id={nameId}
           type="text"
           required
           maxLength={60}
@@ -74,10 +83,11 @@ export const StreamerEditModal: React.FC<StreamerEditModalProps> = ({
 
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <label className="block text-xs font-semibold text-slate-300 mb-1">
+          <label htmlFor={channelId} className="block text-xs font-semibold text-slate-300 mb-1">
             Kanal Adı
           </label>
           <input
+            id={channelId}
             type="text"
             required
             maxLength={120}
@@ -87,10 +97,11 @@ export const StreamerEditModal: React.FC<StreamerEditModalProps> = ({
           />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-slate-300 mb-1">
+          <label htmlFor={platformId} className="block text-xs font-semibold text-slate-300 mb-1">
             Platform
           </label>
           <select
+            id={platformId}
             value={editing.platform}
             onChange={(e) =>
               onEditingChange({ ...editing, platform: e.target.value as Platform })
@@ -105,10 +116,11 @@ export const StreamerEditModal: React.FC<StreamerEditModalProps> = ({
 
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <label className="block text-xs font-semibold text-slate-300 mb-1">
+          <label htmlFor={villageId} className="block text-xs font-semibold text-slate-300 mb-1">
             Köy
           </label>
           <select
+            id={villageId}
             value={editing.village}
             onChange={(e) =>
               onEditingChange({ ...editing, village: e.target.value as StreamerVillage })
@@ -123,10 +135,11 @@ export const StreamerEditModal: React.FC<StreamerEditModalProps> = ({
           </select>
         </div>
         <div>
-          <label className="block text-xs font-semibold text-slate-300 mb-1">
+          <label htmlFor={roleId} className="block text-xs font-semibold text-slate-300 mb-1">
             Rol Etiketi
           </label>
           <input
+            id={roleId}
             type="text"
             maxLength={40}
             value={editing.roleTag ?? ''}
@@ -158,7 +171,8 @@ export const StreamerEditModal: React.FC<StreamerEditModalProps> = ({
       </div>
     </form>
   </Modal>
-);
+  );
+};
 
 export const StreamerAdminPanel: React.FC<StreamerAdminPanelProps> = ({
   rosterStreams,

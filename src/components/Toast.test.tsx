@@ -139,4 +139,12 @@ describe('toast restyle (§4.3 color discipline + chrome language)', () => {
     // Close-button hover rides the Modal close vocabulary (raised chip).
     expect(html).toContain('hover:bg-raised');
   });
+
+  it('renders an optional action button when toast.action is provided', () => {
+    const withAction = renderToast({
+      toast: { id: 'undo-1', type: 'info', message: 'Temizlendi', action: { label: 'Geri Al', onClick: noop } },
+    });
+    expect(withAction).toContain('>Geri Al<');
+    expect(renderToast()).not.toContain('Geri Al');
+  });
 });

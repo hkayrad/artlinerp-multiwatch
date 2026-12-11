@@ -22,6 +22,9 @@ interface FeaturedHighlight {
   thumbnailUrl?: string | null;
 }
 
+const FEATURED_MEDIA_CACHE_TTL_MS = 120_000;
+let featuredMediaCache: { items: FeaturedHighlight[]; fetchedAt: number } | null = null;
+
 interface EmptyStateShowcaseProps {
   rosterStreams: StreamItem[];
   statuses: Record<string, LiveStatusInfo>;
@@ -66,10 +69,21 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
   favoriteKeys,
   onOpenFeaturedMedia,
 }) => {
-  const [featuredMedia, setFeaturedMedia] = useState<FeaturedHighlight[]>([]);
+  const [featuredMedia, setFeaturedMedia] = useState<FeaturedHighlight[]>(() =>
+    featuredMediaCache && Date.now() - featuredMediaCache.fetchedAt < FEATURED_MEDIA_CACHE_TTL_MS
+      ? featuredMediaCache.items
+      : []
+  );
 
   useEffect(() => {
     if (!onOpenFeaturedMedia) return;
+    if (
+      featuredMediaCache &&
+      Date.now() - featuredMediaCache.fetchedAt < FEATURED_MEDIA_CACHE_TTL_MS
+    ) {
+      setFeaturedMedia(featuredMediaCache.items);
+      return;
+    }
     let active = true;
     Promise.allSettled([
       fetchGallery('all'),
@@ -127,7 +141,9 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
           });
         }
       }
-      setFeaturedMedia(highlights.slice(0, 4));
+      const next = highlights.slice(0, 4);
+      featuredMediaCache = { items: next, fetchedAt: Date.now() };
+      setFeaturedMedia(next);
     });
     return () => {
       active = false;
@@ -167,7 +183,7 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
                   <h1 className="text-lg sm:text-2xl font-bold text-slate-100 naruto-title">
                     Şu Anda Canlı Yayında
                   </h1>
-                  <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-raised/80 text-slate-300">
+                  <span className="font-mono tabular-nums text-xs px-2 py-0.5 rounded-md bg-raised/80 text-slate-300">
                     {onlineStreams.length} POV
                   </span>
                 </div>
@@ -247,7 +263,7 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
                           CANLI
                         </span>
                         {typeof status?.viewers === 'number' && (
-                          <span className="flex items-center gap-1 px-2 py-0.5 rounded bg-black/75 backdrop-blur-sm text-slate-200 font-mono text-[10px] font-semibold">
+                          <span className="flex items-center gap-1 px-2 py-0.5 rounded bg-black/75 backdrop-blur-sm text-slate-200 font-mono tabular-nums text-[10px] font-semibold">
                             <Users className="w-3 h-3 text-slate-400" />
                             {status.viewers.toLocaleString('tr-TR')}
                           </span>
@@ -291,7 +307,7 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
                           {stream.name}
                         </span>
                         {stream.roleTag && (
-                          <span className="text-[11px] text-slate-500 truncate ml-auto">
+                          <span className="text-[11px] text-slate-400 truncate ml-auto">
                             {stream.roleTag}
                           </span>
                         )}

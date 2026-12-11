@@ -4,6 +4,7 @@ import { StreamItem } from '../config/siteConfig';
 import { getParentDomain } from '../utils/streamUtils';
 import { DrawerShell } from './ui/DrawerShell';
 import { Tooltip } from './ui/Tooltip';
+import { prefersReducedMotion } from '../utils/dialogFocus';
 
 interface ChatDrawerProps {
   isOpen: boolean;
@@ -364,7 +365,7 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
   const scrollTabsBy = (delta: number) => {
     const el = tabsRef.current;
     if (!el) return;
-    el.scrollBy({ left: delta, behavior: 'smooth' });
+    el.scrollBy({ left: delta, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   };
 
   // Mode-toggle label, computed once: title and aria-label mirror the same
@@ -380,11 +381,11 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
       side="right"
       ariaLabel="Canlı Sohbet"
       className="md:w-80 xl:w-96 min-h-0"
-      customWidth={isMulti ? chatWidth : null}
+      customWidth={chatWidth}
       // 1:1 pointer tracking during a width drag — no 300ms open/close curve.
       suppressWidthTransition={activeResizeAxis === 'width'}
     >
-      {isMulti && widthResizeHandle}
+      {widthResizeHandle}
 
       {/* Header */}
       <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-line/50 shrink-0">
@@ -446,6 +447,7 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
           <button
             type="button"
             onClick={() => scrollTabsBy(-140)}
+            aria-label="Sekmeleri sola kaydır"
             title="Sola kaydır"
             className="p-1.5 rounded bg-surface hover:bg-raised text-slate-300 hover:text-white border border-line shrink-0 transition-colors"
           >
@@ -468,7 +470,11 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
                 aria-pressed={isSelected}
                 onClick={(e) => {
                   handleTabClick(stream.id);
-                  e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+                  e.currentTarget.scrollIntoView({
+                    block: 'nearest',
+                    inline: 'nearest',
+                    behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+                  });
                 }}
                 className={`shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap border transition-colors ${
                   isSelected
@@ -491,6 +497,7 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
           <button
             type="button"
             onClick={() => scrollTabsBy(140)}
+            aria-label="Sekmeleri sağa kaydır"
             title="Sağa kaydır"
             className="p-1.5 rounded bg-surface hover:bg-raised text-slate-300 hover:text-white border border-line shrink-0 transition-colors"
           >

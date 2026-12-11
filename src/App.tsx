@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { ALL_CONFIG_STREAMS, StreamItem } from './config/siteConfig';
 import { fetchStreamers } from './services/streamerService';
 import { useMultiwatch } from './hooks/useMultiwatch';
@@ -9,15 +9,30 @@ import { Toolbar } from './components/Toolbar';
 import { RosterDrawer } from './components/RosterDrawer';
 import { StreamGrid } from './components/StreamGrid';
 import { ChatDrawer } from './components/ChatDrawer';
-import {
-  StandaloneClipPage,
-  StandaloneImagePage,
-  StandaloneVideoPage,
-} from './components/MedyaPage';
-import { AdminPage } from './components/AdminPage';
 import { ChannelSuggestModal } from './components/ChannelSuggestModal';
+import { ShortcutsModal } from './components/ShortcutsModal';
 import { Toast } from './components/Toast';
 import { YouTubeBadge } from './components/YouTubeBadge';
+import { isEditableEventTarget } from './utils/dialogFocus';
+
+const StandaloneImagePage = lazy(() =>
+  import('./components/MedyaPage').then((m) => ({ default: m.StandaloneImagePage }))
+);
+const StandaloneVideoPage = lazy(() =>
+  import('./components/MedyaPage').then((m) => ({ default: m.StandaloneVideoPage }))
+);
+const StandaloneClipPage = lazy(() =>
+  import('./components/MedyaPage').then((m) => ({ default: m.StandaloneClipPage }))
+);
+const AdminPage = lazy(() =>
+  import('./components/AdminPage').then((m) => ({ default: m.AdminPage }))
+);
+
+const RouteFallback: React.FC = () => (
+  <div className="flex-1 flex items-center justify-center p-6 text-xs text-slate-400">
+    Sayfa yükleniyor...
+  </div>
+);
 
 /** Rail-control fly-out window (2026-12-09): the stagger choreography runs
  *  240ms of steps + a 50ms duration = 290ms; the 10ms buffer keeps the
@@ -33,6 +48,7 @@ export const App: React.FC = () => {
   const { route, navigate } = useAppRoute();
   const [rosterStreams, setRosterStreams] = useState<StreamItem[]>(ALL_CONFIG_STREAMS);
   const [isSuggestModalOpen, setIsSuggestModalOpen] = useState(false);
+  const [isShortcutsModalOpen, setIsShortcutsModalOpen] = useState(false);
 
   // Rail-control lifecycle (2026-12-09): leaving multiwatch keeps the
   // workspace controls mounted through their LIFO fly-out, then drops them —
@@ -120,14 +136,7 @@ export const App: React.FC = () => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
 
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.isContentEditable)
-      ) {
+      if (isEditableEventTarget(e.target)) {
         return;
       }
 
@@ -144,11 +153,7 @@ export const App: React.FC = () => {
       }
       if (e.key === '?') {
         e.preventDefault();
-        setToast({
-          id: `shortcuts-${Date.now()}`,
-          message: 'Kısayollar: R Kadro · C Sohbet · 1-9 Odakla',
-          type: 'info',
-        });
+        setIsShortcutsModalOpen(prev => !prev);
         return;
       }
 
@@ -189,6 +194,7 @@ export const App: React.FC = () => {
         notificationsEnabled={notificationsEnabled}
         notificationPermission={notificationPermission}
         onToggleNotifications={toggleNotifications}
+        onOpenShortcuts={() => setIsShortcutsModalOpen(true)}
         serverStatuses={serverStatuses}
       >
         {/* Multiwatch workspace controls ride in the rail (2026-12-08:
@@ -301,47 +307,57 @@ export const App: React.FC = () => {
 
         {route === 'eserler' && (
           <div className="flex-1 min-h-0 min-w-0 flex flex-col animate-page-in">
-            <StandaloneImagePage source="fanart" onNotify={setToast} onNavigateRoute={navigate} />
+            <Suspense fallback={<RouteFallback />}>
+              <StandaloneImagePage source="fanart" onNotify={setToast} onNavigateRoute={navigate} />
+            </Suspense>
           </div>
         )}
 
         {route === 'ekran-goruntuleri' && (
           <div className="flex-1 min-h-0 min-w-0 flex flex-col animate-page-in">
-            <StandaloneImagePage
-              source="screenshots"
-              onNotify={setToast}
-              onNavigateRoute={navigate}
-            />
+            <Suspense fallback={<RouteFallback />}>
+              <StandaloneImagePage
+                source="screenshots"
+                onNotify={setToast}
+                onNavigateRoute={navigate}
+              />
+            </Suspense>
           </div>
         )}
 
         {route === 'videolar' && (
           <div className="flex-1 min-h-0 min-w-0 flex flex-col animate-page-in">
-            <StandaloneVideoPage onNotify={setToast} onNavigateRoute={navigate} />
+            <Suspense fallback={<RouteFallback />}>
+              <StandaloneVideoPage onNotify={setToast} onNavigateRoute={navigate} />
+            </Suspense>
           </div>
         )}
 
         {route === 'klipler' && (
           <div className="flex-1 min-h-0 min-w-0 flex flex-col animate-page-in">
-            <StandaloneClipPage onNotify={setToast} onNavigateRoute={navigate} />
+            <Suspense fallback={<RouteFallback />}>
+              <StandaloneClipPage onNotify={setToast} onNavigateRoute={navigate} />
+            </Suspense>
           </div>
         )}
 
         {route === 'admin' && (
           <div className="flex-1 min-h-0 min-w-0 flex flex-col animate-page-in">
-            <AdminPage
-              rosterStreams={rosterStreams}
-              onStreamersChange={setRosterStreams}
-              onNavigate={navigate}
-              onNotify={setToast}
-            />
+            <Suspense fallback={<RouteFallback />}>
+              <AdminPage
+                rosterStreams={rosterStreams}
+                onStreamersChange={setRosterStreams}
+                onNavigate={navigate}
+                onNotify={setToast}
+              />
+            </Suspense>
           </div>
         )}
 
         {shouldShowLegalFooter(route, streams.length) && (
           <footer
             aria-label="Yasal bağlantılar ve YouTube bildirimi"
-            className="shrink-0 border-t border-line/40 bg-page/95 px-4 py-1.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[11px] text-slate-500"
+            className="shrink-0 border-t border-line/40 bg-page/95 px-4 py-1.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[11px] text-slate-400"
           >
             <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
               <span className="font-medium text-slate-400">Artline Naruto RP</span>
@@ -392,6 +408,12 @@ export const App: React.FC = () => {
             message: `"${suggestion.name}" (@${suggestion.channel}) öneriniz alındı! Yönetici onayından sonra kadroya eklenecektir.`,
           });
         }}
+      />
+
+      {/* Keyboard shortcuts cheatsheet */}
+      <ShortcutsModal
+        isOpen={isShortcutsModalOpen}
+        onClose={() => setIsShortcutsModalOpen(false)}
       />
 
       {/* Notifications */}

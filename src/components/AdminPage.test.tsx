@@ -477,5 +477,24 @@ describe('PublishedVideoCard mirror badges & retry gating', () => {
       />
     );
     expect(publishedHtml).toContain('aria-label="Streamable Klip öne çıkanlardan kaldır"');
+    expect(publishedHtml).toContain('aria-label="Streamable Klip düzenle"');
+    expect(publishedHtml).toContain('aria-label="Streamable Klip sil"');
+  });
+
+  it('associates every FanartEditModal label with its control via htmlFor/id', () => {
+    const html = renderToStaticMarkup(
+      <FanartEditModal
+        item={fanartItem}
+        isBusy={false}
+        onClose={noop}
+        onSave={noop}
+        onItemChange={noop}
+      />
+    );
+    const forMatches = Array.from(html.matchAll(/for="([^"]+)"/g)).map((m) => m[1]);
+    expect(forMatches.length).toBeGreaterThanOrEqual(5);
+    for (const id of forMatches) {
+      expect(html).toContain(`id="${id}"`);
+    }
   });
 });

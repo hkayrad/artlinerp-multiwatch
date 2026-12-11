@@ -303,6 +303,7 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
               type="button"
               onClick={() => setSearchQuery('')}
               className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200"
+              aria-label="Aramayı temizle"
               title="Aramayı temizle"
             >
               <X className="w-3.5 h-3.5" />
@@ -360,7 +361,7 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
           >
             <AllVillagesEmblem className="w-3 h-3 shrink-0" />
             <span className="truncate">{VILLAGE_META.all.label}</span>
-            <span className="text-[10px] opacity-80">{allRosterStreams.length}</span>
+            <span className="font-mono tabular-nums text-[10px] opacity-80">{allRosterStreams.length}</span>
           </button>
 
           <button
@@ -374,7 +375,7 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
           >
             <KonohaEmblem className="w-3 h-3 shrink-0" />
             <span className="truncate">{VILLAGE_META.konoha.label}</span>
-            <span className="text-[10px] opacity-80">{konohaCount}</span>
+            <span className="font-mono tabular-nums text-[10px] opacity-80">{konohaCount}</span>
           </button>
 
           <button
@@ -388,7 +389,7 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
           >
             <SunaEmblem className="w-3 h-3 shrink-0" />
             <span className="truncate">{VILLAGE_META.suna.label}</span>
-            <span className="text-[10px] opacity-80">{sunaCount}</span>
+            <span className="font-mono tabular-nums text-[10px] opacity-80">{sunaCount}</span>
           </button>
         </div>
 
@@ -549,13 +550,13 @@ export const RosterDrawer: React.FC<RosterDrawerProps> = ({
                         {isLive && typeof status?.viewers === 'number' && (
                           <span
                             title="İzleyici"
-                            className="font-mono text-[10px] text-slate-300 shrink-0"
+                            className="font-mono tabular-nums text-[10px] text-slate-300 shrink-0"
                           >
                             • {status.viewers.toLocaleString('tr-TR')}
                           </span>
                         )}
                         {!isLive && stream.roleTag && (
-                          <span className="text-[10px] text-slate-500 truncate">
+                          <span className="text-[10px] text-slate-400 truncate">
                             {stream.roleTag}
                           </span>
                         )}

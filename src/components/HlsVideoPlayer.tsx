@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import Hls from 'hls.js';
 import { ExternalLink } from 'lucide-react';
 
 interface HlsVideoPlayerProps {
@@ -37,27 +36,40 @@ export const HlsVideoPlayer: React.FC<HlsVideoPlayerProps> = ({
     const video = videoRef.current;
     if (!video || !hlsNeeded) return;
 
-    if (Hls.isSupported()) {
-      const hls = new Hls({ enableWorker: true });
-      hls.loadSource(src);
-      hls.attachMedia(video);
-      hls.on(Hls.Events.ERROR, (_evt, data) => {
-        if (data.fatal) {
-          setHasPlaybackError(true);
-          hls.destroy();
-        }
-      });
-      return () => {
-        hls.destroy();
-      };
-    }
+    let cancelled = false;
+    let hlsInstance: { destroy: () => void } | null = null;
 
     if (video.canPlayType('application/vnd.apple.mpegurl')) {
       video.src = src;
       return;
     }
 
-    setHasPlaybackError(true);
+    import('hls.js')
+      .then(({ default: Hls }) => {
+        if (cancelled) return;
+        if (!Hls.isSupported()) {
+          setHasPlaybackError(true);
+          return;
+        }
+        const hls = new Hls({ enableWorker: true });
+        hlsInstance = hls;
+        hls.loadSource(src);
+        hls.attachMedia(video);
+        hls.on(Hls.Events.ERROR, (_evt, data) => {
+          if (data.fatal) {
+            setHasPlaybackError(true);
+            hls.destroy();
+          }
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setHasPlaybackError(true);
+      });
+
+    return () => {
+      cancelled = true;
+      hlsInstance?.destroy();
+    };
   }, [src, hlsNeeded]);
 
   if (hasPlaybackError) {

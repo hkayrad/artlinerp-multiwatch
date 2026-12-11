@@ -21,6 +21,7 @@ import {
   normalizeCreatorUrl,
 } from '../utils/mediaGalleryUtils';
 import { LightboxFilmstripItem, MediaLightboxShell } from './MediaLightboxShell';
+import { isEditableEventTarget } from '../utils/dialogFocus';
 
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 3;
@@ -147,6 +148,8 @@ export const FanartLightbox: React.FC<FanartLightboxProps> = ({
   useEffect(() => {
     if (!item) return;
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (isEditableEventTarget(e.target)) return;
       const action = resolveLightboxNavAction(e.key, hasPrev, hasNext);
       if (action === 'close') {
         onClose();
@@ -161,7 +164,6 @@ export const FanartLightbox: React.FC<FanartLightboxProps> = ({
         return;
       }
 
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === '+' || e.key === '=') {
         e.preventDefault();
         setZoom((z) => clampLightboxZoom(z + ZOOM_STEP));

@@ -223,4 +223,10 @@ describe('NavRail', () => {
     expect(html.split('bg-red-400').length - 1).toBe(1);
     expect(html.split('bg-emerald-400').length - 1).toBe(0);
   });
+
+  it('marks only the active route with aria-current="page"', () => {
+    const html = renderRail({ activeRoute: 'eserler' });
+    expect(buttonTag(html, 'aria-label="Eserler"')).toContain('aria-current="page"');
+    expect(buttonTag(html, 'aria-label="Yayınlar"')).not.toContain('aria-current');
+  });
 });

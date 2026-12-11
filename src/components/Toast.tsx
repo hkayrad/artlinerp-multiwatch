@@ -5,6 +5,10 @@ export interface ToastMessage {
   id: string;
   type: 'success' | 'error' | 'info';
   message: string;
+  action?: {
+    label: string;
+    onClick: () => void;
+  };
 }
 
 /** Shared auto-dismiss window (§6.3): every toast surface dismisses on this. */
@@ -70,6 +74,18 @@ export const Toast: React.FC<ToastProps> = ({ toast, onClose }) => {
           <Info className="w-4 h-4 text-slate-400 shrink-0" />
         )}
         <span className="leading-snug">{toast.message}</span>
+        {toast.action && (
+          <button
+            type="button"
+            onClick={() => {
+              toast.action?.onClick();
+              onClose();
+            }}
+            className="ml-1 px-2 py-0.5 rounded-md bg-orange-600 hover:bg-orange-500 text-white text-xs font-semibold transition-colors shrink-0"
+          >
+            {toast.action.label}
+          </button>
+        )}
         <button
           type="button"
           onClick={onClose}

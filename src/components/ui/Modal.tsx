@@ -1,6 +1,7 @@
-import React, { useEffect, useId } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { useDialogFocusManagement } from '../../utils/dialogFocus';
 
 interface ModalProps {
   isOpen: boolean;
@@ -31,6 +32,9 @@ export const Modal: React.FC<ModalProps> = ({
   children,
 }) => {
   const titleId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  useDialogFocusManagement(isOpen, dialogRef);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -54,9 +58,11 @@ export const Modal: React.FC<ModalProps> = ({
       }}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className={`w-full ${
           size === 'md' ? 'max-w-md' : 'max-w-lg'
-        } bg-surface border border-line/70 rounded-2xl shadow-2xl shadow-black/50 overflow-hidden max-h-[92dvh] flex flex-col`}
+        } bg-surface border border-line/70 rounded-2xl shadow-2xl shadow-black/50 overflow-hidden max-h-[92dvh] flex flex-col outline-none`}
       >
         <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-line/80 bg-page/60 shrink-0">
           <div className="flex items-center gap-2 min-w-0">

@@ -520,4 +520,31 @@ describe('ClipGallery & Standalone media pages (#Kick clips standalone pages)', 
     expect(pageHtml).toContain('>En Eski<');
     expect(pageHtml).toContain('>Rastgele<');
   });
+
+  it('wraps standalone pages in a <main> landmark with an <h1> and accessible refresh button', () => {
+    const eserHtml = renderPage();
+    expect(eserHtml).toContain('<main ');
+    expect(eserHtml).toContain('<h1 ');
+    expect(eserHtml).toContain('aria-label="Galeriyi yenile"');
+
+    const videoHtml = renderToStaticMarkup(<StandaloneVideoPage onNotify={noop} />);
+    expect(videoHtml).toContain('<main ');
+    expect(videoHtml).toContain('<h1 ');
+    expect(videoHtml).toContain('aria-label="Galeriyi yenile"');
+  });
+
+  it('renders upload and filter-reset CTAs inside gallery empty states when handlers are supplied', () => {
+    const emptyHtml = renderGallery({
+      submitLabel: 'Fanart Gönder',
+      onOpenSubmit: noop,
+    });
+    expect(emptyHtml).toContain('>Fanart Gönder<');
+
+    const noMatchHtml = renderGallery({
+      items: [makeItem({ id: 'a1' })],
+      filteredItems: [],
+      onResetFilters: noop,
+    });
+    expect(noMatchHtml).toContain('>Filtreleri Sıfırla<');
+  });
 });

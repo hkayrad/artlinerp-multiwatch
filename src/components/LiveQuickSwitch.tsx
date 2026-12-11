@@ -108,7 +108,7 @@ export const LiveQuickSwitch: React.FC<LiveQuickSwitchProps> = ({
             }`}
           />
         </span>
-        <span className="font-mono text-[11px]">
+        <span className="font-mono tabular-nums text-[11px]">
           {isLoading && liveStreams.length === 0
             ? '...'
             : `${liveStreams.length} Canlı`}
@@ -144,6 +144,7 @@ export const LiveQuickSwitch: React.FC<LiveQuickSwitchProps> = ({
                 type="button"
                 onClick={onRefresh}
                 disabled={isLoading}
+                aria-label="Canlı durumları yenile"
                 title="Canlı durumları yenile"
                 className="p-1.5 rounded-md text-slate-400 hover:text-slate-100 hover:bg-raised transition-colors disabled:opacity-50"
               >

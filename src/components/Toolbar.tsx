@@ -9,6 +9,8 @@ import {
   Trash2,
   Bookmark,
   Plus,
+  Check,
+  X,
 } from 'lucide-react';
 import { StreamItem } from '../config/siteConfig';
 import { LiveStatusInfo } from '../services/streamStatus';
@@ -38,7 +40,7 @@ function CountChip({
   const tone = selected ? 'bg-black text-white' : idleClass ?? 'bg-white text-slate-900';
   return (
     <span
-      className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full ${tone} font-mono text-[10px] font-bold leading-none md:absolute md:-top-1 md:-right-1`}
+      className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full ${tone} font-mono tabular-nums text-[10px] font-bold leading-none md:absolute md:-top-1 md:-right-1`}
     >
       {count}
     </span>
@@ -122,6 +124,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   const [isPresetMenuOpen, setIsPresetMenuOpen] = useState(false);
   const [isGroupsMenuOpen, setIsGroupsMenuOpen] = useState(false);
   const [newPresetName, setNewPresetName] = useState('');
+  const [confirmDeletePresetId, setConfirmDeletePresetId] = useState<string | null>(null);
 
   // React 18's DOM types predate the inert attribute (React 19 adds it as a
   // first-class prop); the empty-string form is the canonical pre-19 markup.
@@ -149,12 +152,14 @@ export const Toolbar: React.FC<ToolbarProps> = ({
       }
       if (groupsMenuRef.current && !groupsMenuRef.current.contains(e.target as Node)) {
         setIsGroupsMenuOpen(false);
+        setConfirmDeletePresetId(null);
       }
     };
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setIsPresetMenuOpen(false);
         setIsGroupsMenuOpen(false);
+        setConfirmDeletePresetId(null);
       }
     };
     document.addEventListener('mousedown', handleOutside);
@@ -231,14 +236,14 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               type="button"
               onClick={() => onSelectVillage('all', 'live')}
               aria-label="Her iki köyün canlı POV yayınlarını aç"
-              className={`hidden sm:flex items-center gap-1.5 h-7 px-2.5 rounded-md text-xs font-semibold transition-colors md:relative md:h-8 md:w-8 md:justify-center md:px-0 ${
+              className={`flex items-center gap-1.5 h-7 px-2 sm:px-2.5 rounded-md text-xs font-semibold transition-colors md:relative md:h-8 md:w-8 md:justify-center md:px-0 ${
                 activeVillage === 'all'
                   ? VILLAGE_META.all.activeClass
                   : `text-slate-300 ${VILLAGE_META.all.hoverTextClass} hover:bg-raised`
               }`}
             >
               <AllVillagesEmblem className="w-3.5 h-3.5 shrink-0" />
-              <span className="md:hidden">{VILLAGE_META.all.label}</span>
+              <span className="hidden sm:inline md:hidden">{VILLAGE_META.all.label}</span>
               {totalLiveCount > 0 && (
                 <CountChip
                   count={totalLiveCount}
@@ -324,7 +329,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
 
       {/* Right: Unified Controls (vertical stack inside the rail at md+) */}
       <div className="rail-controls-stack flex items-center gap-1.5 shrink-0 md:flex-col md:gap-1">
-        <span className="hidden md:block w-5 h-px bg-line/50 my-0.5 shrink-0" aria-hidden="true" />
+        <span className="nav-rail-divider hidden md:block w-5 h-px bg-line/50 my-0.5 shrink-0" aria-hidden="true" />
         {/* Unified 3-way Layout Switcher — single source, rendered at all
             widths; the mobile-menu duplicate is gone. */}
         <div className="flex items-center bg-page/40 p-0.5 rounded-lg md:flex-col">
@@ -499,16 +504,40 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                             {preset.channels.length} POV
                           </span>
                         </button>
-                        {onDeleteCustomPreset && (
-                          <button
-                            type="button"
-                            onClick={() => onDeleteCustomPreset(preset.id)}
-                            aria-label={`${preset.name} grubunu sil`}
-                            className="p-1 rounded text-slate-500 hover:text-rose-400 transition-colors shrink-0"
-                          >
-                            <Trash2 className="w-3 h-3" />
-                          </button>
-                        )}
+                        {onDeleteCustomPreset &&
+                          (confirmDeletePresetId === preset.id ? (
+                            <div className="flex items-center gap-0.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onDeleteCustomPreset(preset.id);
+                                  setConfirmDeletePresetId(null);
+                                }}
+                                aria-label={`${preset.name} grubunu kalıcı sil`}
+                                className="px-1.5 py-0.5 rounded bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-bold inline-flex items-center gap-0.5 transition-colors"
+                              >
+                                <Check className="w-2.5 h-2.5" />
+                                <span>Sil</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeletePresetId(null)}
+                                aria-label="Silmeyi iptal et"
+                                className="p-1 rounded bg-raised text-slate-300 hover:text-white transition-colors"
+                              >
+                                <X className="w-2.5 h-2.5" />
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeletePresetId(preset.id)}
+                              aria-label={`${preset.name} grubunu sil`}
+                              className="p-1 rounded text-slate-400 hover:text-rose-400 transition-colors shrink-0"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          ))}
                       </div>
                     ))}
                   </div>

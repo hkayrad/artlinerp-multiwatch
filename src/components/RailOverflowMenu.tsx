@@ -36,6 +36,7 @@ interface RailOverflowMenuProps {
   notificationPermission?: NotificationPermissionState;
   notificationSupported?: boolean;
   onToggleNotifications?: () => void;
+  onOpenShortcuts?: () => void;
 }
 
 /**
@@ -62,6 +63,7 @@ export const RailOverflowMenu: React.FC<RailOverflowMenuProps> = ({
   notificationPermission = 'default',
   notificationSupported,
   onToggleNotifications,
+  onOpenShortcuts,
 }) => {
   const showNotificationToggle =
     (notificationSupported ?? isNotificationSupported()) &&
@@ -107,7 +109,7 @@ export const RailOverflowMenu: React.FC<RailOverflowMenuProps> = ({
           onClick={onToggle}
           aria-expanded={isOpen}
           aria-label="Diğer seçenekler ve kısayollar"
-          className={`flex items-center justify-center h-9 w-9 rounded-lg transition-colors duration-150 ${
+          className={`nav-rail-overflow flex items-center justify-center h-9 w-9 rounded-lg transition-colors duration-150 ${
             isOpen
               ? 'bg-raised text-slate-100'
               : 'text-slate-500 hover:text-slate-200 hover:bg-raised'
@@ -217,8 +219,22 @@ export const RailOverflowMenu: React.FC<RailOverflowMenuProps> = ({
           {/* Keyboard Shortcuts (multiwatch only) */}
           {activeRoute === 'multiwatch' && (
             <div className="px-2.5 py-2 border-t border-line/50 space-y-1.5">
-              <div className="text-[11px] font-semibold text-slate-400">
-                Klavye Kısayolları
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold text-slate-400">
+                  Klavye Kısayolları
+                </span>
+                {onOpenShortcuts && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenShortcuts();
+                    }}
+                    className="text-[11px] font-medium text-orange-400 hover:text-orange-300 transition-colors"
+                  >
+                    Tümü (?)
+                  </button>
+                )}
               </div>
               <div className="grid grid-cols-3 gap-2 text-[11px] text-slate-300">
                 <div className="flex items-center justify-between gap-1">
@@ -291,7 +307,7 @@ export const RailOverflowMenu: React.FC<RailOverflowMenuProps> = ({
                   }}
                   aria-label="Yönetici Paneli"
                   title="Yönetici Paneli"
-                  className="p-1.5 rounded-md text-slate-600 hover:text-slate-300 hover:bg-raised transition-colors"
+                  className="p-1.5 rounded-md text-slate-400 hover:text-slate-200 hover:bg-raised transition-colors"
                 >
                   <Lock className="w-3 h-3" />
                 </button>

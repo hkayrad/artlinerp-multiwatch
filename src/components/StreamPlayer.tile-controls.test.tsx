@@ -342,10 +342,11 @@ describe('StreamPlayer overlay during drag', () => {
     expect(html).toContain('pointer-events-none');
   });
 
-  it('renders a touch-only controls toggle in the slim top bar (#30) and live title snippet', () => {
+  it('renders a keyboard-and-touch controls toggle in the slim top bar (#30, P0-1) and live title snippet', () => {
     const html = renderPlayer({ liveStatus });
     expect(html).toContain('aria-label="Yayın kontrollerini göster"');
-    expect(html).toContain('[@media(hover:hover)]:hidden');
+    expect(html).toContain('[@media(hover:hover)]:opacity-0');
+    expect(html).toContain('[@media(hover:hover)]:focus-visible:opacity-100');
     expect(html).toContain('Jonin Chuunin Exam');
   });
 });

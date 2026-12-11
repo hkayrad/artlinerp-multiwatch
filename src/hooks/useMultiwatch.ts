@@ -311,9 +311,16 @@ export function useMultiwatch(
   // state gets the same window. showToast just raises the toast.
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
-  const showToast = useCallback((message: string, type: 'success' | 'error' | 'info' = 'success') => {
-    setToast({ id: Date.now().toString(), message, type });
-  }, []);
+  const showToast = useCallback(
+    (
+      message: string,
+      type: 'success' | 'error' | 'info' = 'success',
+      action?: ToastMessage['action']
+    ) => {
+      setToast({ id: Date.now().toString(), message, type, action });
+    },
+    []
+  );
 
   // Browser history sync (pushState on navigation changes + popstate for Back/Forward)
   const hasInitializedHistoryRef = useRef(false);
@@ -554,14 +561,25 @@ export function useMultiwatch(
     }
   }, [showToast]);
 
-  // Clear all streams
+  // Clear all streams (with one-click Undo in the toast)
   const clearAllStreams = useCallback(() => {
+    const previousStreams = streamsRef.current;
+    if (previousStreams.length === 0) return;
+    const previousFocused = focusedStreamId;
+    const previousVillage = activeVillage;
     hasUserInteractedRef.current = true;
     setStreams([]);
     setFocusedStreamId(null);
     setActiveVillage('custom');
-    showToast('Tüm yayınlar temizlendi', 'info');
-  }, [showToast]);
+    showToast('Tüm yayınlar temizlendi', 'info', {
+      label: 'Geri Al',
+      onClick: () => {
+        setStreams(previousStreams);
+        setFocusedStreamId(previousFocused);
+        setActiveVillage(previousVillage);
+      },
+    });
+  }, [activeVillage, focusedStreamId, showToast]);
 
   // Focus or unfocus stream (toggles Theatre mode when clicking an already-focused stream)
   const focusStream = useCallback((id: string, switchToTheatre = true) => {

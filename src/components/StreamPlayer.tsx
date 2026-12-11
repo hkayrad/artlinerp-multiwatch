@@ -259,7 +259,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
             identity cluster can never flow onto the kick.cx attribution
             badge (embed top-right) and cover it. */}
         <div
-          className="absolute top-0 inset-x-0 z-20 h-8 pl-2 pr-[150px] bg-gradient-to-b from-black/70 via-black/30 to-transparent flex items-center gap-2 select-none pointer-events-none"
+          className="stream-tile-bar absolute top-0 inset-x-0 z-20 h-8 pl-2 pr-[150px] bg-gradient-to-b from-black/70 via-black/30 to-transparent flex items-center gap-2 select-none pointer-events-none"
         >
           {/* Left cluster: Drag Handle + Slot + Platform + Streamer + Live/Viewers + Role */}
           <div className="flex items-center gap-1.5 min-w-0">
@@ -280,7 +280,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
             )}
             {typeof slotNumber === 'number' && (
               <span
-                className="hidden sm:inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded bg-black/50 text-[10px] font-bold text-slate-300 shrink-0"
+                className="hidden sm:inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded bg-black/50 font-mono tabular-nums text-[10px] font-bold text-slate-300 shrink-0"
                 title={`Klavye kısayolu: ${slotNumber} (Odakla)`}
               >
                 {slotNumber}
@@ -306,10 +306,15 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
                 failures into isLive:false (the precise distinction is
                 deferred as #29). No liveStatus at all stays dot-less. */}
             {liveStatus && !liveStatus.isLive && (
-              <span
-                className="w-1.5 h-1.5 rounded-full bg-slate-500 shrink-0"
-                title="Yayın kapalı veya durum bilgisi yok"
-              />
+              <>
+                <span
+                  className="w-1.5 h-1.5 rounded-full bg-slate-500 shrink-0"
+                  title="Yayın kapalı veya durum bilgisi yok"
+                />
+                <span className="tile-meta px-1.5 py-0.5 rounded bg-black/55 text-[10px] font-medium text-slate-400 shrink-0">
+                  Çevrimdışı
+                </span>
+              </>
             )}
             <span
               title={liveStatus?.title || stream.name || stream.channel}
@@ -320,7 +325,7 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
             {liveStatus?.isLive && typeof liveStatus.viewers === 'number' && (
               <span
                 title="İzleyici"
-                className="tile-meta items-center gap-0.5 font-mono text-[10px] px-1.5 py-0.5 rounded bg-black/50 text-slate-300 shrink-0"
+                className="tile-meta items-center gap-0.5 font-mono tabular-nums text-[10px] px-1.5 py-0.5 rounded bg-black/50 text-slate-300 shrink-0"
               >
                 <Users className="w-2.5 h-2.5 text-slate-400" />
                 {liveStatus.viewers.toLocaleString('tr-TR')}
@@ -348,9 +353,9 @@ export const StreamPlayer: React.FC<StreamPlayerProps> = React.memo(({
               aria-expanded={controlsOpen}
               aria-label={controlsOpen ? 'Yayın kontrollerini gizle' : 'Yayın kontrollerini göster'}
               title={controlsOpen ? 'Kontrolleri gizle' : 'Kontrolleri göster'}
-              className={`pointer-events-auto [@media(hover:hover)]:hidden p-1 rounded transition-colors shrink-0 ${
+              className={`pointer-events-auto [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:focus-visible:opacity-100 [@media(hover:hover)]:group-hover:opacity-100 p-1 rounded transition-colors shrink-0 ${
                 controlsOpen
-                  ? 'bg-orange-600 text-white'
+                  ? 'bg-orange-600 text-white [@media(hover:hover)]:opacity-100'
                   : 'text-slate-300 hover:text-white bg-raised/80'
               }`}
             >

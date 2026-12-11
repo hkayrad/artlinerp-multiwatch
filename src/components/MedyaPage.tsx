@@ -161,6 +161,77 @@ const FeaturedMediaStrip: React.FC<{
   );
 };
 
+interface MediaSectionHeaderProps {
+  icon: React.ReactNode;
+  title: string;
+  intro: string;
+  isLoading: boolean;
+  onRefresh: () => void;
+  submitLabel: string;
+  onOpenSubmit: () => void;
+  extraAction?: React.ReactNode;
+}
+
+const MediaSectionHeader: React.FC<MediaSectionHeaderProps> = ({
+  icon,
+  title,
+  intro,
+  isLoading,
+  onRefresh,
+  submitLabel,
+  onOpenSubmit,
+  extraAction,
+}) => (
+  <section className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-line/40">
+    <div className="space-y-1.5">
+      <div className="flex items-center gap-2">
+        {icon}
+        <h1 className="text-xl sm:text-2xl font-bold text-slate-100 naruto-title">{title}</h1>
+      </div>
+      <p className="text-sm text-slate-400">{intro}</p>
+    </div>
+
+    <div className="flex flex-wrap items-center gap-2">
+      {extraAction}
+      <button
+        type="button"
+        onClick={onRefresh}
+        aria-label="Galeriyi yenile"
+        title="Galeriyi yenile"
+        className="h-10 w-10 rounded-lg bg-surface/80 hover:bg-raised border border-line/50 text-slate-300 hover:text-white inline-flex items-center justify-center transition-colors"
+      >
+        <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+      </button>
+
+      <Button variant="primary" className="h-10" onClick={onOpenSubmit}>
+        <Upload className="w-4 h-4" />
+        <span>{submitLabel}</span>
+      </Button>
+    </div>
+  </section>
+);
+
+const MediaCardSkeleton: React.FC<{ variant: 'image' | 'video' }> = ({ variant }) => (
+  <div
+    className={`rounded-2xl bg-surface/70 border border-line/30 overflow-hidden flex flex-col animate-pulse ${
+      variant === 'image' ? 'h-72' : ''
+    }`}
+  >
+    <div
+      className={`w-full bg-raised/60 ${
+        variant === 'image' ? 'flex-1 min-h-0' : 'aspect-video'
+      }`}
+    />
+    <div className="p-3 space-y-2 shrink-0">
+      <div className="h-3.5 w-3/4 rounded bg-raised/80" />
+      <div className="flex items-center justify-between gap-2">
+        <div className="h-3 w-1/3 rounded bg-raised/60" />
+        <div className="h-3 w-1/4 rounded bg-raised/50" />
+      </div>
+    </div>
+  </div>
+);
+
 interface FanartGalleryProps {
   isLoading: boolean;
   loadError: string | null;
@@ -171,6 +242,9 @@ interface FanartGalleryProps {
   /** Source-specific empty-state copy (MEDYA_SOURCES). */
   emptyTitle: string;
   emptyHint: string;
+  submitLabel?: string;
+  onOpenSubmit?: () => void;
+  onResetFilters?: () => void;
   /**
    * Admin move control (#35, D3): presence gates rendering — visitors never
    * see the button. The label names the destination category ("Taşı: ...").
@@ -198,6 +272,9 @@ export const FanartGallery: React.FC<FanartGalleryProps> = ({
   filteredItems,
   emptyTitle,
   emptyHint,
+  submitLabel,
+  onOpenSubmit,
+  onResetFilters,
   moveControl,
   onFilterCreator,
   onOpenItem,
@@ -230,10 +307,7 @@ export const FanartGallery: React.FC<FanartGalleryProps> = ({
       ) : isLoading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">
           {Array.from({ length: 8 }).map((_, i) => (
-            <div
-              key={i}
-              className="h-72 rounded-2xl bg-surface/70 border border-line/30 animate-pulse"
-            />
+            <MediaCardSkeleton key={i} variant="image" />
           ))}
         </div>
       ) : filteredItems.length === 0 ? (
@@ -247,6 +321,17 @@ export const FanartGallery: React.FC<FanartGalleryProps> = ({
               {items.length === 0 ? emptyHint : 'Farklı bir köy filtresi veya arama kelimesi deneyin.'}
             </p>
           </div>
+          {items.length === 0 && onOpenSubmit && submitLabel && (
+            <Button variant="primary" className="h-9" onClick={onOpenSubmit}>
+              <Upload className="w-3.5 h-3.5" />
+              <span>{submitLabel}</span>
+            </Button>
+          )}
+          {items.length > 0 && onResetFilters && (
+            <Button variant="secondary" className="h-9" onClick={onResetFilters}>
+              Filtreleri Sıfırla
+            </Button>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">
@@ -261,7 +346,7 @@ export const FanartGallery: React.FC<FanartGalleryProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenItem(item.id)}
-                    className="w-full h-full block focus:outline-none"
+                    className="w-full h-full block"
                     aria-label={`${item.title} eserini büyüt`}
                   >
                     <div className="relative w-full h-full group-hover:scale-105 transition-transform duration-300">
@@ -636,36 +721,23 @@ const ImageGallerySection: React.FC<ImageGallerySectionProps> = ({
     ? { label: `Taşı: ${meta.moveDestinationLabel}`, onMove: handleMove }
     : undefined;
 
+  const resetFilters = () => {
+    setSelectedVillage('all');
+    setSearchQuery('');
+    setCreatorFilter(null);
+  };
+
   return (
     <>
-      {/* Top Action & Filter Bar — the dissolved FanartPage header */}
-      <section className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-line/40">
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2">
-            <ImageIcon className="w-6 h-6 text-orange-400" />
-            <h2 className="text-xl sm:text-2xl font-bold text-slate-100 naruto-title">
-              {meta.title}
-            </h2>
-          </div>
-          <p className="text-sm text-slate-400">{meta.intro}</p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={refreshGallery}
-            title="Galeriyi yenile"
-            className="h-10 w-10 rounded-lg bg-surface/80 hover:bg-raised border border-line/50 text-slate-300 hover:text-white inline-flex items-center justify-center transition-colors"
-          >
-            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
-          </button>
-
-          <Button variant="primary" className="h-10" onClick={() => setIsUploadOpen(true)}>
-            <Upload className="w-4 h-4" />
-            <span>{meta.submitLabel}</span>
-          </Button>
-        </div>
-      </section>
+      <MediaSectionHeader
+        icon={<ImageIcon className="w-6 h-6 text-orange-400" />}
+        title={meta.title}
+        intro={meta.intro}
+        isLoading={isLoading}
+        onRefresh={refreshGallery}
+        submitLabel={meta.submitLabel}
+        onOpenSubmit={() => setIsUploadOpen(true)}
+      />
 
       {/* Filter Pills & Search — shared bar (#37 extraction, markup verbatim) */}
       <VillageFilterBar
@@ -689,6 +761,9 @@ const ImageGallerySection: React.FC<ImageGallerySectionProps> = ({
         filteredItems={filteredItems}
         emptyTitle={meta.emptyTitle}
         emptyHint={meta.emptyHint}
+        submitLabel={meta.submitLabel}
+        onOpenSubmit={() => setIsUploadOpen(true)}
+        onResetFilters={resetFilters}
         moveControl={moveControl}
         onFilterCreator={setCreatorFilter}
         onOpenItem={setLightboxId}
@@ -745,6 +820,9 @@ interface VideoGalleryProps {
   /** Section-specific empty-state copy (VIDEO_SECTION_COPY). */
   emptyTitle: string;
   emptyHint: string;
+  submitLabel?: string;
+  onOpenSubmit?: () => void;
+  onResetFilters?: () => void;
   onFilterCreator?: (creator: string) => void;
   onOpenItem: (id: string) => void;
 }
@@ -763,6 +841,9 @@ export const VideoGallery: React.FC<VideoGalleryProps> = ({
   filteredItems,
   emptyTitle,
   emptyHint,
+  submitLabel,
+  onOpenSubmit,
+  onResetFilters,
   onFilterCreator,
   onOpenItem,
 }) => {
@@ -794,10 +875,7 @@ export const VideoGallery: React.FC<VideoGalleryProps> = ({
       ) : isLoading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">
           {Array.from({ length: 8 }).map((_, i) => (
-            <div
-              key={i}
-              className="aspect-video rounded-2xl bg-surface/70 border border-line/30 animate-pulse"
-            />
+            <MediaCardSkeleton key={i} variant="video" />
           ))}
         </div>
       ) : filteredItems.length === 0 ? (
@@ -811,6 +889,17 @@ export const VideoGallery: React.FC<VideoGalleryProps> = ({
               {items.length === 0 ? emptyHint : 'Farklı bir köy filtresi veya arama kelimesi deneyin.'}
             </p>
           </div>
+          {items.length === 0 && onOpenSubmit && submitLabel && (
+            <Button variant="primary" className="h-9" onClick={onOpenSubmit}>
+              <Upload className="w-3.5 h-3.5" />
+              <span>{submitLabel}</span>
+            </Button>
+          )}
+          {items.length > 0 && onResetFilters && (
+            <Button variant="secondary" className="h-9" onClick={onResetFilters}>
+              Filtreleri Sıfırla
+            </Button>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">
@@ -826,7 +915,7 @@ export const VideoGallery: React.FC<VideoGalleryProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenItem(item.id)}
-                    className="w-full h-full block focus:outline-none relative"
+                    className="w-full h-full block relative"
                     aria-label={`${item.title} videosunu oynat`}
                   >
                     {thumbnailUrl ? (
@@ -1059,43 +1148,31 @@ export const VideoSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify })
     [isAdmin, notify, setLightboxId]
   );
 
+  const resetFilters = () => {
+    setSelectedVillage('all');
+    setSearchQuery('');
+    setCreatorFilter(null);
+  };
+
   return (
     <>
-      {/* Top Action Bar — mirrors the image sections' header shape */}
-      <section className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-line/40">
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2">
-            <VideoIcon className="w-6 h-6 text-orange-400" />
-            <h2 className="text-xl sm:text-2xl font-bold text-slate-100 naruto-title">
-              {VIDEO_SECTION_COPY.title}
-            </h2>
-          </div>
-          <p className="text-sm text-slate-400">{VIDEO_SECTION_COPY.intro}</p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
+      <MediaSectionHeader
+        icon={<VideoIcon className="w-6 h-6 text-orange-400" />}
+        title={VIDEO_SECTION_COPY.title}
+        intro={VIDEO_SECTION_COPY.intro}
+        isLoading={isLoading}
+        onRefresh={refreshGallery}
+        submitLabel={VIDEO_SECTION_COPY.submitLabel}
+        onOpenSubmit={() => setIsUploadOpen(true)}
+        extraAction={
           <YouTubeBadge
             href={YOUTUBE_CHANNEL_URL}
             label="YouTube"
             title="Artline YouTube Kanalı"
             className="h-10 px-3"
           />
-
-          <button
-            type="button"
-            onClick={refreshGallery}
-            title="Galeriyi yenile"
-            className="h-10 w-10 rounded-lg bg-surface/80 hover:bg-raised border border-line/50 text-slate-300 hover:text-white inline-flex items-center justify-center transition-colors"
-          >
-            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
-          </button>
-
-          <Button variant="primary" className="h-10" onClick={() => setIsUploadOpen(true)}>
-            <Upload className="w-4 h-4" />
-            <span>{VIDEO_SECTION_COPY.submitLabel}</span>
-          </Button>
-        </div>
-      </section>
+        }
+      />
 
       <VillageFilterBar
         selectedVillage={selectedVillage}
@@ -1118,6 +1195,9 @@ export const VideoSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify })
         filteredItems={filteredItems}
         emptyTitle={VIDEO_SECTION_COPY.emptyTitle}
         emptyHint={VIDEO_SECTION_COPY.emptyHint}
+        submitLabel={VIDEO_SECTION_COPY.submitLabel}
+        onOpenSubmit={() => setIsUploadOpen(true)}
+        onResetFilters={resetFilters}
         onFilterCreator={setCreatorFilter}
         onOpenItem={setLightboxId}
       />
@@ -1166,6 +1246,9 @@ interface ClipGalleryProps {
   filteredItems: KickClipItem[];
   emptyTitle: string;
   emptyHint: string;
+  submitLabel?: string;
+  onOpenSubmit?: () => void;
+  onResetFilters?: () => void;
   onFilterCreator?: (creator: string) => void;
   onOpenItem: (id: string) => void;
 }
@@ -1177,6 +1260,9 @@ export const ClipGallery: React.FC<ClipGalleryProps> = ({
   filteredItems,
   emptyTitle,
   emptyHint,
+  submitLabel,
+  onOpenSubmit,
+  onResetFilters,
   onFilterCreator,
   onOpenItem,
 }) => {
@@ -1208,10 +1294,7 @@ export const ClipGallery: React.FC<ClipGalleryProps> = ({
       ) : isLoading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">
           {Array.from({ length: 8 }).map((_, i) => (
-            <div
-              key={i}
-              className="aspect-video rounded-2xl bg-surface/70 border border-line/30 animate-pulse"
-            />
+            <MediaCardSkeleton key={i} variant="video" />
           ))}
         </div>
       ) : filteredItems.length === 0 ? (
@@ -1225,6 +1308,17 @@ export const ClipGallery: React.FC<ClipGalleryProps> = ({
               {items.length === 0 ? emptyHint : 'Farklı bir köy filtresi veya arama kelimesi deneyin.'}
             </p>
           </div>
+          {items.length === 0 && onOpenSubmit && submitLabel && (
+            <Button variant="primary" className="h-9" onClick={onOpenSubmit}>
+              <Upload className="w-3.5 h-3.5" />
+              <span>{submitLabel}</span>
+            </Button>
+          )}
+          {items.length > 0 && onResetFilters && (
+            <Button variant="secondary" className="h-9" onClick={onResetFilters}>
+              Filtreleri Sıfırla
+            </Button>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">
@@ -1240,7 +1334,7 @@ export const ClipGallery: React.FC<ClipGalleryProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenItem(item.id)}
-                    className="w-full h-full block focus:outline-none relative"
+                    className="w-full h-full block relative"
                     aria-label={`${item.title} klibini oynat`}
                   >
                     {item.thumbnailUrl ? (
@@ -1490,35 +1584,23 @@ export const ClipSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify }) 
     [isAdmin, notify, setLightboxId]
   );
 
+  const resetFilters = () => {
+    setSelectedVillage('all');
+    setSearchQuery('');
+    setCreatorFilter(null);
+  };
+
   return (
     <>
-      <section className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-line/40">
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2">
-            <Clapperboard className="w-6 h-6 text-orange-400" />
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-100 naruto-title">
-              {CLIP_SECTION_COPY.title}
-            </h1>
-          </div>
-          <p className="text-sm text-slate-400">{CLIP_SECTION_COPY.intro}</p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={refreshGallery}
-            title="Galeriyi yenile"
-            className="h-10 w-10 rounded-lg bg-surface/80 hover:bg-raised border border-line/50 text-slate-300 hover:text-white inline-flex items-center justify-center transition-colors"
-          >
-            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
-          </button>
-
-          <Button variant="primary" className="h-10" onClick={() => setIsUploadOpen(true)}>
-            <Upload className="w-4 h-4" />
-            <span>{CLIP_SECTION_COPY.submitLabel}</span>
-          </Button>
-        </div>
-      </section>
+      <MediaSectionHeader
+        icon={<Clapperboard className="w-6 h-6 text-orange-400" />}
+        title={CLIP_SECTION_COPY.title}
+        intro={CLIP_SECTION_COPY.intro}
+        isLoading={isLoading}
+        onRefresh={refreshGallery}
+        submitLabel={CLIP_SECTION_COPY.submitLabel}
+        onOpenSubmit={() => setIsUploadOpen(true)}
+      />
 
       <VillageFilterBar
         selectedVillage={selectedVillage}
@@ -1540,6 +1622,9 @@ export const ClipSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify }) 
         filteredItems={filteredItems}
         emptyTitle={CLIP_SECTION_COPY.emptyTitle}
         emptyHint={CLIP_SECTION_COPY.emptyHint}
+        submitLabel={CLIP_SECTION_COPY.submitLabel}
+        onOpenSubmit={() => setIsUploadOpen(true)}
+        onResetFilters={resetFilters}
         onFilterCreator={setCreatorFilter}
         onOpenItem={setLightboxId}
       />
@@ -1644,12 +1729,12 @@ export const StandaloneImagePage: React.FC<{
   const isAdmin = useIsAdminSession();
   const activeRoute: AppRoute = source === 'screenshots' ? 'ekran-goruntuleri' : 'eserler';
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto p-6 sm:p-8">
+    <main className="flex-1 min-h-0 overflow-y-auto p-6 sm:p-8">
       <div className="max-w-7xl mx-auto space-y-6">
         <MediaSiblingNav activeRoute={activeRoute} onNavigateRoute={onNavigateRoute} />
         <ImageGallerySection key={source} source={source} isAdmin={isAdmin} onNotify={onNotify} />
       </div>
-    </div>
+    </main>
   );
 };
 
@@ -1659,12 +1744,12 @@ export const StandaloneVideoPage: React.FC<{
 }> = ({ onNotify, onNavigateRoute }) => {
   const isAdmin = useIsAdminSession();
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto p-6 sm:p-8">
+    <main className="flex-1 min-h-0 overflow-y-auto p-6 sm:p-8">
       <div className="max-w-7xl mx-auto space-y-6">
         <MediaSiblingNav activeRoute="videolar" onNavigateRoute={onNavigateRoute} />
         <VideoSection isAdmin={isAdmin} onNotify={onNotify} />
       </div>
-    </div>
+    </main>
   );
 };
 
@@ -1674,11 +1759,11 @@ export const StandaloneClipPage: React.FC<{
 }> = ({ onNotify, onNavigateRoute }) => {
   const isAdmin = useIsAdminSession();
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto p-6 sm:p-8">
+    <main className="flex-1 min-h-0 overflow-y-auto p-6 sm:p-8">
       <div className="max-w-7xl mx-auto space-y-6">
         <MediaSiblingNav activeRoute="klipler" onNavigateRoute={onNavigateRoute} />
         <ClipSection isAdmin={isAdmin} onNotify={onNotify} />
       </div>
-    </div>
+    </main>
   );
 };

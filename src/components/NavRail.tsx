@@ -16,6 +16,7 @@ interface NavRailProps {
   notificationsEnabled?: boolean;
   notificationPermission?: NotificationPermissionState;
   onToggleNotifications?: () => void;
+  onOpenShortcuts?: () => void;
   /** Live game-server status per village (ozet API via api/ozet.php). One
    *  chip renders per server present; the whole block hides until data
    *  arrives (null = loading or failed — no placeholder, no polling). */
@@ -74,6 +75,7 @@ export const NavRail: React.FC<NavRailProps> = ({
   notificationsEnabled,
   notificationPermission,
   onToggleNotifications,
+  onOpenShortcuts,
   serverStatuses,
   children,
 }) => {
@@ -82,7 +84,7 @@ export const NavRail: React.FC<NavRailProps> = ({
   return (
     <nav
       aria-label="Site gezinmesi"
-      className="h-auto min-h-12 md:h-full w-full md:w-14 shrink-0 bg-surface border-b md:border-b-0 md:border-r border-line/60 flex flex-row flex-wrap md:flex-nowrap md:flex-col items-center gap-1 px-2 md:px-0 md:py-2.5 select-none"
+      className="nav-rail h-auto min-h-12 md:h-full w-full md:w-14 shrink-0 bg-surface border-b md:border-b-0 md:border-r border-line/60 flex flex-row flex-wrap md:flex-nowrap md:flex-col items-center gap-1 px-2 md:px-0 md:py-2.5 select-none"
     >
       {/* Brand — Artline × HKD lockup (2026-12-08): two equal square marks at
           the rail's normal button scale with an × between them, per user
@@ -164,7 +166,7 @@ export const NavRail: React.FC<NavRailProps> = ({
         </span>
       )}
 
-      <span className="hidden md:block w-6 h-px bg-line/50 my-0.5 shrink-0" aria-hidden="true" />
+      <span className="nav-rail-divider hidden md:block w-6 h-px bg-line/50 my-0.5 shrink-0" aria-hidden="true" />
 
       {/* Routes */}
       {ROUTES.map(({ route, label, Icon }) => {
@@ -189,8 +191,9 @@ export const NavRail: React.FC<NavRailProps> = ({
                 }
                 onNavigateRoute(route);
               }}
+              aria-current={isActive ? 'page' : undefined}
               aria-label={routeLabel}
-              className={`h-9 w-9 shrink-0 flex items-center justify-center rounded-lg transition-colors duration-150 ${
+              className={`nav-rail-route h-9 w-9 shrink-0 flex items-center justify-center rounded-lg transition-colors duration-150 ${
                 isActive
                   ? 'bg-orange-500/15 text-orange-400'
                   : 'text-slate-500 hover:text-slate-200 hover:bg-raised'
@@ -225,6 +228,7 @@ export const NavRail: React.FC<NavRailProps> = ({
         notificationsEnabled={notificationsEnabled}
         notificationPermission={notificationPermission}
         onToggleNotifications={onToggleNotifications}
+        onOpenShortcuts={onOpenShortcuts}
       />
     </nav>
   );
