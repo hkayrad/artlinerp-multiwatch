@@ -297,3 +297,17 @@ describe('enhanced lightbox controls (zoom, download, filmstrip, inspector)', ()
     expect(html).toContain('ComfyUI');
   });
 });
+
+describe('description link rendering', () => {
+  it('renders http(s) URLs in the description as safe new-tab links', () => {
+    // Descriptions are user free text: a pasted URL must become clickable,
+    // opening in a new tab without referrer like the site's other links.
+    const html = renderLightbox({
+      item: { ...konohaItem, description: 'Kaynak: https://www.kick.com/artline' },
+    });
+    expect(html).toContain('Kaynak: ');
+    expect(html).toContain(
+      '<a href="https://www.kick.com/artline" target="_blank" rel="noopener noreferrer"',
+    );
+  });
+});

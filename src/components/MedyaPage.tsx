@@ -40,6 +40,7 @@ import type { AiFilterMode } from '../utils/aiMetadataDetector';
 import { VILLAGE_META } from '../utils/villageMeta';
 import { Badge } from './ui/Badge';
 import { Button } from './ui/Button';
+import { LinkifiedText } from './ui/LinkifiedText';
 import { ToastMessage } from './Toast';
 import { VillageEmblem } from './VillageEmblems';
 import { FanartUploadModal } from './FanartUploadModal';
@@ -383,7 +384,7 @@ export const FanartGallery: React.FC<FanartGalleryProps> = ({
                   </div>
                   {item.description && (
                     <p className="text-xs text-slate-400 line-clamp-2 pt-1">
-                      {item.description}
+                      <LinkifiedText text={item.description} />
                     </p>
                   )}
                 </div>
@@ -992,7 +993,7 @@ export const VideoGallery: React.FC<VideoGalleryProps> = ({
                   </div>
                   {item.description && (
                     <p className="text-xs text-slate-400 line-clamp-2 pt-1">
-                      {item.description}
+                      <LinkifiedText text={item.description} />
                     </p>
                   )}
                 </div>
@@ -1403,7 +1404,7 @@ export const ClipGallery: React.FC<ClipGalleryProps> = ({
                   </div>
                   {item.description && (
                     <p className="text-xs text-slate-400 line-clamp-2 pt-1">
-                      {item.description}
+                      <LinkifiedText text={item.description} />
                     </p>
                   )}
                 </div>

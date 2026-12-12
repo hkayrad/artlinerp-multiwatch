@@ -24,6 +24,7 @@ import { isEditableEventTarget, useDialogFocusManagement } from '../utils/dialog
 import { CARD_VILLAGE_THEMES, CollectorCard3D } from './CollectorCard3D';
 import { KonohaEmblem, SunaEmblem, VillageEmblem } from './VillageEmblems';
 import { Button } from './ui/Button';
+import { LinkifiedText } from './ui/LinkifiedText';
 
 interface CardShowcaseModalProps {
   item: CardItem | null;
@@ -263,7 +264,7 @@ export const CardShowcaseModal: React.FC<CardShowcaseModalProps> = ({
                         index === quoteLines.length - 1 ? 'text-white' : 'text-slate-200'
                       }`}
                     >
-                      {line}
+                      <LinkifiedText text={line} />
                     </p>
                   ))}
                 </blockquote>

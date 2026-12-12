@@ -6,6 +6,7 @@ import { VILLAGE_META } from '../utils/villageMeta';
 import { OptimizedImage } from './OptimizedImage';
 import { Badge } from './ui/Badge';
 import { Button } from './ui/Button';
+import { LinkifiedText } from './ui/LinkifiedText';
 import { Modal } from './ui/Modal';
 import { MAX_FLOATING_CARDS } from '../hooks/useAdminNotifications';
 
@@ -121,7 +122,9 @@ export const NotificationPreviewCard: React.FC<NotificationPreviewCardProps> = (
             {formatRelativeTime(item.createdAt) ? ` · ${formatRelativeTime(item.createdAt)}` : ''}
           </p>
           {item.description && (
-            <p className="mt-1 line-clamp-2 text-xs text-slate-400">{item.description}</p>
+            <p className="mt-1 line-clamp-2 text-xs text-slate-400">
+              <LinkifiedText text={item.description} />
+            </p>
           )}
         </div>
       </div>
@@ -199,7 +202,11 @@ export const NotificationPreviewCard: React.FC<NotificationPreviewCardProps> = (
               <ExternalLink className="w-3.5 h-3.5" /> Bağlantıyı aç
             </a>
           )}
-          {item.description && <p className="text-xs text-slate-300">{item.description}</p>}
+          {item.description && (
+            <p className="text-xs text-slate-300">
+              <LinkifiedText text={item.description} />
+            </p>
+          )}
         </div>
       </Modal>
     </div>

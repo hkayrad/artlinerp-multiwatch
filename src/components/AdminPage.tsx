@@ -112,6 +112,7 @@ import { ToastMessage } from './Toast';
 import { VillageEmblem } from './VillageEmblems';
 import { Badge } from './ui/Badge';
 import { Button } from './ui/Button';
+import { LinkifiedText } from './ui/LinkifiedText';
 import { Modal } from './ui/Modal';
 
 interface AdminPageProps {
@@ -487,7 +488,9 @@ const PendingFanartCard: React.FC<PendingFanartCardProps> = ({
         </div>
 
         {item.description && (
-          <p className="text-xs text-slate-400 line-clamp-2">{item.description}</p>
+          <p className="text-xs text-slate-400 line-clamp-2">
+            <LinkifiedText text={item.description} />
+          </p>
         )}
 
         {isCard && (
@@ -1038,7 +1041,9 @@ export const PendingVideoCard: React.FC<PendingVideoCardProps> = ({
         </div>
 
         {item.description && (
-          <p className="text-xs text-slate-400 line-clamp-2">{item.description}</p>
+          <p className="text-xs text-slate-400 line-clamp-2">
+            <LinkifiedText text={item.description} />
+          </p>
         )}
 
         <div className="text-[10px] text-slate-400 font-mono tabular-nums">

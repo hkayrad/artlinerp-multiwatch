@@ -14,6 +14,7 @@ import { FanartVillage } from '../types/fanart';
 import { VILLAGE_META } from '../utils/villageMeta';
 import { VillageEmblem } from './VillageEmblems';
 import { Badge } from './ui/Badge';
+import { LinkifiedText } from './ui/LinkifiedText';
 import {
   isEditableEventTarget,
   prefersReducedMotion,
@@ -359,7 +360,7 @@ export const MediaLightboxShell: React.FC<MediaLightboxShellProps> = ({
 
             {description && (
               <p className="text-xs sm:text-sm text-slate-300 leading-relaxed whitespace-pre-line break-words">
-                {description}
+                <LinkifiedText text={description} />
               </p>
             )}
 
