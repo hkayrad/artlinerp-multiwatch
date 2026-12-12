@@ -11,6 +11,7 @@ import {
   FileText,
   Bell,
   BellOff,
+  Award,
 } from 'lucide-react';
 import { siteConfig } from '../config/siteConfig';
 import { AppRoute } from '../hooks/useAppRoute';
@@ -151,6 +152,25 @@ export const RailOverflowMenu: React.FC<RailOverflowMenuProps> = ({
             </span>
             <ExternalLink className="w-3.5 h-3.5 text-slate-500" />
           </a>
+
+          {/* Credits / Contributors page */}
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onNavigateRoute('credits');
+            }}
+            className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium transition-colors ${
+              activeRoute === 'credits'
+                ? 'bg-orange-500/15 text-orange-300'
+                : 'text-slate-200 hover:bg-raised'
+            }`}
+          >
+            <span className="flex items-center gap-2">
+              <Award className="w-4 h-4 text-orange-400" />
+              <span>Katkıda Bulunanlar</span>
+            </span>
+          </button>
 
           {/* Legal pages (static /privacy and /terms for visitors & YouTube API audit) */}
           <div className="grid grid-cols-2 gap-1 pt-1 border-t border-line/50">

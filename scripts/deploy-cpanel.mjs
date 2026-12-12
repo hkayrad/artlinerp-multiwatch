@@ -12,6 +12,7 @@ const PRESERVED_TOP_ENTRIES = new Set([
   // Metadata-only JSON stores beside fanart-data (#33, #36): losing these
   // on deploy would wipe the approved screenshots + video galleries.
   "screenshots-data",
+  "ai-data",
   "videos-data",
   "clips-data",
   "cards-data",
@@ -340,12 +341,14 @@ Optional:
     "bootstrap.php",
     "fanart.php",
     "screenshots.php",
+    "ai-images.php",
     "videos.php",
     "clips.php",
     "cards.php",
     "video-mirror.php",
     "media-move.php",
     "twitch.php",
+    "credits.php",
   ];
   const missingApiFiles = requiredApiFiles.filter(
     (file) => !fs.existsSync(path.join(distDir, "api", file)),

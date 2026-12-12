@@ -37,6 +37,9 @@ const StandaloneClipPage = lazy(() =>
 const StandaloneCardPage = lazy(() =>
   import('./components/CardPage').then((m) => ({ default: m.StandaloneCardPage }))
 );
+const CreditsPage = lazy(() =>
+  import('./components/CreditsPage').then((m) => ({ default: m.CreditsPage }))
+);
 const AdminPage = lazy(() =>
   import('./components/AdminPage').then((m) => ({ default: m.AdminPage }))
 );
@@ -442,6 +445,16 @@ export const App: React.FC = () => {
           </div>
         )}
 
+        {route === 'ai-gorseller' && (
+          <div className="flex-1 min-h-0 min-w-0 flex flex-col animate-page-in">
+            <RouteErrorBoundary routeKey={route}>
+              <Suspense fallback={<RouteFallback />}>
+                <StandaloneImagePage source="ai" onNotify={setToast} onNavigateRoute={navigate} />
+              </Suspense>
+            </RouteErrorBoundary>
+          </div>
+        )}
+
         {route === 'videolar' && (
           <div className="flex-1 min-h-0 min-w-0 flex flex-col animate-page-in">
             <RouteErrorBoundary routeKey={route}>
@@ -467,6 +480,16 @@ export const App: React.FC = () => {
             <RouteErrorBoundary routeKey={route}>
               <Suspense fallback={<RouteFallback />}>
                 <StandaloneCardPage onNotify={setToast} onNavigateRoute={navigate} />
+              </Suspense>
+            </RouteErrorBoundary>
+          </div>
+        )}
+
+        {route === 'credits' && (
+          <div className="flex-1 min-h-0 min-w-0 flex flex-col animate-page-in">
+            <RouteErrorBoundary routeKey={route}>
+              <Suspense fallback={<RouteFallback />}>
+                <CreditsPage onNavigateRoute={navigate} />
               </Suspense>
             </RouteErrorBoundary>
           </div>
@@ -524,6 +547,16 @@ export const App: React.FC = () => {
                 className="hover:text-slate-200 hover:underline underline-offset-2 transition-colors"
               >
                 YouTube Terms of Service
+              </a>
+              <a
+                href="/credits"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate('credits');
+                }}
+                className="hover:text-slate-200 hover:underline underline-offset-2 transition-colors"
+              >
+                Katkıda Bulunanlar
               </a>
             </div>
             <YouTubeBadge
