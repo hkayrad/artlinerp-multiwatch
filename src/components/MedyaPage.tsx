@@ -17,6 +17,7 @@ import {
 import { FanartItem, FanartUploadResult, FanartVillage } from '../types/fanart';
 import { KickClipItem, KickClipUploadResult, VideoItem, VideoUploadResult } from '../types/media';
 import { AppRoute } from '../hooks/useAppRoute';
+import { useSearchParamSync } from '../hooks/useSearchParamSync';
 import { fetchGallery, filterFanartItems, getAdminSession } from '../services/fanartService';
 import { fetchScreenshotGallery } from '../services/screenshotService';
 import { fetchAiImageGallery } from '../services/aiImageService';
@@ -30,6 +31,7 @@ import {
   MediaSortMode,
   formatClipDuration,
   readMediaDeepLinkId,
+  readSearchParam,
   sortMediaItems,
   syncMediaDeepLink,
 } from '../utils/mediaGalleryUtils';
@@ -553,7 +555,10 @@ const ImageGallerySection: React.FC<ImageGallerySectionProps> = ({
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [selectedVillage, setSelectedVillage] = useState<FanartVillage | 'all'>('all');
-  const [searchQuery, setSearchQuery] = useState('');
+  // Seed the search bar from `?q=` (credits page chip navigation).
+  const [searchQuery, setSearchQuery] = useState(() =>
+    typeof window === 'undefined' ? '' : readSearchParam(window.location.search) ?? ''
+  );
   const [sortMode, setSortMode] = useState<MediaSortMode>('newest');
   const [randomSeed, setRandomSeed] = useState(1);
   const [creatorFilter, setCreatorFilter] = useState<string | null>(null);
@@ -575,6 +580,8 @@ const ImageGallerySection: React.FC<ImageGallerySectionProps> = ({
     notify,
     sharePathname
   );
+
+  useSearchParamSync(searchQuery, sharePathname);
 
   const handleSortChange = useCallback((mode: MediaSortMode) => {
     setSortMode(mode);
@@ -1018,7 +1025,10 @@ export const VideoSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify })
 
   const [selectedVillage, setSelectedVillage] = useState<FanartVillage | 'all'>('all');
   const [aiFilter, setAiFilter] = useState<AiFilterMode>('all');
-  const [searchQuery, setSearchQuery] = useState('');
+  // Seed the search bar from `?q=` (credits page chip navigation).
+  const [searchQuery, setSearchQuery] = useState(() =>
+    typeof window === 'undefined' ? '' : readSearchParam(window.location.search) ?? ''
+  );
   const [sortMode, setSortMode] = useState<MediaSortMode>('newest');
   const [randomSeed, setRandomSeed] = useState(1);
   const [creatorFilter, setCreatorFilter] = useState<string | null>(null);
@@ -1038,6 +1048,8 @@ export const VideoSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify })
     notify,
     sharePathname
   );
+
+  useSearchParamSync(searchQuery, sharePathname);
 
   const handleSortChange = useCallback((mode: MediaSortMode) => {
     setSortMode(mode);
@@ -1411,7 +1423,10 @@ export const ClipSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify }) 
 
   const [selectedVillage, setSelectedVillage] = useState<FanartVillage | 'all'>('all');
   const [aiFilter, setAiFilter] = useState<AiFilterMode>('all');
-  const [searchQuery, setSearchQuery] = useState('');
+  // Seed the search bar from `?q=` (credits page chip navigation).
+  const [searchQuery, setSearchQuery] = useState(() =>
+    typeof window === 'undefined' ? '' : readSearchParam(window.location.search) ?? ''
+  );
   const [sortMode, setSortMode] = useState<MediaSortMode>('newest');
   const [randomSeed, setRandomSeed] = useState(1);
   const [creatorFilter, setCreatorFilter] = useState<string | null>(null);
@@ -1431,6 +1446,8 @@ export const ClipSection: React.FC<VideoSectionProps> = ({ isAdmin, onNotify }) 
     notify,
     sharePathname
   );
+
+  useSearchParamSync(searchQuery, sharePathname);
 
   const handleSortChange = useCallback((mode: MediaSortMode) => {
     setSortMode(mode);

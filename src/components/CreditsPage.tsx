@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { AppRoute } from '../hooks/useAppRoute';
 import { CreditEntry, fetchCredits } from '../services/creditsService';
+import { buildSearchString } from '../utils/mediaGalleryUtils';
 import { Badge } from './ui/Badge';
 
 const CATEGORY_META: {
@@ -49,7 +50,7 @@ interface CreditsContentProps {
   search: string;
   onSearchChange: (value: string) => void;
   onRefresh: () => void;
-  onNavigateRoute: (route: AppRoute) => void;
+  onNavigateRoute: (route: AppRoute, search?: string) => void;
 }
 
 export const CreditsContent: React.FC<CreditsContentProps> = ({
@@ -194,7 +195,7 @@ export const CreditsContent: React.FC<CreditsContentProps> = ({
                       <button
                         key={route}
                         type="button"
-                        onClick={() => onNavigateRoute(route)}
+                        onClick={() => onNavigateRoute(route, buildSearchString(entry.name))}
                         className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-raised/70 hover:bg-raised border border-line/40 text-xs text-slate-300 hover:text-white transition-colors"
                       >
                         <Icon className="w-3.5 h-3.5 text-orange-400 shrink-0" />
@@ -214,7 +215,7 @@ export const CreditsContent: React.FC<CreditsContentProps> = ({
 };
 
 interface CreditsPageProps {
-  onNavigateRoute: (route: AppRoute) => void;
+  onNavigateRoute: (route: AppRoute, search?: string) => void;
 }
 
 export const CreditsPage: React.FC<CreditsPageProps> = ({ onNavigateRoute }) => {

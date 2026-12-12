@@ -37,15 +37,52 @@ export function readMediaDeepLinkId(search: string): string | null {
   return id || null;
 }
 
+export function readSearchParam(search: string): string | null {
+  const q = new URLSearchParams(search).get('q')?.trim() ?? '';
+  return q || null;
+}
+
+export function buildSearchString(name: string): string {
+  return `?q=${encodeURIComponent(name)}`;
+}
+
 export function buildMediaDeepLinkUrl(pathname: string, id: string, origin = ''): string {
   const cleanPath = pathname.split('?')[0] || '/';
   return `${origin}${cleanPath}?id=${encodeURIComponent(id)}`;
 }
 
+/**
+ * Writes `?id=` (or clears it) while preserving `?q=` — the gallery search
+ * seeded from the credits page must survive lightbox open/close.
+ */
 export function syncMediaDeepLink(id: string | null, pathname?: string): void {
   if (typeof window === 'undefined') return;
-  const basePath = pathname || window.location.pathname;
-  const url = id ? buildMediaDeepLinkUrl(basePath, id) : basePath;
+  const basePath = (pathname || window.location.pathname).split('?')[0] || '/';
+  const params = new URLSearchParams();
+  const q = readSearchParam(window.location.search);
+  if (q) params.set('q', q);
+  if (id) params.set('id', id);
+  const url = `${basePath}${params.toString() ? `?${params}` : ''}`;
+  if (window.location.pathname + window.location.search !== url) {
+    window.history.replaceState(null, '', url);
+  }
+}
+
+/**
+ * Keeps `?q=` in sync with the gallery search box (written on input,
+ * removed on clear) while preserving `?id=`. No-op when the param already
+ * matches the state, so legacy URLs are never rewritten without a change.
+ */
+export function syncSearchParam(searchQuery: string, pathname?: string): void {
+  if (typeof window === 'undefined') return;
+  const current = searchQuery.trim();
+  if (current === (readSearchParam(window.location.search) ?? '')) return;
+  const basePath = (pathname || window.location.pathname).split('?')[0] || '/';
+  const params = new URLSearchParams();
+  if (current) params.set('q', current);
+  const id = readMediaDeepLinkId(window.location.search);
+  if (id) params.set('id', id);
+  const url = `${basePath}${params.toString() ? `?${params}` : ''}`;
   if (window.location.pathname + window.location.search !== url) {
     window.history.replaceState(null, '', url);
   }

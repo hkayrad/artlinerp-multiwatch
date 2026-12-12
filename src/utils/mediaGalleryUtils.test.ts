@@ -1,11 +1,14 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   buildMediaDeepLinkUrl,
+  buildSearchString,
   copyTextToClipboard,
   normalizeCreatorUrl,
   readMediaDeepLinkId,
+  readSearchParam,
   sortMediaItems,
   syncMediaDeepLink,
+  syncSearchParam,
 } from './mediaGalleryUtils';
 import { buildMultiwatchShareUrl } from '../hooks/useMultiwatch';
 import { parseAppRoute } from '../hooks/useAppRoute';
@@ -55,6 +58,70 @@ describe('mediaGalleryUtils', () => {
     expect(parseAppRoute('/eserler', '?id=fa-123')).toBe('eserler');
     expect(parseAppRoute('/videolar', '?id=vd-1')).toBe('videolar');
     expect(parseAppRoute('/klipler', '?id=kc-1')).toBe('klipler');
+  });
+
+  it('reads and builds the gallery search param', () => {
+    expect(readSearchParam('?q=Kakashi')).toBe('Kakashi');
+    expect(readSearchParam('?q=%20')).toBeNull();
+    expect(readSearchParam('?id=fa-1')).toBeNull();
+    expect(readSearchParam('')).toBeNull();
+    expect(buildSearchString('Ali Kaya')).toBe('?q=Ali%20Kaya');
+    expect(buildSearchString('Şafak')).toBe('?q=%C5%9Eafak');
+  });
+
+  it('preserves the search param when the lightbox writes its deep-link id', () => {
+    const replaceState = vi.fn();
+    vi.stubGlobal('window', {
+      location: { pathname: '/eserler', search: '?q=Kakashi' },
+      history: { replaceState },
+    });
+
+    syncMediaDeepLink('fa-1', '/eserler');
+    expect(replaceState).toHaveBeenCalledWith(null, '', '/eserler?q=Kakashi&id=fa-1');
+  });
+
+  it('drops the lightbox id but keeps the search param when it closes', () => {
+    const replaceState = vi.fn();
+    vi.stubGlobal('window', {
+      location: { pathname: '/eserler', search: '?q=Kakashi&id=fa-1' },
+      history: { replaceState },
+    });
+
+    syncMediaDeepLink(null, '/eserler');
+    expect(replaceState).toHaveBeenCalledWith(null, '', '/eserler?q=Kakashi');
+  });
+
+  it('syncs the search param while preserving the lightbox id', () => {
+    const replaceState = vi.fn();
+    vi.stubGlobal('window', {
+      location: { pathname: '/eserler', search: '?id=fa-1' },
+      history: { replaceState },
+    });
+
+    syncSearchParam('Kakashi', '/eserler');
+    expect(replaceState).toHaveBeenCalledWith(null, '', '/eserler?q=Kakashi&id=fa-1');
+  });
+
+  it('removes the search param on clear while keeping the lightbox id', () => {
+    const replaceState = vi.fn();
+    vi.stubGlobal('window', {
+      location: { pathname: '/eserler', search: '?q=Kakashi&id=fa-1' },
+      history: { replaceState },
+    });
+
+    syncSearchParam('', '/eserler');
+    expect(replaceState).toHaveBeenCalledWith(null, '', '/eserler?id=fa-1');
+  });
+
+  it('does not rewrite the URL when the search param already matches the input', () => {
+    const replaceState = vi.fn();
+    vi.stubGlobal('window', {
+      location: { pathname: '/medya', search: '?tab=videolar' },
+      history: { replaceState },
+    });
+
+    syncSearchParam('', '/videolar');
+    expect(replaceState).not.toHaveBeenCalled();
   });
 
   it('copies text via Clipboard API and falls back to execCommand when unavailable', async () => {

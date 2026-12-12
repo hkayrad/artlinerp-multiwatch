@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Bot, IdCard, Layers, Sparkles, Upload } from 'lucide-react';
 import { AppRoute } from '../hooks/useAppRoute';
+import { useSearchParamSync } from '../hooks/useSearchParamSync';
 import { CardItem, CardUploadResult } from '../types/card';
 import { FanartVillage } from '../types/fanart';
 import type { AiFilterMode } from '../utils/aiMetadataDetector';
 import { deleteCard, fetchCardGallery, filterCardItems } from '../services/cardService';
 import { formatFanartDate } from '../utils/fanartMeta';
-import { MediaSortMode, sortMediaItems } from '../utils/mediaGalleryUtils';
+import { MediaSortMode, readSearchParam, sortMediaItems } from '../utils/mediaGalleryUtils';
 import { VILLAGE_META } from '../utils/villageMeta';
 import {
   MediaSectionHeader,
@@ -239,7 +240,10 @@ export const CardSection: React.FC<{
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedVillage, setSelectedVillage] = useState<FanartVillage | 'all'>('all');
   const [aiFilter, setAiFilter] = useState<AiFilterMode>('all');
-  const [searchQuery, setSearchQuery] = useState('');
+  // Seed the search bar from `?q=` (credits page chip navigation).
+  const [searchQuery, setSearchQuery] = useState(() =>
+    typeof window === 'undefined' ? '' : readSearchParam(window.location.search) ?? ''
+  );
   const [sortMode, setSortMode] = useState<MediaSortMode>('newest');
   const [randomSeed, setRandomSeed] = useState(1);
   const [creatorFilter, setCreatorFilter] = useState<string | null>(null);
@@ -258,6 +262,8 @@ export const CardSection: React.FC<{
     notify,
     '/kartlar'
   );
+
+  useSearchParamSync(searchQuery, '/kartlar');
 
   const handleSortChange = useCallback((mode: MediaSortMode) => {
     setSortMode(mode);
