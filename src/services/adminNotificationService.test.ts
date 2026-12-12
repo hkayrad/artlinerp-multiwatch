@@ -36,6 +36,7 @@ describe('moderatePendingUpload', () => {
   const endpoints: Record<AdminNotificationMediaType, string> = {
     fanart: '/api/fanart.php',
     screenshots: '/api/screenshots.php',
+    ai: '/api/ai-images.php',
     cards: '/api/cards.php',
     videos: '/api/videos.php',
     clips: '/api/clips.php',

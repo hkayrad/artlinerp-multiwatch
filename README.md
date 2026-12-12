@@ -16,7 +16,7 @@
 - **Ses Kontrolü**: Twitch ve Kick oynatıcılarının kendi dahili ses kontrolleri üzerinden her POV bağımsız yönetilir.
 - **Çoklu Canlı Sohbet Çekmecesi**: Twitch ve Kick sohbetleri arasında sekmelerle geçiş yapılabilen veya çoklu bölmede açılabilen boyutlandırılabilir yan panel.
 - **Discord Bağlantı Paylaşımı**: Mevcut açık yayınları URL'e kaydeder (`?streams=t:kanal1,k:kanal2`). "Paylaş" butonuyla anında sohbete yapıştırılabilir.
-- **Medya Rotaları (`/eserler`, `/ekran-goruntuleri`, `/videolar`, `/klipler`)**: Eserler (fanart), Ekran Görüntüleri, Videolar (YouTube/Streamable/Vimeo veya doğrudan video URL'leri; Streamable → YouTube yansıtma destekli) ve Kick Klipleri galerileri. Yönetici panelinde tek 'Medya' sekmesi dört kuyruğu da yönetir.
+- **Medya Rotaları (`/eserler`, `/ekran-goruntuleri`, `/ai-gorseller`, `/videolar`, `/klipler`)**: Eserler (fanart), Ekran Görüntüleri, AI Görseller, Videolar (YouTube/Streamable/Vimeo veya doğrudan video URL'leri; Streamable → YouTube yansıtma destekli) ve Kick Klipleri galerileri. Yönetici panelinde tek 'Medya' sekmesi beş kuyruğu da yönetir.
 - **Saf Türkçe Arayüz**: Türkçe terminolojiye ve Naruto RP konseptine uygun tasarım.
 
 ---
@@ -127,12 +127,12 @@ Oluşan `dist/` klasörünü cPanel (`public_html/`) veya sunucunuza yükleyebil
 
 ## 🎨 Medya Galerileri ve cPanel PHP Kurulumu
 
-Uygulama ayrı medya sayfaları (`/eserler`, `/ekran-goruntuleri`, `/videolar`, `/klipler`), onay kuyruklu ziyaretçi gönderimleri ve `/admin` yönetici yüklemeleri için `public/api/` altında sıfır bağımlılıklı **PHP 8+** uç noktaları içerir (`api/fanart.php`, `api/screenshots.php`, `api/videos.php`, `api/clips.php`, `api/video-mirror.php`, `api/media-move.php`). Eski `/fanart` adresi `/eserler`'e 301 ile yönlendirilir, `/medya?tab=...` sorguları ise ilgili sayfaya eşlenir.
+Uygulama ayrı medya sayfaları (`/eserler`, `/ekran-goruntuleri`, `/ai-gorseller`, `/videolar`, `/klipler`), onay kuyruklu ziyaretçi gönderimleri ve `/admin` yönetici yüklemeleri için `public/api/` altında sıfır bağımlılıklı **PHP 8+** uç noktaları içerir (`api/fanart.php`, `api/screenshots.php`, `api/ai-images.php`, `api/videos.php`, `api/clips.php`, `api/video-mirror.php`, `api/media-move.php`). Eski `/fanart` adresi `/eserler`'e 301 ile yönlendirilir, `/medya?tab=...` sorguları ise ilgili sayfaya eşlenir.
 
 **Video ve Kick klibi gönderimleri bağlantı üzerinedir** (dosya yükleme yoktur): `/videolar` için ziyaretçiler bir yayın platformu bağlantısı (YouTube, Streamable, Vimeo — gömülü oynatıcıda açılır) veya doğrudan `.mp4/.webm/.ogg` video URL'i gönderir; `/klipler` ise Kick klip bağlantılarını HLS üzerinden oynatır. Sunucu yalnızca bağlantıyı ve meta verileri saklar.
 
 ### 1. cPanel (`naruto.hkayrad.tr/`) Üzerinde Kurulum ve Dağıtım
-1. `npm run build` çalıştırıp `dist/` içeriğini sunucuya yükleyin **veya** `.env.example` şablonunu `.env.local` olarak kopyalayıp `CPANEL_HOST`, `CPANEL_USER`, `CPANEL_API_TOKEN` ve `CPANEL_REMOTE_DIR` (`naruto.hkayrad.tr`) bilgilerini doldurduktan sonra doğrudan `npm run deploy` (`npm run deploy:dry` ile önizleme) çalıştırın. (`deploy` betiği sunucudaki `api/config.php` dosyasını ve `uploads/`, `fanart-data/`, `screenshots-data/`, `videos-data/`, `clips-data/`, `streamers.json` girdilerini korur; canlı `artline_data/fanart-data/streamers.json` zaten web kökü dışında saklanır.)
+1. `npm run build` çalıştırıp `dist/` içeriğini sunucuya yükleyin **veya** `.env.example` şablonunu `.env.local` olarak kopyalayıp `CPANEL_HOST`, `CPANEL_USER`, `CPANEL_API_TOKEN` ve `CPANEL_REMOTE_DIR` (`naruto.hkayrad.tr`) bilgilerini doldurduktan sonra doğrudan `npm run deploy` (`npm run deploy:dry` ile önizleme) çalıştırın. (`deploy` betiği sunucudaki `api/config.php` dosyasını ve `uploads/`, `fanart-data/`, `screenshots-data/`, `ai-data/`, `videos-data/`, `clips-data/`, `streamers.json` girdilerini korur; canlı `artline_data/fanart-data/streamers.json` zaten web kökü dışında saklanır.)
 2. İlk kurulumda `api/config.example.php` dosyasını sunucuda `api/config.php` olarak kopyalayın.
 3. Yönetici şifresi özeti (`admin_password_hash`) ve oturum anahtarı (`session_secret`) oluşturup `config.php` içine yazın:
    ```bash

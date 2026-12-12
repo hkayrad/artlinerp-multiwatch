@@ -6,6 +6,7 @@ import type {
 import { parseApiResponse } from './apiResponse';
 import { approveSubmission, deleteFanart } from './fanartService';
 import { approveScreenshotSubmission, deleteScreenshot } from './screenshotService';
+import { approveAiImageSubmission, deleteAiImage } from './aiImageService';
 import { approveCardSubmission, deleteCard } from './cardService';
 import { approveVideo, deleteVideo } from './videoService';
 import { approveClip, deleteClip } from './clipService';
@@ -40,6 +41,10 @@ const MODERATION: Record<
   screenshots: {
     approve: (id) => approveScreenshotSubmission(id),
     reject: (id) => deleteScreenshot(id, 'pending'),
+  },
+  ai: {
+    approve: (id) => approveAiImageSubmission(id),
+    reject: (id) => deleteAiImage(id, 'pending'),
   },
   cards: { approve: (id) => approveCardSubmission(id), reject: (id) => deleteCard(id, 'pending') },
   videos: { approve: (id) => approveVideo(id), reject: (id) => deleteVideo(id, 'pending') },

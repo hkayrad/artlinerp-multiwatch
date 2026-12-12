@@ -89,11 +89,11 @@ describe('NavRail', () => {
     // 36×36 hit area, icon buttons.
     const yayinlar = buttonTag(html, 'aria-label="Yayınlar — Kadro');
     expect(yayinlar).toContain('h-9 w-9');
-    // Instant ui/Tooltip on the brand, all 6 page links, plus the overflow
+    // Instant ui/Tooltip on the brand, all 7 page links, plus the overflow
     // trigger (RailOverflowMenu renders its own wrapper)
-    // — eight wrappers total — and no native title left on the routes
+    // — nine wrappers total — and no native title left on the routes
     // (2026-12-08) or the brand (C3).
-    expect(html.split('<span class="relative inline-flex group">').length - 1).toBe(8);
+    expect(html.split('<span class="relative inline-flex group">').length - 1).toBe(9);
     expect(html).not.toContain('title="Yayınlar"');
     expect(html).not.toContain('title="Eserler"');
     expect(html).not.toContain('title="Ekran Görüntüleri"');

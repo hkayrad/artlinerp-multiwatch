@@ -3,6 +3,7 @@ import type { FanartVillage } from './fanart';
 export type AdminNotificationMediaType =
   | 'fanart'
   | 'screenshots'
+  | 'ai'
   | 'cards'
   | 'videos'
   | 'clips';

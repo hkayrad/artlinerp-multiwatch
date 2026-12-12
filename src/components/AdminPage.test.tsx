@@ -211,9 +211,16 @@ describe('AdminTabBar — the Medya tab (#38)', () => {
 });
 
 describe('Medya type config (#38)', () => {
-  it('orders the type filter Eserler | Ekran Görüntüleri | Videolar | Kick Klipleri | Kartlar', () => {
+  it('orders the type filter Eserler | Ekran Görüntüleri | AI Görseller | Videolar | Kick Klipleri | Kartlar', () => {
     // Public standalone route order doubles as the admin queue order.
-    expect(MEDYA_ADMIN_TYPE_ORDER).toEqual(['fanart', 'screenshots', 'videos', 'clips', 'cards']);
+    expect(MEDYA_ADMIN_TYPE_ORDER).toEqual([
+      'fanart',
+      'screenshots',
+      'ai',
+      'videos',
+      'clips',
+      'cards',
+    ]);
   });
 
   it('labels the queues with the section names', () => {

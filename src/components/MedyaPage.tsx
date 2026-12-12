@@ -2,9 +2,11 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeftRight,
   Bot,
+  Camera,
   Clapperboard,
   Image as ImageIcon,
   Maximize2,
+  Palette,
   Play,
   RefreshCw,
   Search,
@@ -17,9 +19,11 @@ import { KickClipItem, KickClipUploadResult, VideoItem, VideoUploadResult } from
 import { AppRoute } from '../hooks/useAppRoute';
 import { fetchGallery, filterFanartItems, getAdminSession } from '../services/fanartService';
 import { fetchScreenshotGallery } from '../services/screenshotService';
+import { fetchAiImageGallery } from '../services/aiImageService';
 import { deleteVideo, filterVideoItems, getVideoThumbnailUrl, listVideos } from '../services/videoService';
 import { deleteClip, filterClipItems, listClips } from '../services/clipService';
-import { moveMediaItem } from '../services/mediaMove';
+import { MoveMenu } from './MoveMenu';
+import { moveAllAiItems, moveMediaItem } from '../services/mediaMove';
 import { FANART_VILLAGES, formatFanartDate } from '../utils/fanartMeta';
 import {
   MEDIA_SORT_OPTIONS,
@@ -199,7 +203,7 @@ interface FanartGalleryProps {
    * Admin move control (#35, D3): presence gates rendering — visitors never
    * see the button. The label names the destination category ("Taşı: ...").
    */
-  moveControl?: { label: string; onMove: (item: FanartItem) => void };
+  moveControls?: { label: string; onMove: (item: FanartItem) => void }[];
   onFilterCreator?: (creator: string) => void;
   onOpenItem: (id: string) => void;
 }
@@ -225,7 +229,7 @@ export const FanartGallery: React.FC<FanartGalleryProps> = ({
   submitLabel,
   onOpenSubmit,
   onResetFilters,
-  moveControl,
+  moveControls,
   onFilterCreator,
   onOpenItem,
 }) => {
@@ -333,16 +337,16 @@ export const FanartGallery: React.FC<FanartGalleryProps> = ({
                       trigger (nested buttons are invalid), top-right — the
                       village badge owns the top-left. Neutral chrome: move
                       is not a danger action (rose stays delete-only). */}
-                  {moveControl && (
-                    <button
-                      type="button"
-                      onClick={() => moveControl.onMove(item)}
-                      title={moveControl.label}
-                      aria-label={`${item.title} — ${moveControl.label}`}
-                      className="absolute top-2.5 right-2.5 h-8 w-8 rounded-lg bg-page/85 hover:bg-raised border border-line text-slate-300 hover:text-white inline-flex items-center justify-center backdrop-blur-sm transition-colors"
-                    >
-                      <ArrowLeftRight className="w-3.5 h-3.5" />
-                    </button>
+                  {moveControls && moveControls.length > 0 && (
+                    <MoveMenu
+                      variant="icon"
+                      ariaPrefix={item.title}
+                      className="absolute top-2.5 right-2.5"
+                      actions={moveControls.map((c) => ({
+                        label: c.label,
+                        onSelect: () => c.onMove(item),
+                      }))}
+                    />
                   )}
                 </div>
 
@@ -542,12 +546,13 @@ const ImageGallerySection: React.FC<ImageGallerySectionProps> = ({
   onNotify,
 }) => {
   const meta = MEDYA_SOURCES[source];
+  // Same icons as the NavRail entries for each route.
+  const SourceIcon = source === 'screenshots' ? Camera : source === 'ai' ? Bot : Palette;
   const [items, setItems] = useState<FanartItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [selectedVillage, setSelectedVillage] = useState<FanartVillage | 'all'>('all');
-  const [aiFilter, setAiFilter] = useState<AiFilterMode>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortMode, setSortMode] = useState<MediaSortMode>('newest');
   const [randomSeed, setRandomSeed] = useState(1);
@@ -562,7 +567,8 @@ const ImageGallerySection: React.FC<ImageGallerySectionProps> = ({
     [onNotify, source]
   );
 
-  const sharePathname = source === 'screenshots' ? '/ekran-goruntuleri' : '/eserler';
+  const sharePathname =
+    source === 'screenshots' ? '/ekran-goruntuleri' : source === 'ai' ? '/ai-gorseller' : '/eserler';
   const [lightboxId, setLightboxId] = useDeepLinkedLightbox(
     items,
     isLoading,
@@ -582,7 +588,11 @@ const ImageGallerySection: React.FC<ImageGallerySectionProps> = ({
     setLoadError(null);
     try {
       const gallery =
-        source === 'fanart' ? await fetchGallery('all') : await fetchScreenshotGallery('all');
+        source === 'fanart'
+          ? await fetchGallery('all')
+          : source === 'ai'
+            ? await fetchAiImageGallery('all')
+            : await fetchScreenshotGallery('all');
       setItems(gallery);
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : meta.loadErrorFallback);
@@ -596,11 +606,11 @@ const ImageGallerySection: React.FC<ImageGallerySectionProps> = ({
   }, [refreshGallery]);
 
   const filteredItems = useMemo(() => {
-    const base = filterFanartItems(items, selectedVillage, searchQuery, aiFilter).filter((item) =>
+    const base = filterFanartItems(items, selectedVillage, searchQuery).filter((item) =>
       creatorFilter ? item.artist.toLowerCase() === creatorFilter.toLowerCase() : true
     );
     return sortMediaItems(base, sortMode, randomSeed);
-  }, [items, selectedVillage, searchQuery, aiFilter, creatorFilter, sortMode, randomSeed]);
+  }, [items, selectedVillage, searchQuery, creatorFilter, sortMode, randomSeed]);
 
   const villageCounts = useMemo(() => {
     const counts: Record<FanartVillage | 'all', number> = {
@@ -652,30 +662,53 @@ const ImageGallerySection: React.FC<ImageGallerySectionProps> = ({
   // closes if it was open on the moved item; on failure the item stays and
   // the server message toasts. The movingId guard makes double-clicks inert.
   const handleMove = useCallback(
-    async (item: FanartItem) => {
+    async (item: FanartItem, target: { to: MedyaImageSource; label: string }) => {
       if (movingId) return;
       setMovingId(item.id);
       try {
-        await moveMediaItem(item.id, source);
+        await moveMediaItem(item.id, source, target.to);
         setItems((prev) => prev.filter((i) => i.id !== item.id));
         setLightboxId((prev) => (prev === item.id ? null : prev));
-        notify('success', `"${item.title}" ${meta.moveDestinationLabel} galerisine taşındı.`);
+        notify('success', `"${item.title}" ${target.label} galerisine taşındı.`);
       } catch (err) {
         notify('error', err instanceof Error ? err.message : 'Eser taşınamadı.');
       } finally {
         setMovingId(null);
       }
     },
-    [movingId, source, meta.moveDestinationLabel, notify]
+    [movingId, source, notify]
   );
 
-  const moveControl = isAdmin
-    ? { label: `Taşı: ${meta.moveDestinationLabel}`, onMove: handleMove }
+  const moveControls = isAdmin
+    ? meta.moveTargets.map((target) => ({
+        label: target.label,
+        onMove: (item: FanartItem) => handleMove(item, target),
+      }))
     : undefined;
+
+  // One-time migration: AI-flagged legacy items still living in Eserler /
+  // Ekran Görüntüleri move to AI Görseller in a single admin action.
+  const aiFlaggedCount = source === 'ai' ? 0 : items.filter((i) => i.isAi).length;
+  const handleMoveAllAi = useCallback(async () => {
+    if (movingId) return;
+    setMovingId('bulk-ai');
+    try {
+      const { items: moved, failed } = await moveAllAiItems(source);
+      const movedIds = new Set(moved.map((i) => i.id));
+      setItems((prev) => prev.filter((i) => !movedIds.has(i.id)));
+      notify(
+        failed > 0 ? 'error' : 'success',
+        `${moved.length} AI görsel taşındı${failed > 0 ? `, ${failed} taşınamadı` : ''}.`
+      );
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'AI görseller taşınamadı.');
+    } finally {
+      setMovingId(null);
+    }
+  }, [movingId, source, notify]);
 
   const resetFilters = () => {
     setSelectedVillage('all');
-    setAiFilter('all');
     setSearchQuery('');
     setCreatorFilter(null);
   };
@@ -683,13 +716,26 @@ const ImageGallerySection: React.FC<ImageGallerySectionProps> = ({
   return (
     <>
       <MediaSectionHeader
-        icon={<ImageIcon className="w-6 h-6 text-orange-400" />}
+        icon={<SourceIcon className="w-6 h-6 text-orange-400" />}
         title={meta.title}
         intro={meta.intro}
         isLoading={isLoading}
         onRefresh={refreshGallery}
         submitLabel={meta.submitLabel}
         onOpenSubmit={() => setIsUploadOpen(true)}
+        extraAction={
+          isAdmin && aiFlaggedCount > 0 ? (
+            <Button
+              variant="secondary"
+              className="h-10"
+              disabled={movingId !== null}
+              onClick={handleMoveAllAi}
+            >
+              <ArrowLeftRight className="w-4 h-4" />
+              <span>{`AI işaretlileri taşı (${aiFlaggedCount})`}</span>
+            </Button>
+          ) : undefined
+        }
       />
 
       {/* Filter Pills & Search — shared bar (#37 extraction, markup verbatim) */}
@@ -699,11 +745,9 @@ const ImageGallerySection: React.FC<ImageGallerySectionProps> = ({
         villageCounts={villageCounts}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
-        searchPlaceholder={source === 'screenshots' ? 'Başlık veya çeken ara...' : 'Başlık veya çizer ara...'}
+        searchPlaceholder={source === 'screenshots' ? 'Başlık veya çeken ara...' : source === 'ai' ? 'Başlık veya üreten ara...' : 'Başlık veya çizer ara...'}
         sortMode={sortMode}
         onSortChange={handleSortChange}
-        aiFilter={aiFilter}
-        onAiFilterChange={setAiFilter}
         creatorFilter={creatorFilter}
         onClearCreatorFilter={() => setCreatorFilter(null)}
       />
@@ -719,7 +763,7 @@ const ImageGallerySection: React.FC<ImageGallerySectionProps> = ({
         submitLabel={meta.submitLabel}
         onOpenSubmit={() => setIsUploadOpen(true)}
         onResetFilters={resetFilters}
-        moveControl={moveControl}
+        moveControls={moveControls}
         onFilterCreator={setCreatorFilter}
         onOpenItem={setLightboxId}
       />
@@ -749,8 +793,7 @@ const ImageGallerySection: React.FC<ImageGallerySectionProps> = ({
         preloadUrls={lightboxPreloadUrls}
         isAdmin={isAdmin}
         creatorLabel={meta.creatorLabel}
-        moveLabel={moveControl?.label}
-        onMove={moveControl?.onMove}
+        moveActions={moveControls}
         onClose={() => setLightboxId(null)}
         onPrev={() => {
           if (lightboxIndex > 0) setLightboxId(filteredItems[lightboxIndex - 1].id);
@@ -1601,6 +1644,7 @@ export function useIsAdminSession(): boolean {
 const MEDIA_NAV_ITEMS: { route: AppRoute; label: string }[] = [
   { route: 'eserler', label: 'Eserler' },
   { route: 'ekran-goruntuleri', label: 'Ekran Görüntüleri' },
+  { route: 'ai-gorseller', label: 'AI Görseller' },
   { route: 'videolar', label: 'Videolar' },
   { route: 'klipler', label: 'Kick Klipleri' },
   { route: 'kartlar', label: 'Kartlar' },
@@ -1641,7 +1685,8 @@ export const StandaloneImagePage: React.FC<{
   onNavigateRoute?: (route: AppRoute) => void;
 }> = ({ source, onNotify, onNavigateRoute }) => {
   const isAdmin = useIsAdminSession();
-  const activeRoute: AppRoute = source === 'screenshots' ? 'ekran-goruntuleri' : 'eserler';
+  const activeRoute: AppRoute =
+    source === 'screenshots' ? 'ekran-goruntuleri' : source === 'ai' ? 'ai-gorseller' : 'eserler';
   return (
     <main className="flex-1 min-h-0 overflow-y-auto p-6 sm:p-8">
       <div className="max-w-7xl mx-auto space-y-6">

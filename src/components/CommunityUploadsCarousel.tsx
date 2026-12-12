@@ -20,6 +20,7 @@ export interface CommunityUploadItem {
 export interface CommunityUploadSources {
   fanarts?: FanartItem[];
   screenshots?: FanartItem[];
+  aiImages?: FanartItem[];
   videos?: VideoItem[];
   clips?: KickClipItem[];
   cards?: CardItem[];
@@ -68,6 +69,18 @@ export function buildCommunityUploadPool(
       id: item.id,
       route: 'ekran-goruntuleri',
       routeLabel: 'Ekran Görüntüsü',
+      title: item.title,
+      creator: item.artist,
+      thumbnailUrl: item.thumbUrl || item.url,
+      kind: 'image',
+    });
+  }
+
+  for (const item of sources.aiImages ?? []) {
+    pool.push({
+      id: item.id,
+      route: 'ai-gorseller',
+      routeLabel: 'AI Görsel',
       title: item.title,
       creator: item.artist,
       thumbnailUrl: item.thumbUrl || item.url,

@@ -4,7 +4,6 @@ import {
   ExternalLink,
   Loader2,
   Trash2,
-  ArrowLeftRight,
   Link2,
   Check,
   ZoomIn,
@@ -20,6 +19,7 @@ import {
   copyTextToClipboard,
   normalizeCreatorUrl,
 } from '../utils/mediaGalleryUtils';
+import { MoveMenu } from './MoveMenu';
 import { LightboxFilmstripItem, MediaLightboxShell } from './MediaLightboxShell';
 import { isEditableEventTarget } from '../utils/dialogFocus';
 
@@ -42,8 +42,7 @@ interface FanartLightboxProps {
    * admin flag and the handler are present — the label names the
    * destination category ("Taşı: ...").
    */
-  moveLabel?: string;
-  onMove?: (item: FanartItem) => void;
+  moveActions?: { label: string; onMove: (item: FanartItem) => void }[];
   creatorLabel?: string;
   currentIndex?: number;
   totalCount?: number;
@@ -85,8 +84,7 @@ export const FanartLightbox: React.FC<FanartLightboxProps> = ({
   onPrev,
   onNext,
   onDelete,
-  moveLabel,
-  onMove,
+  moveActions,
   creatorLabel = 'Çizer',
   currentIndex,
   totalCount,
@@ -324,21 +322,18 @@ export const FanartLightbox: React.FC<FanartLightboxProps> = ({
   );
 
   const adminActions =
-    isAdmin && ((onMove && moveLabel) || onDelete) ? (
+    isAdmin && ((moveActions && moveActions.length > 0) || onDelete) ? (
       <>
-        {/* Move control (#35): neutral chrome next to the rose delete —
+        {/* Move controls (#35): neutral chrome next to the rose delete —
             gated on the admin flag AND the handler, same as delete. */}
-        {onMove && moveLabel && (
-          <button
-            type="button"
-            onClick={() => onMove(item)}
-            aria-label={moveLabel}
-            title={moveLabel}
-            className="h-8 px-2.5 rounded-lg bg-surface hover:bg-raised border border-line text-xs text-slate-200 inline-flex items-center gap-1.5 transition-colors"
-          >
-            <ArrowLeftRight className="w-3.5 h-3.5 text-slate-400" />
-            <span>{moveLabel}</span>
-          </button>
+        {moveActions && moveActions.length > 0 && (
+          <MoveMenu
+            variant="labeled"
+            actions={moveActions.map(({ label, onMove }) => ({
+              label,
+              onSelect: () => onMove(item),
+            }))}
+          />
         )}
 
         {onDelete && (

@@ -42,10 +42,10 @@ describe('moveMediaItem — API contract (#35)', () => {
     vi.unstubAllGlobals();
   });
 
-  it('posts {id, from} as JSON to /api/media-move.php and returns the moved item', async () => {
+  it('posts {id, from, to} as JSON to /api/media-move.php and returns the moved item', async () => {
     const fetchMock = stubFetch({ item: movedItem });
 
-    const result = await moveMediaItem('fa-abc123', 'fanart');
+    const result = await moveMediaItem('fa-abc123', 'fanart', 'screenshots');
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0];
@@ -53,7 +53,11 @@ describe('moveMediaItem — API contract (#35)', () => {
     expect(init?.method).toBe('POST');
     expect(init?.credentials).toBe('same-origin');
     expect((init?.headers as Record<string, string>)['Content-Type']).toBe('application/json');
-    expect(JSON.parse(String(init?.body))).toEqual({ id: 'fa-abc123', from: 'fanart' });
+    expect(JSON.parse(String(init?.body))).toEqual({
+      id: 'fa-abc123',
+      from: 'fanart',
+      to: 'screenshots',
+    });
     // The response item passes through untouched — the server decides the
     // destination, rewrites url/thumbUrl, and preserves id/createdAt/
     // uploadedBy (pinned by the PHP e2e, not here).
@@ -63,23 +67,24 @@ describe('moveMediaItem — API contract (#35)', () => {
   it('passes the screenshots source through unchanged', async () => {
     const fetchMock = stubFetch({ item: { ...movedItem, url: '/fanart-media/shot.png' } });
 
-    await moveMediaItem('sc-def456', 'screenshots');
+    await moveMediaItem('sc-def456', 'screenshots', 'ai');
 
     expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({
       id: 'sc-def456',
       from: 'screenshots',
+      to: 'ai',
     });
   });
 
   it('surfaces the server error message for the toast (e.g. 404 unknown id)', async () => {
     stubFetch({ error: 'Taşınacak eser bulunamadı.' }, 404);
 
-    await expect(moveMediaItem('nope', 'fanart')).rejects.toThrow('Taşınacak eser bulunamadı.');
+    await expect(moveMediaItem('nope', 'fanart', 'ai')).rejects.toThrow('Taşınacak eser bulunamadı.');
   });
 
   it('falls back to the status-code message when the error body has none', async () => {
     stubFetch({}, 500);
 
-    await expect(moveMediaItem('fa-abc123', 'fanart')).rejects.toThrow('Sunucu hatası (500)');
+    await expect(moveMediaItem('fa-abc123', 'fanart', 'ai')).rejects.toThrow('Sunucu hatası (500)');
   });
 });

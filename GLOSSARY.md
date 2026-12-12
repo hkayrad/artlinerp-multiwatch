@@ -1,6 +1,6 @@
 # Artline Multiwatch
 
-Multi-POV stream viewer for the Artline Naruto RP community (Turkish Garry's Mod server): watch Twitch and Kick streams side by side, with roster, chat, standalone media galleries (`/eserler`, `/ekran-goruntuleri`, `/videolar`, `/klipler`), and admin surfaces.
+Multi-POV stream viewer for the Artline Naruto RP community (Turkish Garry's Mod server): watch Twitch and Kick streams side by side, with roster, chat, standalone media galleries (`/eserler`, `/ekran-goruntuleri`, `/ai-gorseller`, `/videolar`, `/klipler`), and admin surfaces.
 
 ## Language
 
@@ -35,11 +35,15 @@ _Avoid_: Otomatik senkronizasyon, Kadro temizliği
 ## Medya
 
 **Medya rotaları**:
-The four standalone media gallery routes — **Eserler** (`/eserler`), **Ekran Görüntüleri** (`/ekran-goruntuleri`), **Videolar** (`/videolar`), and **Kick Klipleri** (`/klipler`) — each backed by its own store and endpoint, with legacy `/medya?tab=...` queries mapping to them and all four pending queues consolidated under one 'Medya' tab in `/admin`.
+The five standalone media gallery routes — **Eserler** (`/eserler`), **Ekran Görüntüleri** (`/ekran-goruntuleri`), **AI Görseller** (`/ai-gorseller`), **Videolar** (`/videolar`), and **Kick Klipleri** (`/klipler`) — each backed by its own store and endpoint, with legacy `/medya?tab=...` queries mapping to them and all five pending queues consolidated under one 'Medya' tab in `/admin`.
 _Avoid_: Medya sekmesi (the superseded single `/medya` 3-tab page), Fanart sekmesi
 
+**AI Görseller**:
+The category for AI-generated images, with its own store (`ai-data/`, `uploads/ai/`), endpoint (`api/ai-images.php`) and route. There is no per-upload "AI" checkbox on Eserler / Ekran Görüntüleri: an image is AI because it lives here. Legacy `isAi`-flagged items are migrated with the admin "AI işaretlileri taşı" action. Kartlar keep their own AI disclosure toggle.
+_Avoid_: AI filtresi (the superseded in-gallery AI/human filter on Eserler)
+
 **Kategori taşıma**:
-Admin-only migration of an image item between the Eserler and Ekran Görüntüleri **stores**: file relocation + record rewrite in two JSON stores + URL change, isolated in `api/media-move.php`. A cross-store migration, not a field flip; pending items, videos, and Kick clips are never movable. See [ADR 0001](docs/adr/0001-medya-separate-stores-and-link-only-videos.md).
+Admin-only migration of an image item between the Eserler, Ekran Görüntüleri and AI Görseller **stores**: file relocation + record rewrite in two JSON stores + URL change, isolated in `api/media-move.php`. A cross-store migration, not a field flip; pending items, videos, and Kick clips are never movable. See [ADR 0001](docs/adr/0001-medya-separate-stores-and-link-only-videos.md).
 _Avoid_: Kategori değiştirme (implies a unified pool with a category field)
 
 **Video bağlantısı**:

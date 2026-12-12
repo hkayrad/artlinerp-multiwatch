@@ -58,6 +58,14 @@ import {
   updateScreenshot,
 } from '../services/screenshotService';
 import {
+  approveAiImageSubmission,
+  bulkModerateAiImages,
+  deleteAiImage,
+  fetchAiImageGallery,
+  fetchPendingAiImages,
+  updateAiImage,
+} from '../services/aiImageService';
+import {
   approveCardSubmission,
   bulkModerateCards,
   deleteCard,
@@ -127,7 +135,7 @@ type AdminTab = 'streamers' | 'suggestions' | 'medya';
  * three pending stores. The fanart queue keeps its verbatim vocabulary
  * (§12); the other two mirror the sentence structure.
  */
-export type AdminMediaType = 'fanart' | 'screenshots' | 'videos' | 'clips' | 'cards';
+export type AdminMediaType = 'fanart' | 'screenshots' | 'ai' | 'videos' | 'clips' | 'cards';
 
 interface MedyaAdminTypeMeta {
   id: AdminMediaType;
@@ -172,6 +180,17 @@ export const MEDYA_ADMIN_TYPES: Record<AdminMediaType, MedyaAdminTypeMeta> = {
     rejectedToast: 'Ekran görüntüsü gönderimi reddedildi ve silindi.',
     uploadLabel: 'Doğrudan Ekran Görüntüsü Yükle',
   },
+  ai: {
+    id: 'ai',
+    label: 'AI Görseller',
+    pendingTitle: 'Onay Bekleyen AI Görseller',
+    pendingHint: 'Onaylanan görseller artline_data/uploads/ai/ klasörüne taşınır.',
+    pendingEmpty: 'Şu anda onay bekleyen AI görsel bulunmuyor.',
+    publishedTitle: 'Yayındaki AI Görseller',
+    publishedEmpty: 'Henüz yayınlanmış AI görsel yok.',
+    rejectedToast: 'AI görsel gönderimi reddedildi ve silindi.',
+    uploadLabel: 'Doğrudan AI Görsel Yükle',
+  },
   videos: {
     id: 'videos',
     label: 'Videolar',
@@ -212,6 +231,7 @@ export const MEDYA_ADMIN_TYPES: Record<AdminMediaType, MedyaAdminTypeMeta> = {
 export const MEDYA_ADMIN_TYPE_ORDER: AdminMediaType[] = [
   'fanart',
   'screenshots',
+  'ai',
   'videos',
   'clips',
   'cards',
@@ -239,6 +259,13 @@ export const MEDYA_QUEUE_SERVICES = {
     update: updateScreenshot,
     remove: deleteScreenshot,
     bulkModerate: bulkModerateScreenshots,
+  },
+  ai: {
+    fetchPending: fetchPendingAiImages,
+    approve: approveAiImageSubmission,
+    update: updateAiImage,
+    remove: deleteAiImage,
+    bulkModerate: bulkModerateAiImages,
   },
   videos: {
     fetchPending: getPendingVideos,
@@ -351,6 +378,8 @@ interface PendingFanartCardProps {
     edits: { title: string; artist: string; village: FanartVillage; isAi: boolean }
   ) => void;
   onReject: (item: FanartItem | CardItem) => void;
+  /** The AI disclosure toggle only applies to Kartlar; image types use the AI Görseller category. */
+  isCard?: boolean;
 }
 
 const PendingFanartCard: React.FC<PendingFanartCardProps> = ({
@@ -360,6 +389,7 @@ const PendingFanartCard: React.FC<PendingFanartCardProps> = ({
   onToggleSelect,
   onApprove,
   onReject,
+  isCard = false,
 }) => {
   const [title, setTitle] = useState(item.title);
   const [artist, setArtist] = useState(item.artist);
@@ -460,19 +490,21 @@ const PendingFanartCard: React.FC<PendingFanartCardProps> = ({
           <p className="text-xs text-slate-400 line-clamp-2">{item.description}</p>
         )}
 
-        <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer select-none">
-          <input
-            type="checkbox"
-            checked={isAi}
-            onChange={(e) => setIsAi(e.target.checked)}
-            className="h-3.5 w-3.5 rounded border-line-soft bg-surface accent-orange-500 cursor-pointer"
-          />
-          <Bot className="w-3.5 h-3.5 text-orange-400 shrink-0" aria-hidden="true" />
-          <span>Yapay Zeka (AI)</span>
-          {item.aiDetected && item.aiSource && (
-            <span className="text-[10px] text-orange-300 font-mono">({item.aiSource})</span>
-          )}
-        </label>
+        {isCard && (
+          <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={isAi}
+              onChange={(e) => setIsAi(e.target.checked)}
+              className="h-3.5 w-3.5 rounded border-line-soft bg-surface accent-orange-500 cursor-pointer"
+            />
+            <Bot className="w-3.5 h-3.5 text-orange-400 shrink-0" aria-hidden="true" />
+            <span>Yapay Zeka (AI)</span>
+            {item.aiDetected && item.aiSource && (
+              <span className="text-[10px] text-orange-300 font-mono">({item.aiSource})</span>
+            )}
+          </label>
+        )}
 
         <div className="text-[10px] text-slate-400 font-mono tabular-nums">
           {formatFanartDate(item.createdAt)}
@@ -865,20 +897,22 @@ export const FanartEditModal: React.FC<FanartEditModalProps> = ({
           className="w-full h-9 px-3 rounded-lg bg-page border border-line text-xs text-slate-100"
         />
       </div>
-      <label
-        htmlFor={aiId}
-        className="flex items-center gap-2 rounded-lg border border-line bg-page/70 px-3 py-2 text-xs text-slate-200 cursor-pointer select-none"
-      >
-        <input
-          id={aiId}
-          type="checkbox"
-          checked={Boolean(item.isAi)}
-          onChange={(e) => onItemChange({ ...item, isAi: e.target.checked })}
-          className="h-4 w-4 rounded border-line bg-surface accent-orange-500 cursor-pointer"
-        />
-        <Bot className="w-3.5 h-3.5 text-orange-400 shrink-0" aria-hidden="true" />
-        <span>Yapay Zeka (AI) ile üretildi</span>
-      </label>
+      {isCard && (
+        <label
+          htmlFor={aiId}
+          className="flex items-center gap-2 rounded-lg border border-line bg-page/70 px-3 py-2 text-xs text-slate-200 cursor-pointer select-none"
+        >
+          <input
+            id={aiId}
+            type="checkbox"
+            checked={Boolean(item.isAi)}
+            onChange={(e) => onItemChange({ ...item, isAi: e.target.checked })}
+            className="h-4 w-4 rounded border-line bg-surface accent-orange-500 cursor-pointer"
+          />
+          <Bot className="w-3.5 h-3.5 text-orange-400 shrink-0" aria-hidden="true" />
+          <span>Yapay Zeka (AI) ile üretildi</span>
+        </label>
+      )}
       <div className="flex justify-end gap-2 pt-1">
         <Button variant="secondary" className="h-9" onClick={onClose}>
           İptal
@@ -1454,6 +1488,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const [galleryFanart, setGalleryFanart] = useState<FanartItem[]>([]);
   const [pendingScreenshots, setPendingScreenshots] = useState<FanartItem[]>([]);
   const [galleryScreenshots, setGalleryScreenshots] = useState<FanartItem[]>([]);
+  const [pendingAi, setPendingAi] = useState<FanartItem[]>([]);
+  const [galleryAi, setGalleryAi] = useState<FanartItem[]>([]);
   const [pendingVideos, setPendingVideos] = useState<VideoItem[]>([]);
   const [galleryVideos, setGalleryVideos] = useState<VideoItem[]>([]);
   const [pendingClips, setPendingClips] = useState<KickClipItem[]>([]);
@@ -1474,7 +1510,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   // cards) — the domain is captured when it opens, so switching the type pill
   // mid-edit cannot redirect the save to the wrong endpoint.
   const [editingImage, setEditingImage] = useState<{
-    type: 'fanart' | 'screenshots' | 'cards';
+    type: 'fanart' | 'screenshots' | 'ai' | 'cards';
     item: FanartItem | CardItem;
   } | null>(null);
   const [editingVideo, setEditingVideo] = useState<{
@@ -1496,6 +1532,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       nextGalleryFanart,
       nextPendingScreenshots,
       nextGalleryScreenshots,
+      nextPendingAi,
+      nextGalleryAi,
       nextPendingVideos,
       nextGalleryVideos,
       nextPendingClips,
@@ -1508,6 +1546,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       fetchGallery('all'),
       MEDYA_QUEUE_SERVICES.screenshots.fetchPending(),
       fetchScreenshotGallery('all'),
+      MEDYA_QUEUE_SERVICES.ai.fetchPending(),
+      fetchAiImageGallery('all'),
       MEDYA_QUEUE_SERVICES.videos.fetchPending(),
       listVideos('all'),
       MEDYA_QUEUE_SERVICES.clips.fetchPending(),
@@ -1520,6 +1560,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     setGalleryFanart(nextGalleryFanart);
     setPendingScreenshots(nextPendingScreenshots);
     setGalleryScreenshots(nextGalleryScreenshots);
+    setPendingAi(nextPendingAi);
+    setGalleryAi(nextGalleryAi);
     setPendingVideos(nextPendingVideos);
     setGalleryVideos(nextGalleryVideos);
     setPendingClips(nextPendingClips);
@@ -1542,6 +1584,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         setGalleryFanart([]);
         setPendingScreenshots([]);
         setGalleryScreenshots([]);
+        setPendingAi([]);
+        setGalleryAi([]);
         setPendingVideos([]);
         setGalleryVideos([]);
         setPendingClips([]);
@@ -1573,6 +1617,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
   const pendingTotal =
     pendingFanart.length +
     pendingScreenshots.length +
+    pendingAi.length +
     pendingVideos.length +
     pendingClips.length +
     pendingCards.length;
@@ -1604,6 +1649,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       setGalleryFanart([]);
       setPendingScreenshots([]);
       setGalleryScreenshots([]);
+      setPendingAi([]);
+      setGalleryAi([]);
       setPendingVideos([]);
       setGalleryVideos([]);
       setPendingClips([]);
@@ -1668,6 +1715,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     notify('success', `"${result.item.title}" doğrudan galeriye yayınlandı.`);
   };
 
+  const handleUploadedAi = (result: FanartUploadResult) => {
+    setIsUploadOpen(false);
+    setGalleryAi((prev) => [result.item, ...prev]);
+    notify('success', `"${result.item.title}" doğrudan galeriye yayınlandı.`);
+  };
+
   const handleUploadedVideo = (result: VideoUploadResult) => {
     setIsUploadOpen(false);
     setGalleryVideos((prev) => [result.item, ...prev]);
@@ -1709,6 +1762,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       } else if (type === 'screenshots') {
         setPendingScreenshots((prev) => prev.filter((p) => p.id !== id));
         setGalleryScreenshots((prev) => [approved as FanartItem, ...prev]);
+      } else if (type === 'ai') {
+        setPendingAi((prev) => prev.filter((p) => p.id !== id));
+        setGalleryAi((prev) => [approved as FanartItem, ...prev]);
       } else {
         setPendingFanart((prev) => prev.filter((p) => p.id !== id));
         setGalleryFanart((prev) => [approved as FanartItem, ...prev]);
@@ -1741,6 +1797,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           setPendingCards((prev) => prev.filter((p) => p.id !== item.id));
         } else if (type === 'screenshots') {
           setPendingScreenshots((prev) => prev.filter((p) => p.id !== item.id));
+        } else if (type === 'ai') {
+          setPendingAi((prev) => prev.filter((p) => p.id !== item.id));
         } else {
           setPendingFanart((prev) => prev.filter((p) => p.id !== item.id));
         }
@@ -1754,6 +1812,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({
           setGalleryCards((prev) => prev.filter((g) => g.id !== item.id));
         } else if (type === 'screenshots') {
           setGalleryScreenshots((prev) => prev.filter((g) => g.id !== item.id));
+        } else if (type === 'ai') {
+          setGalleryAi((prev) => prev.filter((g) => g.id !== item.id));
         } else {
           setGalleryFanart((prev) => prev.filter((g) => g.id !== item.id));
         }
@@ -1794,6 +1854,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         );
       } else if (type === 'screenshots') {
         setGalleryScreenshots((prev) =>
+          prev.map((g) => (g.id === updated.id ? updated : g))
+        );
+      } else if (type === 'ai') {
+        setGalleryAi((prev) =>
           prev.map((g) => (g.id === updated.id ? updated : g))
         );
       } else {
@@ -1848,6 +1912,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
         } else if (medyaType === 'screenshots') {
           setPendingScreenshots((prev) => prev.filter((p) => !approvedIds.has(p.id)));
           setGalleryScreenshots((prev) => [...(approvedList as FanartItem[]), ...prev]);
+        } else if (medyaType === 'ai') {
+          setPendingAi((prev) => prev.filter((p) => !approvedIds.has(p.id)));
+          setGalleryAi((prev) => [...(approvedList as FanartItem[]), ...prev]);
         } else {
           setPendingFanart((prev) => prev.filter((p) => !approvedIds.has(p.id)));
           setGalleryFanart((prev) => [...(approvedList as FanartItem[]), ...prev]);
@@ -1916,12 +1983,16 @@ export const AdminPage: React.FC<AdminPageProps> = ({
     ? pendingCards
     : medyaType === 'screenshots'
       ? pendingScreenshots
-      : pendingFanart;
+      : medyaType === 'ai'
+        ? pendingAi
+        : pendingFanart;
   const publishedImageItems: (FanartItem | CardItem)[] = isCardType
     ? galleryCards
     : medyaType === 'screenshots'
       ? galleryScreenshots
-      : galleryFanart;
+      : medyaType === 'ai'
+        ? galleryAi
+        : galleryFanart;
   const pendingVideoOrClipItems: (VideoItem | KickClipItem)[] = isClipType
     ? pendingClips
     : pendingVideos;
@@ -2064,6 +2135,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
               medyaPendingCount={
                 pendingFanart.length +
                 pendingScreenshots.length +
+                pendingAi.length +
                 pendingVideos.length +
                 pendingClips.length +
                 pendingCards.length
@@ -2156,7 +2228,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                           ? pendingCards.length
                           : typeId === 'screenshots'
                             ? pendingScreenshots.length
-                            : pendingFanart.length;
+                            : typeId === 'ai'
+                              ? pendingAi.length
+                              : pendingFanart.length;
                   return (
                     <button
                       key={typeId}
@@ -2286,6 +2360,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                         onToggleSelect={togglePendingSelect}
                         onApprove={(id, edits) => handleApproveMedia(medyaType, id, edits)}
                         onReject={(target) => handleDeleteMedia(medyaType, target, 'pending')}
+                        isCard={isCardType}
                       />
                     ))}
                   </div>
@@ -2409,7 +2484,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({
                                       ? 'cards'
                                       : medyaType === 'screenshots'
                                         ? 'screenshots'
-                                        : 'fanart',
+                                        : medyaType === 'ai'
+                                          ? 'ai'
+                                          : 'fanart',
                                     item: { ...item },
                                   })
                                 }
@@ -2479,9 +2556,17 @@ export const AdminPage: React.FC<AdminPageProps> = ({
       <FanartUploadModal
         isOpen={isUploadOpen && isImageType && !isCardType}
         isAdmin={true}
-        source={medyaType === 'screenshots' ? 'screenshots' : 'fanart'}
+        source={
+          medyaType === 'screenshots' ? 'screenshots' : medyaType === 'ai' ? 'ai' : 'fanart'
+        }
         onClose={() => setIsUploadOpen(false)}
-        onUploaded={medyaType === 'screenshots' ? handleUploadedScreenshot : handleUploadedFanart}
+        onUploaded={
+          medyaType === 'screenshots'
+            ? handleUploadedScreenshot
+            : medyaType === 'ai'
+              ? handleUploadedAi
+              : handleUploadedFanart
+        }
       />
 
       <CardUploadModal

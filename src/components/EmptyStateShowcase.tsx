@@ -6,6 +6,7 @@ import { VillagePresetMode } from '../hooks/useMultiwatch';
 import { AppRoute } from '../hooks/useAppRoute';
 import { fetchGallery } from '../services/fanartService';
 import { fetchScreenshotGallery } from '../services/screenshotService';
+import { fetchAiImageGallery } from '../services/aiImageService';
 import { listVideos } from '../services/videoService';
 import { listClips } from '../services/clipService';
 import { fetchCardGallery } from '../services/cardService';
@@ -90,14 +91,16 @@ export const EmptyStateShowcase: React.FC<EmptyStateShowcaseProps> = ({
     Promise.allSettled([
       fetchGallery('all'),
       fetchScreenshotGallery('all'),
+      fetchAiImageGallery('all'),
       listVideos('all'),
       listClips('all'),
       fetchCardGallery('all'),
-    ]).then(([fanartRes, ssRes, videosRes, clipsRes, cardsRes]) => {
+    ]).then(([fanartRes, ssRes, aiRes, videosRes, clipsRes, cardsRes]) => {
       if (!active) return;
       const sources: CommunityUploadSources = {
         fanarts: fanartRes.status === 'fulfilled' ? fanartRes.value : [],
         screenshots: ssRes.status === 'fulfilled' ? ssRes.value : [],
+        aiImages: aiRes.status === 'fulfilled' ? aiRes.value : [],
         videos: videosRes.status === 'fulfilled' ? videosRes.value : [],
         clips: clipsRes.status === 'fulfilled' ? clipsRes.value : [],
         cards: cardsRes.status === 'fulfilled' ? cardsRes.value : [],

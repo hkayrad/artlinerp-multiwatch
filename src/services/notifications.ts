@@ -101,6 +101,7 @@ export function sendGoLiveNotification(
 export const UPLOAD_TYPE_LABELS: Record<AdminNotificationMediaType, string> = {
   fanart: 'Eser',
   screenshots: 'Ekran Görüntüsü',
+  ai: 'AI Görsel',
   cards: 'Kart',
   videos: 'Video',
   clips: 'Kick Klibi',

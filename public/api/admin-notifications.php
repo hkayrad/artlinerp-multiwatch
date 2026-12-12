@@ -19,6 +19,7 @@ require_admin($config);
 $counts = [
     'fanart' => 0,
     'screenshots' => 0,
+    'ai' => 0,
     'cards' => 0,
     'videos' => 0,
     'clips' => 0,
@@ -69,6 +70,21 @@ foreach (screenshots_read_store('pending.json') as $record) {
         : null;
     $items[] = $item;
     $counts['screenshots']++;
+}
+
+foreach (ai_read_store('pending.json') as $record) {
+    if (!is_array($record) || (string)($record['id'] ?? '') === '') {
+        continue;
+    }
+    $id = (string)$record['id'];
+    $item = $base('ai', $record, 'artist');
+    $item['url'] = ai_pending_image_url($id);
+    $thumb = basename((string)($record['thumbFilename'] ?? ''));
+    $item['thumbUrl'] = ($thumb !== '' && is_file(ai_pending_thumbs_dir() . '/' . $thumb))
+        ? ai_pending_image_url($id, true)
+        : null;
+    $items[] = $item;
+    $counts['ai']++;
 }
 
 foreach (cards_read_store('pending.json') as $record) {

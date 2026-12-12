@@ -1,6 +1,7 @@
 import { FanartUploadPayload, FanartUploadResult } from '../types/fanart';
 import { uploadFanart } from '../services/fanartService';
 import { uploadScreenshot } from '../services/screenshotService';
+import { uploadAiImage } from '../services/aiImageService';
 
 /**
  * The Medya page's image sources (#34, D1/D2/D4): Eserler rides the fanart
@@ -13,7 +14,7 @@ import { uploadScreenshot } from '../services/screenshotService';
  * for the fanart source; the screenshots source mirrors the sentence
  * structure so neither domain introduces new terms.
  */
-export type MedyaImageSource = 'fanart' | 'screenshots';
+export type MedyaImageSource = 'fanart' | 'screenshots' | 'ai';
 
 export interface MedyaSourceMeta {
   id: MedyaImageSource;
@@ -35,11 +36,11 @@ export interface MedyaSourceMeta {
   /** Gallery fetch-failure fallback copy. */
   loadErrorFallback: string;
   /**
-   * Move control (#35, D3): the destination category this source's items
-   * move to — tab vocabulary, so the admin button reads "Taşı: <label>"
+   * Move controls (#35, D3): the destination categories this source's items
+   * can move to — tab vocabulary, so each admin button reads "Taşı: <label>"
    * and the success toast names the same destination.
    */
-  moveDestinationLabel: string;
+  moveTargets: { to: MedyaImageSource; label: string }[];
   /** Role label for the creator field (Çizer for fanart, Çeken for screenshots). */
   creatorLabel: string;
 }
@@ -58,8 +59,11 @@ export const MEDYA_SOURCES: Record<MedyaImageSource, MedyaSourceMeta> = {
     emptyTitle: 'Henüz yayınlanmış fanart yok',
     emptyHint: 'İlk çalışmayı göndermek için yukarıdaki Fanart Gönder butonunu kullanın.',
     loadErrorFallback: 'Fanart galerisi yüklenirken hata oluştu.',
-    // Fanart rides the Eserler tab; its items move to the screenshots store.
-    moveDestinationLabel: 'Ekran Görüntüleri',
+    // Fanart rides the Eserler tab; its items can move to the other image stores.
+    moveTargets: [
+      { to: 'screenshots', label: 'Ekran Görüntüleri' },
+      { to: 'ai', label: 'AI Görseller' },
+    ],
     creatorLabel: 'Çizer',
   },
   screenshots: {
@@ -76,8 +80,30 @@ export const MEDYA_SOURCES: Record<MedyaImageSource, MedyaSourceMeta> = {
     emptyHint:
       'İlk kareyi göndermek için yukarıdaki Ekran Görüntüsü Gönder butonunu kullanın.',
     loadErrorFallback: 'Ekran görüntüleri galerisi yüklenirken hata oluştu.',
-    // Screenshots ride the Ekran Görüntüleri tab; their items move to fanart.
-    moveDestinationLabel: 'Eserler',
+    // Screenshots ride the Ekran Görüntüleri tab; their items can move to the other stores.
+    moveTargets: [
+      { to: 'fanart', label: 'Eserler' },
+      { to: 'ai', label: 'AI Görseller' },
+    ],
     creatorLabel: 'Çeken',
+  },
+  ai: {
+    id: 'ai',
+    upload: uploadAiImage,
+    title: 'Artline AI Görseller',
+    intro:
+      'Yapay zeka ile üretilen görseller. Kendi görselini gönder veya galeriyi keşfet.',
+    submitLabel: 'AI Görsel Gönder',
+    adminTitle: 'Doğrudan AI Görsel Yükle',
+    pendingToast:
+      'AI Görsel gönderiniz alındı! Yönetici onayından sonra galeride görünecektir.',
+    emptyTitle: 'Henüz yayınlanmış AI görsel yok',
+    emptyHint: 'İlk görseli göndermek için yukarıdaki AI Görsel Gönder butonunu kullanın.',
+    loadErrorFallback: 'AI görseller galerisi yüklenirken hata oluştu.',
+    moveTargets: [
+      { to: 'fanart', label: 'Eserler' },
+      { to: 'screenshots', label: 'Ekran Görüntüleri' },
+    ],
+    creatorLabel: 'Üreten',
   },
 };

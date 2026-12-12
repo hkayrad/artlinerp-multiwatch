@@ -84,6 +84,8 @@ describe('Legacy /medya?tab= route mapping & source copy', () => {
     expect(parseAppRoute('/medya', '')).toBe('eserler');
     expect(parseAppRoute('/medya', '?tab=eserler')).toBe('eserler');
     expect(parseAppRoute('/medya', '?tab=ekran-goruntuleri')).toBe('ekran-goruntuleri');
+    expect(parseAppRoute('/ai-gorseller')).toBe('ai-gorseller');
+    expect(parseAppRoute('/medya', '?tab=ai')).toBe('ai-gorseller');
     expect(parseAppRoute('/medya', '?tab=videolar')).toBe('videolar');
     expect(parseAppRoute('/medya', '?tab=klipler')).toBe('klipler');
     expect(parseAppRoute('/medya', '?tab=bogus')).toBe('eserler');
@@ -97,8 +99,19 @@ describe('Legacy /medya?tab= route mapping & source copy', () => {
     expect(MEDYA_SOURCES.screenshots.pendingToast).toContain('Ekran Görüntüsü gönderiniz alındı!');
     expect(MEDYA_SOURCES.fanart.title).toBe('Artline Fanart Galerisi');
     expect(MEDYA_SOURCES.fanart.submitLabel).toBe('Fanart Gönder');
-    expect(MEDYA_SOURCES.fanart.moveDestinationLabel).toBe('Ekran Görüntüleri');
-    expect(MEDYA_SOURCES.screenshots.moveDestinationLabel).toBe('Eserler');
+    expect(MEDYA_SOURCES.fanart.moveTargets.map((t) => t.label)).toEqual([
+      'Ekran Görüntüleri',
+      'AI Görseller',
+    ]);
+    expect(MEDYA_SOURCES.screenshots.moveTargets.map((t) => t.label)).toEqual([
+      'Eserler',
+      'AI Görseller',
+    ]);
+    expect(MEDYA_SOURCES.ai.title).toBe('Artline AI Görseller');
+    expect(MEDYA_SOURCES.ai.moveTargets.map((t) => t.label)).toEqual([
+      'Eserler',
+      'Ekran Görüntüleri',
+    ]);
   });
 });
 
@@ -259,16 +272,17 @@ describe('FanartGallery states & badges (§6.4 + §4.3)', () => {
 
   it('renders the move control on cards only when the admin control is passed', () => {
     // #35, D3: the card control is presence-gated — the page passes
-    // moveControl only when isAdmin, so visitors never render the button.
+    // moveControls only when isAdmin, so visitors never render the button.
     // The label names the destination category ("Taşı: ...").
     const item = makeItem({ id: 'k1', village: 'konoha', title: 'Yağmur Sonrası' });
     const withMove = renderGallery({
       items: [item],
       filteredItems: [item],
-      moveControl: { label: 'Taşı: Ekran Görüntüleri', onMove: noop },
+      moveControls: [{ label: 'Ekran Görüntüleri', onMove: noop }],
     });
-    expect(withMove).toContain('title="Taşı: Ekran Görüntüleri"');
-    expect(withMove).toContain('aria-label="Yağmur Sonrası — Taşı: Ekran Görüntüleri"');
+    expect(withMove).toContain('title="Taşı"');
+    expect(withMove).toContain('aria-label="Yağmur Sonrası — Taşı"');
+    expect(withMove).toContain('aria-haspopup="menu"');
     // Sits top-right over the artwork; the village badge owns the top-left.
     expect(withMove).toContain('absolute top-2.5 right-2.5');
     // Neutral chrome — move is not a danger action (§4.3 keeps rose for delete).

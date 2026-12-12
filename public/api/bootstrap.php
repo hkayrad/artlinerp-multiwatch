@@ -141,6 +141,40 @@ function screenshots_data_dir(): string
     return fanart_storage_root_dir() . '/screenshots-data';
 }
 
+// ---------------------------------------------------------------------------
+// AI Görseller domain helpers: a third image store mirroring screenshots —
+// uploads/ai/{,thumbs,pending,pending/thumbs}, ai-data/{gallery,pending}.json,
+// public alias /ai-media/, endpoint api/ai-images.php.
+// ---------------------------------------------------------------------------
+
+function ai_public_dir(): string
+{
+    // fanart_uploads_dir() owns the configured uploads root (config
+    // 'uploads_dir' or <storage>/uploads); screenshots images ride the same
+    // root so storage_dir/uploads_dir overrides keep both domains together.
+    return fanart_uploads_dir() . '/ai';
+}
+
+function ai_thumbs_dir(): string
+{
+    return ai_public_dir() . '/thumbs';
+}
+
+function ai_pending_dir(): string
+{
+    return ai_public_dir() . '/pending';
+}
+
+function ai_pending_thumbs_dir(): string
+{
+    return ai_pending_dir() . '/thumbs';
+}
+
+function ai_data_dir(): string
+{
+    return fanart_storage_root_dir() . '/ai-data';
+}
+
 function videos_data_dir(): string
 {
     return fanart_storage_root_dir() . '/videos-data';
@@ -208,6 +242,22 @@ function screenshots_public_thumb_url(string $thumbFilename): string
 function screenshots_pending_image_url(string $id, bool $thumb = false): string
 {
     $url = '/api/screenshots.php?pending_image=' . rawurlencode($id);
+    return $thumb ? $url . '&thumb=1' : $url;
+}
+
+function ai_public_image_url(string $filename): string
+{
+    return '/ai-media/' . rawurlencode($filename);
+}
+
+function ai_public_thumb_url(string $thumbFilename): string
+{
+    return '/ai-media/thumbs/' . rawurlencode($thumbFilename);
+}
+
+function ai_pending_image_url(string $id, bool $thumb = false): string
+{
+    $url = '/api/ai-images.php?pending_image=' . rawurlencode($id);
     return $thumb ? $url . '&thumb=1' : $url;
 }
 
@@ -292,6 +342,21 @@ function ensure_screenshots_dirs(): void
         screenshots_pending_dir(),
         screenshots_pending_thumbs_dir(),
         screenshots_data_dir(),
+    ] as $dir) {
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0755, true);
+        }
+    }
+}
+
+function ensure_ai_dirs(): void
+{
+    foreach ([
+        ai_public_dir(),
+        ai_thumbs_dir(),
+        ai_pending_dir(),
+        ai_pending_thumbs_dir(),
+        ai_data_dir(),
     ] as $dir) {
         if (!is_dir($dir)) {
             @mkdir($dir, 0755, true);
@@ -577,6 +642,18 @@ function screenshots_write_store(string $filename, array $data): bool
 {
     ensure_screenshots_dirs();
     return write_json_file(screenshots_data_dir() . '/' . $filename, $data);
+}
+
+function ai_read_store(string $filename): array
+{
+    ensure_ai_dirs();
+    return read_json_file(ai_data_dir() . '/' . $filename);
+}
+
+function ai_write_store(string $filename, array $data): bool
+{
+    ensure_ai_dirs();
+    return write_json_file(ai_data_dir() . '/' . $filename, $data);
 }
 
 function videos_read_store(string $filename): array
@@ -2020,6 +2097,23 @@ function sync_screenshots_gallery(): array
         'screenshots_public_image_url',
         'screenshots_public_thumb_url',
         'Ekran Görüntüsü'
+    );
+}
+
+/**
+ * AI Görseller counterpart of sync_gallery_folder: same invariants
+ * against the ai store and its /ai-media/ aliases.
+ */
+function sync_ai_gallery(): array
+{
+    ensure_ai_dirs();
+    return sync_domain_gallery(
+        ai_public_dir(),
+        ai_thumbs_dir(),
+        ai_data_dir() . '/gallery.json',
+        'ai_public_image_url',
+        'ai_public_thumb_url',
+        'AI Görsel'
     );
 }
 
